@@ -35,7 +35,6 @@ function bolgeModulKarti(b,s){
    <a class="dg" href="#/poliklinik/${b}">Poliklinik (10 hasta)</a>
    ${SENARYO_BOLGE.includes(b)?`<a class="dg" href="#/senaryo/${b}">✦ Şikâyetten teste (10 vaka)</a>`:''}
    <a class="dg ikincil" href="#/kiyas/${ilk}">Testleri karşılaştır</a>
-   <a class="dg ikincil" href="#/boss/${b}">Boss Battle viziti</a>
   </div>
  </article>`;
 }
@@ -262,11 +261,6 @@ export async function arama(kap,hamSorgu=''){
    <header class="ar-b-ust"><h2>Gerçek muayene videoları</h2><span>${vidSayi} video</span></header>
    <div class="videolar">${R.videolar.map(t=>videoKarti(t,1)).join('')}</div>
    ${R.ekVideolar.map(v=>`<p class="ar-ek-video"><b>Bütüncül muayene videosu:</b> <a target="_blank" rel="noopener noreferrer" href="${v.url}">${esc(v.ad)} ↗</a> <span class="kucuk">(${esc(v.kaynak)})</span></p>`).join('')}
-  </section>`:''}
-
-  ${R.hafiza.length?`<section class="ar-bolum" data-kat="hafiza">
-   <header class="ar-b-ust"><h2>Görsel hafıza ve simgeler</h2><span>${R.hafiza.length} simge</span></header>
-   <div class="ar-izgara ar-hafiza">${R.hafiza.map(hafizaKarti).join('')}</div>
   </section>`:''}
 
   ${R.yapilar.length?`<section class="ar-bolum" data-kat="yapi">
