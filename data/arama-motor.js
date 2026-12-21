@@ -10,6 +10,7 @@ import {RADYO} from './radyoloji.js';
 import {YAPI} from './yapilar.js';
 import {KAVRAM,KAVRAM_TUR} from './kavramlar.js';
 import {MRC,MASH,BRUNN,TONUS,KOK,REFLEKS,NORON,PERIFERIK,METAFOR} from './klinik.js';
+import {KOK_ATLAS,SINIR_TUZAK,SEVIYE_PRESET} from './noro-veri.js';
 
 export const norm=s=>String(s??'').toLocaleLowerCase('tr')
  .replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ç/g,'c')
@@ -115,13 +116,11 @@ const YAPI_LISTE=(()=>{
 export const UYGULAMA_MODULLERI=[
  {id:'poliklinik',ad:'Poliklinik (Hekim Simülasyonu)',yol:'#/poliklinik',etiket:'110 hasta · 11 bölge',aciklama:'Hastayı içeri al, öykü ve kırmızı bayrakları sorgula, uygun testleri seçip uygula ve muayene notunu yaz.',anahtar:'poliklinik hekim simulasyonu hasta gorusme muayene anamnez'},
  {id:'video',ad:'Video Akademisi',yol:'#/video',etiket:'107 gerçek muayene videosu',aciklama:'Bütün bölgelerin gerçek klinik muayene videoları (Physiotutors) ve hızlı test özeti kartları.',anahtar:'video videolar akademisi gercek muayene youtube izle'},
- {id:'hafiza',ad:'Görsel Hafıza ve Simgeler',yol:'#/hafiza',etiket:'107 test + nöroloji simgesi',aciklama:'Her muayene testini ve nörolojik bulguyu akılda tutmayı sağlayan görsel metaforlar ve simge sınavı.',anahtar:'gorsel hafiza simge metafor ezber hatirla'},
- {id:'noro',ad:'Nöroloji Laboratuvarı',yol:'#/noro',etiket:'Kök, MRC, Ashworth, Brunnstrom',aciklama:'C5–T1 kök haritası, MRC kas gücü, Modifiye Ashworth, Brunnstrom evreleri, tonus, patolojik refleksler ve ÜMN/AMN ayrımı.',anahtar:'noroloji norolojik laboratuvar kok dermatom miyotom refleks mrc ashworth brunnstrom tonus spastisite'},
+ {id:'noro',ad:'İnteraktif Nöroloji Stüdyosu',yol:'#/noro',etiket:'C4–S4 kök · Tuzak · Seviye · Ashworth',aciklama:'Üst ve alt ekstremite dermatom/miyotom/tuzak nöropati atlası, Lezyon Nerede? nöral yol simülatörü, MRC, Ashworth, Brunnstrom ve 14 klinik lokalizasyon vakası.',anahtar:'noroloji norolojik laboratuvar kok dermatom miyotom refleks mrc ashworth brunnstrom tonus spastisite kauda miyelopati dusuk ayak'},
  {id:'vaka',ad:'Klinik Dedektif (Vaka Formları)',yol:'#/vaka',etiket:'20 vaka · radyoloji panelli',aciklama:'Dicle FTR anamnez ve lokomotor muayene formu üzerinde kurgusal vakalar, X-Ray ve MRG yorumlama.',anahtar:'klinik dedektif vaka vakalar form anamnez rontgen radyoloji mrg grafi'},
- {id:'boss',ad:'Boss Battle (Vizit Sınavı)',yol:'#/boss',etiket:'11 bölge · 12 soru · 3 hak',aciklama:'Adı gizlenmiş muayene kareleri, kuvvet yönü, el yerleşimi ve klinik yorumla vizit sınavı.',anahtar:'boss battle vizit sinav quiz soru'},
  {id:'ilerleme',ad:'İlerleme ve Tekrar Takvimi',yol:'#/ilerleme',etiket:'Aralıklı tekrar · rozetler',aciklama:'Yeterlik çubukları, aralıklı tekrar takvimi, karıştırılan test çiftleri ve yanlış defteri.',anahtar:'ilerleme tekrar takvim rozet yanlis defteri xp seviye'},
  {id:'ses',ad:'Ses Kütüphanesi',yol:'#/ses',etiket:'Kayıtlı sesli anlatımlar',aciklama:'Derslerde üretilmiş ve önbelleğe alınmış Türkçe sesli anlatım kayıtları.',anahtar:'ses sesli anlatim kutuphane dinle'},
- {id:'ayarlar',ad:'Ayarlar ve Yedekleme',yol:'#/ayarlar',etiket:'Görünüm · ses · veri yedeği',aciklama:'Yazı boyutu, panel düzeni, ses ayarları ve ilerleme dışa/içe aktarma.',anahtar:'ayarlar yazi boyutu yedek disa ice aktar'}
+ {id:'ayarlar',ad:'Ayarlar ve Yedekleme',yol:'#/ayarlar',etiket:'Renk kombinleri · ses · yedek',aciklama:'Renk kombinleri, yazı boyutu, panel düzeni, ses ayarları ve ilerleme dışa/içe aktarma.',anahtar:'ayarlar renk kombin tema yazi boyutu yedek disa ice aktar'}
 ].map(m=>({...m,ix:indeksle([],[m.ad,m.etiket,m.aciklama,m.anahtar])}));
 
 // ---- Testler ----
@@ -186,30 +185,41 @@ const KAVRAM_LISTE=Object.entries(KAVRAM).map(([id,k])=>{
  };
 });
 
-// ---- Nöroloji kayıtları ----
+// ---- Nöroloji kayıtları (C4–T1 & L2–S4 kökler, periferik tuzaklar, nöral yol sendromları, ölçekler) ----
 const NORO_LISTE=[
- ...KOK.map(x=>{
-  const bs=['servikal'];
-  if(/omuz/i.test(x.der+' '+x.miy+' '+x.bul))bs.push('omuz');
-  if(/önkol|dirsek/i.test(x.der+' '+x.miy))bs.push('dirsek');
-  if(/parmak|bilek|el/i.test(x.der+' '+x.miy+' '+x.bul))bs.push('el');
-  return{tur:'Kök düzeyi',baslik:`${x.k} kökü (${x.disk})`,ozet:`Dermatom: ${x.der} · Miyotom: ${x.miy} (${x.kas}) · Refleks: ${x.ref}. ${x.bul}`,yol:`#/noro/${x.k}`,ix:indeksle(bs,['noroloji kok dermatom miyotom refleks',x.k,x.disk,x.der,x.miy,x.kas,x.ref,x.bul])};
+ ...KOK_ATLAS.map(x=>({
+  tur:'Spinal kök & tuzak ayrımı',
+  baslik:`${x.kod} kökü (${x.disk})`,
+  ozet:`Miyotom: ${x.miyotom} · Dermatom: ${x.dermatom} · Refleks: ${x.refleks}. Ayırıcı: ${x.ayirici.kilit}`,
+  yol:`#/noro/${x.id}`,
+  ix:indeksle(x.bolgeler,['noroloji kok dermatom miyotom refleks radikulopati',x.id,x.kod,x.disk,x.miyotom,x.dermatom,x.refleks,x.uyari,x.ayirici.taklit,x.ayirici.kilit,...x.kaslar])
+ })),
+ ...SINIR_TUZAK.map(s=>{
+  const bs=s.ekstremite==='ust'?['servikal','omuz','dirsek','el']:['lomber','kalca','diz','ayak'];
+  return{
+   tur:'Periferik sinir & pleksus tuzağı',
+   baslik:`${s.ad} (${s.kok})`,
+   ozet:`Tuzak: ${s.tuzak} · Motor: ${s.motor} · Korunan: ${s.korunan}`,
+   yol:'#/noro/kok',
+   ix:indeksle(bs,['noroloji periferik sinir tuzak pleksus',s.ad,s.kok,s.tuzak,s.motor,s.korunan,s.duyu,s.ayir])
+  };
  }),
- ...PERIFERIK.map(r=>{
-  const bs=['servikal'];
-  if(/omuz|axillaris|pleksus/i.test(r[0]+' '+r[2]))bs.push('omuz');
-  if(/medianus|ulnaris|radialis|parmak|el/i.test(r[0]+' '+r[1]+' '+r[2]))bs.push('el');
-  return{tur:'Periferik sinir ayrımı',baslik:r[0],ozet:`Güç: ${r[1]} · Duyu: ${r[2]} · Ayırıcı: ${r[3]}`,yol:'#/noro',ix:indeksle(bs,['noroloji periferik sinir kok pleksus',r.join(' ')])};
- }),
+ ...SEVIYE_PRESET.map(p=>({
+  tur:'Nöro-anatomik seviye sendromu',
+  baslik:p.ad,
+  ozet:p.ozet,
+  yol:'#/noro/seviye',
+  ix:indeksle([],['noroloji seviye lezyon nerede umn amn',p.ad,p.etiket,p.ozet,p.neden,p.tuzak])
+ })),
  ...REFLEKS.map(r=>{
   const bs=/Babinski|Klonus/i.test(r[0])?['ayak']:['servikal','el'];
-  return{tur:'Patolojik refleks',baslik:r[0],ozet:`${r[1]} Pozitif: ${r[2]}`,yol:'#/noro',metafor:r[3],ix:indeksle(bs,['noroloji patolojik refleks ust motor noron',...r])};
+  return{tur:'Patolojik refleks',baslik:r[0],ozet:`${r[1]} Pozitif: ${r[2]}`,yol:'#/noro/evre',metafor:r[3],ix:indeksle(bs,['noroloji patolojik refleks ust motor noron',...r])};
  }),
- ...TONUS.map(r=>({tur:'Tonus bozukluğu',baslik:`${r[0]} (${r[1]})`,ozet:r[2],yol:'#/noro',metafor:r[4],ix:indeksle([],['noroloji tonus',...r])})),
- {tur:'Ölçek',baslik:'MRC Kas Gücü Derecelendirmesi (0–5)',ozet:MRC.map(x=>`${x[0]}: ${x[1]}`).join(' · '),yol:'#/noro',ix:indeksle([],['noroloji kas gucu mrc olcek',MRC.flat().join(' ')])},
- {tur:'Ölçek',baslik:'Modifiye Ashworth Spastisite Ölçeği (0–4)',ozet:MASH.map(x=>`${x[0]}: ${x[2]}`).join(' · '),yol:'#/noro',ix:indeksle([],['noroloji modifiye ashworth spastisite tonus olcek',MASH.flat().join(' ')])},
- {tur:'Evreleme',baslik:'Brunnstrom Motor İyileşme Basamakları (I–VI)',ozet:BRUNN.map(x=>`${x[0]}: ${x[1]}`).join(' · '),yol:'#/noro',ix:indeksle([],['noroloji brunnstrom inme hemipleji sinerji',BRUNN.flat().join(' ')])},
- {tur:'Ayırıcı tablo',baslik:'Üst Motor Nöron ve Alt Motor Nöron Ayrımı',ozet:'Güç, tonus, refleks, Babinski, atrofi ve fasikülasyon karşılaştırması.',yol:'#/noro',ix:indeksle([],['noroloji ust alt motor noron umn amn piramidal',NORON.flat().join(' ')])}
+ ...TONUS.map(r=>({tur:'Tonus bozukluğu',baslik:`${r[0]} (${r[1]})`,ozet:r[2],yol:'#/noro/tonus',metafor:r[4],ix:indeksle([],['noroloji tonus',...r])})),
+ {tur:'Ölçek',baslik:'MRC Kas Gücü Derecelendirmesi (0–5) & Biyomekanik',ozet:MRC.map(x=>`${x[0]}: ${x[1]}`).join(' · '),yol:'#/noro/guc',ix:indeksle([],['noroloji kas gucu mrc olcek yercekimi',MRC.flat().join(' ')])},
+ {tur:'Ölçek',baslik:'Modifiye Ashworth Spastisite Ölçeği (0–4) & Tardieu',ozet:MASH.map(x=>`${x[0]}: ${x[2]}`).join(' · '),yol:'#/noro/tonus',ix:indeksle([],['noroloji modifiye ashworth tardieu spastisite tonus olcek',MASH.flat().join(' ')])},
+ {tur:'Evreleme',baslik:'Brunnstrom Motor İyileşme Basamakları (I–VI) & Sinerjiler',ozet:BRUNN.map(x=>`${x[0]}: ${x[1]}`).join(' · '),yol:'#/noro/evre',ix:indeksle([],['noroloji brunnstrom inme hemipleji sinerji',BRUNN.flat().join(' ')])},
+ {tur:'Ayırıcı tablo',baslik:'Üst Motor Nöron ve Alt Motor Nöron Ayrımı',ozet:'Güç, tonus, refleks, Babinski, atrofi ve fasikülasyon karşılaştırması.',yol:'#/noro/seviye',ix:indeksle([],['noroloji ust alt motor noron umn amn piramidal',NORON.flat().join(' ')])}
 ];
 
 // ---- Senaryo & Poliklinik (11 bölge × 10 hasta = 110 vaka, ilk aramada yüklenir ve bellekte tutulur) ----
@@ -258,14 +268,14 @@ export async function araTopla(hamSorgu=''){
  const videolar=videoIsteniyor&&!testler.length?TESTLER:testler;
  const ekVideolar=(esBolge.includes('omuz')||ks.some(k=>/^stanford/.test(k)))?[{ad:'The Exam for Shoulder Pain (Omuz muayenesinin bütünü)',kaynak:'Stanford Medicine 25 · 10:22 · İngilizce',url:'https://www.youtube.com/watch?v=VcCAHbiEcZo'}]:[];
 
- const hafiza=testler.filter(t=>METAFOR[t.id]);
+ const hafiza=[];
  const yapilar=YAPI_LISTE.filter(x=>uygun(x.ix)).sort((a,b)=>Math.min(...a.bolgeler.map(oncelik))-Math.min(...b.bolgeler.map(oncelik)));
  const noro=NORO_LISTE.filter(x=>uygun(x.ix));
 
  // Eşleşen bölge kartları: doğrudan bölge adı yazıldıysa o bölgeler; değilse sonuçların yoğunlaştığı tek bölge varsa o bölge de modül kartı olarak sunulur
  const bolgeler=[...esBolge];
  const bolgeKartSayisi=bolgeler.length+uygulama.length;
- const toplam=bolgeKartSayisi+kavramlar.length+testler.length+senaryolar.length+vakalar.length+mindmap.length+videolar.length+ekVideolar.length+hafiza.length+yapilar.length+noro.length;
+ const toplam=bolgeKartSayisi+kavramlar.length+testler.length+senaryolar.length+vakalar.length+mindmap.length+videolar.length+ekVideolar.length+yapilar.length+noro.length;
 
  return{sorgu,bos:false,safBolge:saf.length===1?saf[0]:null,bolgeler,uygulama,kavramlar,testler,senaryolar,vakalar,mindmap,videolar,ekVideolar,hafiza,yapilar,noro,toplam};
 }

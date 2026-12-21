@@ -35,7 +35,6 @@ function bolgeModulKarti(b,s){
    <a class="dg" href="#/poliklinik/${b}">Poliklinik (10 hasta)</a>
    ${SENARYO_BOLGE.includes(b)?`<a class="dg" href="#/senaryo/${b}">✦ Şikâyetten teste (10 vaka)</a>`:''}
    <a class="dg ikincil" href="#/kiyas/${ilk}">Testleri karşılaştır</a>
-   <a class="dg ikincil" href="#/boss/${b}">Boss Battle viziti</a>
   </div>
  </article>`;
 }
@@ -103,18 +102,6 @@ function mindmapKarti({bolge:b,no,dal:d,testler}){
   ${ipucu?`<p class="ar-kucuk">${esc(ipucu)}</p>`:''}
   ${testler.length?`<div class="ar-cipler">${testler.slice(0,6).map(id=>`<a class="cip" href="#/test/${id}">${esc(T[id].ad)}</a>`).join('')}</div>`:''}
   <div class="ar-aks"><a class="dg ikincil" href="#/mindmap/${b}">Mindmap’te incele →</a></div>
- </article>`;
-}
-
-function hafizaKarti(t){
- return`<article class="ar-kart ar-hf">
-  <div class="metafor">${METAFOR[t.id]||''}</div>
-  <div>
-   <p class="ar-meta">${esc(BOLGEAD[t.bolge])}</p>
-   <h3><a href="#/test/${t.id}">${esc(t.ad)}</a></h3>
-   <p class="simge">${esc(t.haf[0])}</p>
-   <p class="ar-kucuk">${esc(t.haf[1])}</p>
-  </div>
  </article>`;
 }
 
@@ -207,7 +194,6 @@ export async function arama(kap,hamSorgu=''){
   ['vaka','Klinik Dedektif & Radyoloji',R.vakalar.length],
   ['mindmap','Mindmap Dalları',R.mindmap.length],
   ['video','Gerçek Muayene Videoları',vidSayi],
-  ['hafiza','Görsel Hafıza',R.hafiza.length],
   ['yapi','Anatomik Yapılar',R.yapilar.length],
   ['noro','Nöroloji',R.noro.length]
  ].filter(([,,n])=>n>0);
@@ -262,11 +248,6 @@ export async function arama(kap,hamSorgu=''){
    <header class="ar-b-ust"><h2>Gerçek muayene videoları</h2><span>${vidSayi} video</span></header>
    <div class="videolar">${R.videolar.map(t=>videoKarti(t,1)).join('')}</div>
    ${R.ekVideolar.map(v=>`<p class="ar-ek-video"><b>Bütüncül muayene videosu:</b> <a target="_blank" rel="noopener noreferrer" href="${v.url}">${esc(v.ad)} ↗</a> <span class="kucuk">(${esc(v.kaynak)})</span></p>`).join('')}
-  </section>`:''}
-
-  ${R.hafiza.length?`<section class="ar-bolum" data-kat="hafiza">
-   <header class="ar-b-ust"><h2>Görsel hafıza ve simgeler</h2><span>${R.hafiza.length} simge</span></header>
-   <div class="ar-izgara ar-hafiza">${R.hafiza.map(hafizaKarti).join('')}</div>
   </section>`:''}
 
   ${R.yapilar.length?`<section class="ar-bolum" data-kat="yapi">

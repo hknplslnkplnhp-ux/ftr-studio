@@ -1,0 +1,508 @@
+/* FTR STUDIO — İnteraktif Klinik Nöroloji & Lokalizasyon Stüdyosu (js/noro.js) */
+.r-noro{max-width:1360px}
+.nr{display:grid;gap:1.5rem}
+
+/* ---- Koyu Sinematik Stüdyo Başlığı & 6 İstasyon Rayı ---- */
+.nr-hero{
+ background:radial-gradient(125% 110% at 100% 0,var(--ortu-parilti),var(--ortu) 64%);
+ color:var(--acik);
+ border-radius:16px;
+ padding:clamp(1.1rem,2.4vw,1.7rem);
+ border:1px solid var(--ortu3);
+ box-shadow:0 16px 36px -20px rgba(0,0,0,.6);
+ display:grid;
+ gap:.95rem;
+}
+.nr-hero-ust{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:.8rem 1.2rem}
+.nr-etiket{
+ display:inline-block;
+ font-size:.72rem;
+ font-weight:800;
+ letter-spacing:.11em;
+ text-transform:uppercase;
+ padding:.18rem .55rem;
+ border-radius:999px;
+ background:var(--isik);
+ color:var(--isik-yazi);
+ margin-bottom:.35rem;
+}
+.nr-hero h1{margin:0;color:#fff;font-size:clamp(1.75rem,3.6vw,2.55rem);letter-spacing:-.02em}
+.nr-hero p{margin:.3rem 0 0;color:var(--acik2);max-width:70ch;font-size:.96rem;line-height:1.48}
+.nr-ozet-sayilar{display:flex;flex-wrap:wrap;gap:.45rem}
+.nr-ozet-rozet{
+ background:rgba(255,255,255,.07);
+ border:1px solid rgba(255,255,255,.14);
+ border-radius:10px;
+ padding:.38rem .68rem;
+ text-align:center;
+ min-width:84px;
+}
+.nr-ozet-rozet b{display:block;font-size:1.18rem;font-weight:820;color:var(--isik);line-height:1.1}
+.nr-ozet-rozet small{font-size:.71rem;color:var(--acik2)}
+
+/* Yapışkan İstasyon Seçici Şerit */
+.nr-istasyon-bar{
+ position:sticky;
+ top:0;
+ z-index:9;
+ display:flex;
+ flex-wrap:wrap;
+ gap:.35rem;
+ padding:.5rem .6rem;
+ background:var(--hud-cam);
+ backdrop-filter:blur(10px);
+ border:1px solid var(--ortu3);
+ border-radius:12px;
+ box-shadow:0 10px 24px -14px rgba(0,0,0,.45);
+}
+.nr-ist-b{
+ border:1px solid rgba(255,255,255,.13);
+ background:rgba(255,255,255,.05);
+ color:var(--acik);
+ border-radius:8px;
+ padding:.36rem .68rem;
+ font-size:.82rem;
+ font-weight:650;
+ display:inline-flex;
+ align-items:center;
+ gap:.38rem;
+ transition:background .15s,border-color .15s,transform .14s;
+}
+.nr-ist-b:hover{background:rgba(255,255,255,.13);color:#fff}
+.nr-ist-b[aria-pressed="true"]{
+ background:var(--isik);
+ border-color:var(--isik);
+ color:var(--isik-yazi);
+ font-weight:800;
+}
+.nr-ist-b i{
+ font-style:normal;
+ font-size:.7rem;
+ font-weight:800;
+ width:1.25rem;
+ height:1.25rem;
+ border-radius:50%;
+ display:grid;
+ place-items:center;
+ background:rgba(255,255,255,.12);
+}
+.nr-ist-b[aria-pressed="true"] i{background:rgba(0,0,0,.16);color:inherit}
+
+/* Ortak Kart & Bölüm Çerçevesi */
+.nr-bolum{
+ background:var(--kagit);
+ border:1px solid var(--cizgi);
+ border-radius:15px;
+ padding:clamp(1rem,2.2vw,1.55rem);
+ box-shadow:var(--kart-golge);
+ display:grid;
+ gap:1.1rem;
+ scroll-margin-top:4.2rem;
+}
+.nr-b-bas{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:.5rem 1rem;border-bottom:1px solid var(--cizgi);padding-bottom:.75rem}
+.nr-b-bas h2{margin:.15rem 0 0;font-size:clamp(1.25rem,2.3vw,1.6rem)}
+.nr-b-bas p{margin:.2rem 0 0;font-size:.9rem;color:var(--yazi2);max-width:68ch}
+.nr-b-no{font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--vurgu)}
+
+/* ============================================================================
+   İSTASYON 1: KÖK, DERMATOM, MİYOTOM & TUZAK NÖROPATİ ATLASI
+   ============================================================================ */
+.nr-eks-bar{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
+.nr-eks-btn{
+ border:1.5px solid var(--cizgi-koyu);
+ background:var(--kagit-saf);
+ color:var(--yazi);
+ border-radius:10px;
+ padding:.45rem .85rem;
+ font-weight:700;
+ font-size:.88rem;
+}
+.nr-eks-btn[aria-pressed="true"]{
+ background:var(--ortu);
+ border-color:var(--ortu);
+ color:var(--isik);
+}
+.nr-kok-serit{display:flex;flex-wrap:wrap;gap:.35rem}
+.nr-kok-hap{
+ border:1.5px solid var(--cizgi-koyu);
+ background:var(--kagit-saf);
+ color:var(--yazi);
+ border-radius:9px;
+ padding:.36rem .78rem;
+ font-weight:800;
+ font-size:.92rem;
+ transition:transform .14s,border-color .14s,background .14s;
+}
+.nr-kok-hap:hover{border-color:var(--vurgu);transform:translateY(-1px)}
+.nr-kok-hap[aria-pressed="true"]{
+ background:var(--vurgu);
+ border-color:var(--vurgu);
+ color:var(--vurgu-yazi);
+ box-shadow:0 6px 16px -6px color-mix(in srgb,var(--vurgu) 60%,transparent);
+}
+.nr-kok-hap.acil{border-color:var(--patoloji);color:var(--patoloji)}
+.nr-kok-hap.acil[aria-pressed="true"]{background:var(--patoloji);border-color:var(--patoloji);color:#fff}
+
+.nr-atlas-izgara{display:grid;grid-template-columns:minmax(270px,350px) minmax(0,1fr);gap:1.25rem;align-items:start}
+.nr-harita-kutu{
+ background:radial-gradient(100% 85% at 50% 30%,var(--ortu-parilti),var(--ortu) 78%);
+ color:var(--acik);
+ border-radius:14px;
+ padding:.85rem;
+ border:1px solid var(--ortu3);
+ display:grid;
+ gap:.55rem;
+}
+.nr-harita-ust{display:flex;justify-content:space-between;align-items:center;gap:.4rem;font-size:.76rem;color:var(--acik2)}
+.nr-harita-ust b{color:#fff;font-size:.84rem}
+.nr-svg{width:100%;max-height:395px;display:block;margin:0 auto}
+.nr-zon{
+ fill:rgba(244,240,230,.09);
+ stroke:rgba(244,240,230,.38);
+ stroke-width:1.4;
+ cursor:pointer;
+ transition:fill .18s,stroke .18s,filter .18s;
+}
+.nr-zon:hover{fill:color-mix(in srgb,var(--isik) 32%,transparent);stroke:var(--isik)}
+.nr-zon.aktif{
+ fill:color-mix(in srgb,var(--isik) 44%,transparent);
+ stroke:var(--isik);
+ stroke-width:2.6;
+ filter:drop-shadow(0 0 10px color-mix(in srgb,var(--isik) 60%,transparent));
+}
+.nr-zon.acil.aktif{
+ fill:rgba(239,95,167,.38);
+ stroke:#ff6fa3;
+ filter:drop-shadow(0 0 10px rgba(255,111,163,.7));
+}
+.nr-zon-etiket{font:800 10.5px Archivo,sans-serif;fill:var(--acik);pointer-events:none}
+.nr-zon-etiket.aktif{fill:#fff;font-size:11.5px}
+.nr-harita-not{font-size:.76rem;line-height:1.4;color:var(--acik2);margin:0;padding:.4rem .55rem;background:rgba(255,255,255,.06);border-radius:8px}
+
+/* Kök Detay Kartı */
+.nr-kok-detay{display:grid;gap:.85rem}
+.nr-kok-baslik{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:.75rem 1rem;
+ padding:.75rem .95rem;
+ background:var(--kagit-saf);
+ border:1px solid var(--cizgi);
+ border-left:5px solid var(--vurgu);
+ border-radius:11px;
+}
+.nr-kok-dev{
+ font-size:clamp(2.2rem,4.5vw,3.1rem);
+ font-weight:900;
+ font-stretch:78%;
+ line-height:1;
+ color:var(--vurgu);
+}
+.nr-kok-baslik h3{margin:0;font-size:1.15rem}
+.nr-kok-baslik p{margin:.18rem 0 0;font-size:.86rem;color:var(--yazi2);max-width:none}
+
+.nr-uc-ayak{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+.nr-ayak{
+ background:var(--kagit-saf);
+ border:1px solid var(--cizgi);
+ border-radius:11px;
+ padding:.72rem .82rem;
+ display:flex;
+ flex-direction:column;
+ gap:.3rem;
+}
+.nr-ayak-etiket{font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--vurgu)}
+.nr-ayak.duyu .nr-ayak-etiket{color:var(--caba)}
+.nr-ayak.ref .nr-ayak-etiket{color:var(--hareket)}
+.nr-ayak b{font-size:.95rem;line-height:1.3}
+.nr-ayak p,.nr-ayak ul{margin:0;font-size:.84rem;line-height:1.42;color:var(--yazi2)}
+.nr-ayak ul{padding-left:1.05rem}
+.nr-ayak li{margin-bottom:.18rem}
+
+.nr-tarama-kutu{
+ padding:.62rem .85rem;
+ background:var(--vurgu-yumusak);
+ border:1px solid color-mix(in srgb,var(--vurgu) 32%,var(--cizgi));
+ border-radius:10px;
+ font-size:.88rem;
+ line-height:1.45;
+}
+.nr-uyari-kutu{
+ padding:.62rem .85rem;
+ background:var(--hata-zemin);
+ border:1px solid color-mix(in srgb,var(--patoloji) 38%,var(--cizgi));
+ border-radius:10px;
+ font-size:.87rem;
+ line-height:1.45;
+}
+
+/* Kök mü, Periferik Tuzak mı? Karşılaştırma Kutusu */
+.nr-ayirici{
+ background:var(--kagit-saf);
+ border:1.5px solid var(--cizgi-koyu);
+ border-radius:12px;
+ overflow:hidden;
+}
+.nr-ayirici-ust{
+ background:var(--ortu);
+ color:var(--acik);
+ padding:.6rem .9rem;
+ display:flex;
+ flex-wrap:wrap;
+ justify-content:space-between;
+ align-items:baseline;
+ gap:.4rem;
+}
+.nr-ayirici-ust b{color:var(--isik);font-size:.92rem}
+.nr-ayirici-ust small{color:var(--acik2);font-size:.78rem}
+.nr-ayirici-iki{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--cizgi)}
+.nr-ayirici-kol{background:var(--kagit-saf);padding:.75rem .85rem}
+.nr-ayirici-kol h4{margin:0 0 .4rem;font-size:.82rem;text-transform:uppercase;letter-spacing:.05em;color:var(--vurgu)}
+.nr-ayirici-kol.tuzak h4{color:var(--caba)}
+.nr-ayirici-kol ul{margin:0;padding-left:1.05rem;font-size:.84rem;line-height:1.44}
+.nr-ayirici-kol li{margin-bottom:.25rem}
+.nr-kilit-bar{
+ padding:.6rem .9rem;
+ background:var(--dogru-zemin);
+ border-top:1px solid color-mix(in srgb,var(--iyi) 35%,var(--cizgi));
+ font-size:.87rem;
+ line-height:1.45;
+}
+.nr-kilit-bar b{color:var(--iyi)}
+
+.nr-bag-satir{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;font-size:.83rem}
+.nr-bag-satir>span{font-weight:700;color:var(--yazi2);margin-right:.2rem}
+
+/* Periferik Sinir & Pleksus Kartları */
+.nr-sinir-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:.75rem}
+.nr-sinir-kart{
+ background:var(--kagit-saf);
+ border:1px solid var(--cizgi);
+ border-radius:11px;
+ padding:.8rem .9rem;
+ display:flex;
+ flex-direction:column;
+ gap:.36rem;
+}
+.nr-sinir-kart header{display:flex;justify-content:space-between;align-items:baseline;gap:.4rem}
+.nr-sinir-kart h4{margin:0;font-size:.98rem}
+.nr-sinir-kart header small{font-size:.73rem;font-weight:700;color:var(--vurgu);white-space:nowrap}
+.nr-sinir-kart p{margin:0;font-size:.83rem;line-height:1.42}
+.nr-sinir-korunan{
+ padding:.38rem .55rem;
+ border-radius:7px;
+ background:var(--dogru-zemin);
+ border-left:3px solid var(--iyi);
+ font-size:.81rem!important;
+}
+
+/* ============================================================================
+   İSTASYON 2: "LEZYON NEREDE?" NÖRAL YOL & BULGU ÇÖZÜMLEYİCİ
+   ============================================================================ */
+.nr-preset-serit{display:flex;flex-wrap:wrap;gap:.38rem}
+.nr-preset{
+ border:1px solid var(--cizgi-koyu);
+ background:var(--kagit-saf);
+ color:var(--yazi);
+ border-radius:999px;
+ padding:.28rem .68rem;
+ font-size:.8rem;
+ font-weight:650;
+}
+.nr-preset:hover{border-color:var(--vurgu)}
+.nr-preset[aria-pressed="true"]{background:var(--vurgu);border-color:var(--vurgu);color:var(--vurgu-yazi);font-weight:750}
+
+.nr-seviye-izgara{display:grid;grid-template-columns:minmax(265px,330px) minmax(0,1fr);gap:1.2rem;align-items:start}
+.nr-yolak{
+ background:var(--ortu);
+ color:var(--acik);
+ border-radius:13px;
+ padding:.8rem;
+ display:grid;
+ gap:.38rem;
+ border:1px solid var(--ortu3);
+}
+.nr-yolak-dugum{
+ position:relative;
+ width:100%;
+ text-align:left;
+ border:1px solid rgba(255,255,255,.12);
+ background:rgba(255,255,255,.04);
+ color:var(--acik);
+ border-radius:9px;
+ padding:.48rem .65rem;
+ transition:background .16s,border-color .16s,transform .16s;
+}
+.nr-yolak-dugum:hover{background:rgba(255,255,255,.1)}
+.nr-yolak-dugum b{display:block;font-size:.84rem}
+.nr-yolak-dugum small{display:block;font-size:.72rem;color:var(--acik2)}
+.nr-yolak-dugum.hedef{
+ background:color-mix(in srgb,var(--isik) 20%,var(--ortu2));
+ border-color:var(--isik);
+ box-shadow:0 0 0 1.5px var(--isik),0 0 18px -4px var(--isik);
+ transform:translateX(4px);
+}
+.nr-yolak-dugum.hedef b{color:var(--isik)}
+
+.nr-bulgu-panel{display:grid;gap:.85rem}
+.nr-seciciler{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+ gap:.6rem;
+ background:var(--levha);
+ padding:.75rem;
+ border-radius:11px;
+ border:1px solid var(--cizgi);
+}
+.nr-sec-grup label{display:block;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--yazi2);margin-bottom:.22rem}
+.nr-sec-grup select{width:100%;font-size:.84rem;font-weight:600}
+
+.nr-cozum-kart{
+ background:var(--kagit-saf);
+ border:2px solid var(--vurgu);
+ border-radius:12px;
+ padding:.95rem 1.05rem;
+ display:grid;
+ gap:.5rem;
+}
+.nr-cozum-ust{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.4rem}
+.nr-cozum-ust h3{margin:0;font-size:1.2rem}
+.nr-cozum-etiket{background:var(--vurgu);color:var(--vurgu-yazi);padding:.16rem .55rem;border-radius:999px;font-size:.74rem;font-weight:800}
+.nr-cozum-kart p{margin:0;font-size:.9rem;line-height:1.48;max-width:none}
+
+/* ============================================================================
+   İSTASYON 3: MRC KAS GÜCÜ & BİYOMEKANİK SİMÜLATÖR
+   ============================================================================ */
+.nr-mrc-bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.45rem}
+.nr-mrc-btn{
+ border:1.5px solid var(--cizgi-koyu);
+ background:var(--kagit-saf);
+ color:var(--yazi);
+ border-radius:11px;
+ padding:.55rem .4rem;
+ text-align:center;
+ transition:transform .14s,border-color .14s;
+}
+.nr-mrc-btn b{display:block;font-size:1.65rem;font-weight:900;line-height:1}
+.nr-mrc-btn small{display:block;font-size:.71rem;color:var(--yazi2);margin-top:.2rem;line-height:1.15}
+.nr-mrc-btn[aria-pressed="true"]{
+ background:var(--ortu);
+ border-color:var(--ortu);
+ color:#fff;
+ transform:translateY(-2px);
+}
+.nr-mrc-btn[aria-pressed="true"] b{color:var(--isik)}
+.nr-mrc-btn[aria-pressed="true"] small{color:var(--acik2)}
+.nr-mrc-sahne{display:grid;grid-template-columns:minmax(250px,330px) minmax(0,1fr);gap:1.1rem;align-items:center}
+.nr-vektor-kutu{background:var(--ortu);border-radius:13px;padding:.75rem;border:1px solid var(--ortu3)}
+.nr-vektor-kutu svg{display:block;width:100%;height:auto}
+
+/* ============================================================================
+   İSTASYON 4: TONUS HIZ-DİRENÇ OSİLOSKOPU & MODİFİYE ASHWORTH YAYI
+   ============================================================================ */
+.nr-tonus-iki{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:1.15rem;align-items:start}
+.nr-kutu-ic{
+ background:var(--kagit-saf);
+ border:1px solid var(--cizgi);
+ border-radius:12px;
+ padding:.9rem 1rem;
+ display:grid;
+ gap:.65rem;
+}
+.nr-kutu-ic h3{margin:0;font-size:1.08rem}
+.nr-osiloskop{background:var(--ortu);border-radius:11px;padding:.65rem;border:1px solid var(--ortu3)}
+.nr-osiloskop svg{display:block;width:100%;height:auto}
+.nr-ash-bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.35rem}
+.nr-ash-btn{
+ border:1.5px solid var(--cizgi-koyu);
+ background:var(--kagit);
+ color:var(--yazi);
+ border-radius:9px;
+ padding:.42rem .25rem;
+ font-weight:850;
+ font-size:1rem;
+}
+.nr-ash-btn[aria-pressed="true"]{background:var(--vurgu);border-color:var(--vurgu);color:var(--vurgu-yazi)}
+
+/* ============================================================================
+   İSTASYON 5: BRUNNSTROM EVRELERİ, SİNERJİ & REFLEKS LABORATUVARI
+   ============================================================================ */
+.nr-brunn-bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.4rem;align-items:end}
+.nr-brunn-btn{
+ border:1.5px solid var(--cizgi-koyu);
+ background:var(--kagit-saf);
+ color:var(--yazi);
+ border-radius:10px;
+ padding:.5rem .4rem;
+ text-align:center;
+ position:relative;
+ overflow:hidden;
+}
+.nr-brunn-btn b{display:block;font-size:1.35rem;font-weight:900}
+.nr-brunn-btn span{display:block;font-size:.72rem;color:var(--yazi2);line-height:1.15;margin-top:.15rem}
+.nr-brunn-cubuk{display:block;height:5px;border-radius:99px;background:var(--levha2);margin-top:.4rem;overflow:hidden}
+.nr-brunn-cubuk i{display:block;height:100%;background:var(--kuvvet)}
+.nr-brunn-btn[aria-pressed="true"]{background:var(--ortu);border-color:var(--ortu);color:#fff}
+.nr-brunn-btn[aria-pressed="true"] b{color:var(--isik)}
+.nr-brunn-btn[aria-pressed="true"] span{color:var(--acik2)}
+
+.nr-refleks-izgara{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:.75rem}
+.nr-refleks-kart{
+ background:var(--kagit-saf);
+ border:1px solid var(--cizgi);
+ border-radius:11px;
+ padding:.8rem .9rem;
+ display:grid;
+ gap:.38rem;
+}
+.nr-refleks-ust{display:flex;align-items:center;gap:.7rem}
+.nr-refleks-ust .metafor{width:62px;flex:none}
+.nr-refleks-ust h4{margin:0;font-size:1rem}
+.nr-refleks-ust small{display:block;font-size:.74rem;color:var(--vurgu);font-weight:700}
+.nr-refleks-kart p{margin:0;font-size:.83rem;line-height:1.43}
+
+/* ============================================================================
+   İSTASYON 6: KLİNİK NÖROLOJİ MEYDAN OKUMASI (14 VAKA SİMÜLATÖRÜ)
+   ============================================================================ */
+.nr-sina-ust{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.6rem}
+.nr-skor-hap{
+ display:inline-flex;
+ align-items:center;
+ gap:.55rem;
+ padding:.35rem .75rem;
+ border-radius:999px;
+ background:var(--ortu);
+ color:var(--acik);
+ font-size:.82rem;
+ font-weight:700;
+}
+.nr-skor-hap b{color:var(--isik)}
+.nr-vaka-kutu{
+ background:var(--kagit-saf);
+ border:1.5px solid var(--cizgi-koyu);
+ border-radius:13px;
+ padding:1.05rem 1.15rem;
+ display:grid;
+ gap:.75rem;
+}
+.nr-vaka-meta{display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:.76rem;font-weight:750;text-transform:uppercase;letter-spacing:.06em;color:var(--vurgu)}
+.nr-vaka-soru{margin:0;font:450 1.04rem/1.55 Literata,serif;color:var(--yazi);max-width:none}
+.nr-siklar{display:grid;gap:.45rem}
+.nr-aciklama{
+ padding:.75rem .95rem;
+ border-radius:10px;
+ background:var(--dogru-zemin);
+ border-left:4px solid var(--iyi);
+ font-size:.9rem;
+ line-height:1.48;
+}
+.nr-aciklama.yanlis{
+ background:var(--hata-zemin);
+ border-left-color:var(--patoloji);
+}
+
+@media(max-width:920px){
+ .nr-atlas-izgara,.nr-seviye-izgara,.nr-mrc-sahne,.nr-tonus-iki,.nr-uc-ayak,.nr-ayirici-iki{grid-template-columns:minmax(0,1fr)}
+ .nr-mrc-bar,.nr-brunn-bar,.nr-ash-bar{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
