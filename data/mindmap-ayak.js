@@ -1,0 +1,52 @@
+// Ayak ve ayak bileği mindmap'i. Kaynak: ders kitabı düzeyinde muayene + testler-ayak.js 'kanit' alanları (PubMed özetleri). Şema: data/mindmap.js başındaki açıklama.
+// Sayılar yalnız okunmuş kaynaklardan; kaynak her sayının yanındaki // yorumunda (PMID). Harita noktaları: js/beden.js YER adları.
+export const MM={
+  baslik:'Ayak ve ayak bileği muayenesi',alt:'Hızlı tekrar ve klinik Tipps',motto:'Önce kırığı dışla, sonra bağı sına.',
+  dallar:[
+   {ad:'Ağrının yerinden tanıya',renk:'#ff9b54',tur:'harita',
+    satir:[{yer:'Lateral bilek',tani:'Lateral bağ burkulması (ATFL, CFL)',test:['ottawa_ayak','ayak_on_cekmece','talar_tilt'],nokta:'ayak_bilegi'},
+     {yer:'Ön-üst bilek',tani:'Sindesmoz (yüksek ayak bileği burkulması)',test:['squeeze','kleiger'],nokta:'bilek_on'},
+     {yer:'Topuk arkası',tani:'Aşil rüptürü · Aşil tendinopatisi',test:['thompson','topuk_yukselme'],nokta:'asil'},
+     {yer:'Topuk altı',tani:'Plantar fasiit · tarsal tünel sendromu',test:['windlass','tarsal_tinel'],nokta:'topuk'},
+     {yer:'Ön ayak',tani:'Morton nöroması · metatars stres kırığı',test:['mulder','Metatars palpasyonu'],nokta:'ayak_on'}],
+    tipp:['Topuk ağrısına taban boyunca <b>yanma ve karıncalanma</b> eşlik ediyorsa yalnız fasyaya değil, tibial sinire de bak.']},
+   {ad:'Bağ ve tendon testleri',renk:'#b49cff',tur:'formul',
+    satir:[{test:'ayak_on_cekmece',formul:['Hafif plantar fleksiyon','Talus öne'],amac:'ATFL'},
+     {test:'talar_tilt',formul:['İnversiyon','Kalkaneus içe devrilir'],amac:'CFL'},
+     {test:'squeeze',formul:['Baldır ortası','Tibia + fibula sıkma'],amac:'Sindesmoz (özgül)'},
+     {test:'kleiger',formul:['Dorsifleksiyon','Dış rot.'],amac:'Sindesmoz (duyarlı)'},
+     {test:'thompson',formul:['Yüzüstü','Baldır sıkma'],amac:'Aşil bütünlüğü'}],
+    tipp:['Akut burkulmada ağrı ve şişlik muayeneyi zorlaştırır: <b>beşinci günde yapılan gecikmeli muayene</b> bağ yırtığını daha doğru saptar (duyarlılık %96, özgüllük %84).', // PMID 9065068 (van Dijk 1996; testler-ayak.js ayak_on_cekmece.kanit)
+     'ATFL palpasyonunda hassasiyet yoksa bağ yaralanması olasılığı düşüktür.']},
+   {ad:'Lateral bilek ağrısı · 4 olasılık',renk:'#ff6fa3',tur:'matris',
+    hucre:[{ad:'Lateral bağ',glif:'bag',etiket:'bağ',metin:'İnversiyon travması; ATFL, ağır olguda CFL de yırtılır'},
+     {ad:'Kırık',glif:'kirik',etiket:'kemik',metin:'Malleol ya da 5. metatars tabanı; Ottawa kuralıyla taranır'},
+     {ad:'Sindesmoz',glif:'sindesmoz',etiket:'bağ',metin:'Dış rotasyon mekanizması; ağrı bileğin ön-üstünde'},
+     {ad:'Osteokondral lezyon',glif:'kikirdak',etiket:'kıkırdak',metin:'Talus kubbesi; "geçmeyen burkulma"da düşün'}],
+    tipp:['Haftalar geçtiği halde iyileşmeyen "burkulma"da <b>talus osteokondral lezyonu, peroneal tendon ve sindesmoz</b> yaralanmasını düşün.']},
+   {ad:'Akut inversiyon travması',renk:'#3fd0c9',tur:'akis',
+    adim:[{ne:'ottawa_ayak',bul:'Kırık taraması · grafi kararı'},{ne:'ATFL palpasyonu',bul:'Hassasiyet yoksa yaralanma olasılığı düşük'},
+     {ne:'ayak_on_cekmece',bul:'ATFL'},{ne:'talar_tilt',bul:'CFL'},{ne:'squeeze',bul:'Sindesmoz'}],
+    tipp:['Pozitif ön çekmece ATFL yaralanmasını destekler; <b>negatif olması tek başına dışlamaz</b>.'],
+    denklem:{arti:['İnversiyon travması','Hematom','ATFL hassas','Ön çekmece pozitif'],sonuc:'Lateral bağ yırtığı'}},
+   {ad:'Topuk ve taban',renk:'#ff8f7a',tur:'liste',
+    satir:[{test:'windlass',hedef:'Plantar fasya (topuk altı)'},{test:'tarsal_tinel',hedef:'Tibial sinir (tarsal tünel)'},
+     {test:'mulder',hedef:'İnterdijital (Morton) nöroma'},{test:'topuk_yukselme',hedef:'Baldır kas-tendon gücü, arka tibial tendon'}],
+    tipp:['Tek ayak topuk kaldırmada topuk <b>içe (varusa) dönmüyorsa</b> arka tibial tendon yetersizliğini düşün.']},
+   {ad:'Sindesmoz · Squeeze ↔ Kleiger',renk:'#f2c94c',tur:'kiyas',
+    ust:'Sıkarak mı, döndürerek mi?',motto:'Önce duyarlı testle tara, özgül testle doğrula.',
+    sol:{test:'kleiger',yer:'Dış rotasyonla bileğin ön-üstü',suphe:'Sindesmoz: tarama (duyarlı)'},sag:{test:'squeeze',yer:'Baldır ortası sıkılınca bileğin üstü',suphe:'Sindesmoz: doğrulama (özgül)'},
+    tipp:['Kleiger duyarlılığı %71; squeeze özgüllüğü %88. Tek bir test yeterli değildir.']}, // PMID 24255766 (Sman 2015; testler-ayak.js kleiger.kanit, squeeze.kanit)
+   {ad:'Ottawa ayak bileği kuralları',renk:'#6cb8ff',tur:'sayac',esik:1,
+    satir:[{test:'Dış malleol',man:'Arka kenar ve uçta kemik hassasiyeti'},{test:'İç malleol',man:'Arka kenar ve uçta kemik hassasiyeti'},
+     {test:'5. metatars tabanı',man:'Kemik hassasiyeti (orta ayak)'},{test:'Navikula',man:'Kemik hassasiyeti (orta ayak)'},
+     {test:'Dört adım',man:'Hemen sonra ve muayenede'}],
+    tipp:['Tek bir kriter yeter: <b>grafi</b> istenir. Duyarlılık %99,4, özgüllük %35,3: negatifse kırık güvenle dışlanır, pozitif olması kırık demek değildir.']}], // PMID 27884861 (Beckenkamp 2017; testler-ayak.js ottawa_ayak.kanit)
+  algoritma:{ad:'Poliklinik için hızlı muayene algoritması',adim:['Mekanizmayı sor','Kırmızı bayrakları dışla','Ottawa ile kırığı tara','Şişlik, hematom, ayak arkı','Bağ ve tendonları palpe et','Aktif ve pasif hareket, güç','Uygun özel testleri seç','Yürüyüş ve tek ayak denge','Nabız ve nörolojiyi kaydet'],yildiz:[3],uyari:[2]},
+  not:{ad:'Örnek normal ayak bileği muayene notu',metin:'Bilateral ayak bileğinde şişlik, ekimoz ve deformite yok. Ottawa kriterleri negatif. Aktif ve pasif eklem hareket açıklıkları tam ve ağrısız. ATFL, CFL, sindesmoz ve Aşil tendonu üzerinde hassasiyet yok. Ön çekmece, talar tilt, squeeze ve Thompson testleri negatif. Tek ayak topuk kaldırma bilateral simetrik. Dorsalis pedis ve tibialis posterior nabızları palpabl, duyu doğal.',dip:'Gerçek hastada yalnızca uyguladığın testleri kaydet.'},
+  tekrar:{ad:'Özellikle tekrar et',kart:[
+   {s:'Ön çekmece mi, talar tilt mi?',c:'Ön çekmece talusu öne kaydırıp <b>ATFL</b>’yi, talar tilt topuğu içe devirip <b>CFL</b>’yi sınar. CFL çoğu zaman ATFL ile birlikte yaralanır.'},
+   {s:'Thompson testi pozitif ne demek?',c:'Baldır sıkılınca <b>plantar fleksiyon olmaması</b> → tam kat Aşil rüptürü. Aktif plantar fleksiyonun korunması rüptürü dışlamaz; diğer fleksörler hareketi sürdürebilir.'},
+   {s:'Ottawa negatif, ağrı sürüyor?',c:'Kırık olasılığı çok düşük; bağ testlerine geç. Pozitif Ottawa yalnız <b>grafi</b> gerektirir, kırık anlamına gelmez.'},
+   {s:'Windlass ile tarsal tünel testi?',c:'Windlass fasyayı gerer, <b>topuk altında ağrı</b> arar. Tarsal tünel testleri tibial siniri uyarır, <b>tabana yayılan karıncalanma</b> arar.'}]},
+  son:'Temel ayak ve ayak bileği muayenesi tamamlandı.'};

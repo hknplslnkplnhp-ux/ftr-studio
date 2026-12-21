@@ -1,0 +1,678 @@
+/* FTR STUDIO — Modern Kreatif Renk Kombinleri & Birleşik Yüzey/Semantik Token Mimarisi
+   3B anatomi dokuları (kas #b5483f, kemik #e9dfc6, sinir #e3b505, arter #c8202f) korunur;
+   kabuk, pafta tuvali, kart katmanları, 3B vitrin fonu ve klinik vurgular her kombinde uyumlu dönüşür. */
+
+:root[data-tema="kuzey"]{
+ color-scheme:light;
+ /* 1. Kabuk & Koyu Stüdyo Katmanları (Derin Fiyort Petrolü) */
+ --ortu-0:#06131a;
+ --ortu:#0b1f2a;
+ --ortu-yan:#0e2532;
+ --ortu2:#143242;
+ --ortu3:#234c61;
+ --ortu-parilti:#184e63;
+ --ortu-baslik:#133a4c;
+ --hud-cam:rgba(7,22,31,.84);
+ --ortu-ortu:rgba(6,19,26,.66);
+ --acik:#eaf4f7;
+ --acik2:#9bbac7;
+
+ /* 2. Editoryal Pafta & Kart Katmanları (Sıcak Kireçtaşı / Alabaster & Porselen) */
+ --levha:#f2f3ee;
+ --levha2:#e3e7e0;
+ --kagit:#fbfcfa;
+ --kagit-saf:#ffffff;
+ --krem:#f5ecd6;
+ --manila:#f2e6c8;
+ --kagit-not:#fffdf4;
+ --kagit-not-yazi:#142229;
+ --murek:#1d4ed8;
+ --yazi:#0f1f26;
+ --yazi2:#495d66;
+ --cizgi:#cfd8d4;
+ --cizgi-koyu:#869aa2;
+ --atlas-ust:#d4e1e5;
+ --atlas-alt:#f3f7f6;
+
+ /* 3. Kreatif İmza & Klinik Semantik Vurgular (Kobalt-İris, Biyo-Turkuaz & Kehribar) */
+ --vurgu:#4338ca;
+ --vurgu-hover:#3730a3;
+ --vurgu-yazi:#ffffff;
+ --isik:#2dd4bf;
+ --isik-yazi:#04221f;
+ --altin:#f59e0b;
+ --altin-yazi:#241500;
+ --basari-isik:#6ee7b7;
+
+ --hareket:#4338ca;
+ --kuvvet:#d9480f;
+ --caba:#0e7490;
+ --patoloji:#be185d;
+ --iyi:#0f7652;
+}
+
+/* 2. KOMBİN: Botanik Cerrahi 2.0 — Obsidyen Zümrüt, Keten Pafta & Bakır Terracotta */
+:root[data-tema="botanik"]{
+ color-scheme:light;
+ --ortu-0:#051411;
+ --ortu:#09211c;
+ --ortu-yan:#0c2822;
+ --ortu2:#133830;
+ --ortu3:#215246;
+ --ortu-parilti:#194d41;
+ --ortu-baslik:#123b32;
+ --hud-cam:rgba(6,22,18,.85);
+ --ortu-ortu:rgba(5,20,17,.66);
+ --acik:#ebf5f0;
+ --acik2:#9dc3b6;
+
+ --levha:#f3efe5;
+ --levha2:#e5dfd1;
+ --kagit:#fcfaf5;
+ --kagit-saf:#ffffff;
+ --krem:#f5ead2;
+ --manila:#efe2c2;
+ --kagit-not:#fffcf2;
+ --kagit-not-yazi:#14231e;
+ --murek:#1e40af;
+ --yazi:#10211c;
+ --yazi2:#4c5c55;
+ --cizgi:#d2cdc0;
+ --cizgi-koyu:#8d897b;
+ --atlas-ust:#cedbd3;
+ --atlas-alt:#f4f4ed;
+
+ --vurgu:#c2410c;
+ --vurgu-hover:#9a3412;
+ --vurgu-yazi:#ffffff;
+ --isik:#4de3c1;
+ --isik-yazi:#04221b;
+ --altin:#f59e0b;
+ --altin-yazi:#241400;
+ --basari-isik:#86efac;
+
+ --hareket:#5b34b5;
+ --kuvvet:#c2410c;
+ --caba:#0f766e;
+ --patoloji:#b91c52;
+ --iyi:#157347;
+}
+
+/* 3. KOMBİN: Negatoskop Gece — Karbon İndigo, Radyoloji Vitrini & Biyo-Siyan (Tam Koyu Stüdyo) */
+:root[data-tema="gece"]{
+ color-scheme:dark;
+ --ortu-0:#05080f;
+ --ortu:#090e1a;
+ --ortu-yan:#0c1220;
+ --ortu2:#141e33;
+ --ortu3:#243456;
+ --ortu-parilti:#182e52;
+ --ortu-baslik:#13213a;
+ --hud-cam:rgba(7,11,21,.86);
+ --ortu-ortu:rgba(4,7,14,.74);
+ --acik:#ecf2ff;
+ --acik2:#94a7c8;
+
+ --levha:#0d1322;
+ --levha2:#172136;
+ --kagit:#121a2b;
+ --kagit-saf:#182338;
+ --krem:#e8dec6;
+ --manila:#1b2437;
+ --kagit-not:#192336;
+ --kagit-not-yazi:#e8eefc;
+ --murek:#93c5fd;
+ --yazi:#e6edf8;
+ --yazi2:#96a6c3;
+ --cizgi:#24314c;
+ --cizgi-koyu:#3a4e73;
+ --atlas-ust:#1b2944;
+ --atlas-alt:#0d1424;
+
+ --vurgu:#38bdf8;
+ --vurgu-hover:#7dd3fc;
+ --vurgu-yazi:#041826;
+ --isik:#38bdf8;
+ --isik-yazi:#041826;
+ --altin:#fbbf24;
+ --altin-yazi:#231800;
+ --basari-isik:#34d399;
+
+ --hareket:#a78bfa;
+ --kuvvet:#fb923c;
+ --caba:#38bdf8;
+ --patoloji:#fb7185;
+ --iyi:#34d399;
+}
+
+/* 4. KOMBİN: Bauhaus Anatomi Atlası — Arşiv Laciverti, Müze Parşömeni & Vermilyon */
+:root[data-tema="bauhaus"]{
+ color-scheme:light;
+ --ortu-0:#080d1a;
+ --ortu:#10192e;
+ --ortu-yan:#131f38;
+ --ortu2:#1c2c4d;
+ --ortu3:#2c4270;
+ --ortu-parilti:#233a69;
+ --ortu-baslik:#19294a;
+ --hud-cam:rgba(11,18,34,.86);
+ --ortu-ortu:rgba(8,13,26,.68);
+ --acik:#f4f1ea;
+ --acik2:#a5b2cc;
+
+ --levha:#f3ede0;
+ --levha2:#e6dcc8;
+ --kagit:#fcf8f0;
+ --kagit-saf:#fffdf9;
+ --krem:#f7ebd2;
+ --manila:#efe1c0;
+ --kagit-not:#fffbf0;
+ --kagit-not-yazi:#141c2e;
+ --murek:#1d4ed8;
+ --yazi:#131b2e;
+ --yazi2:#515a70;
+ --cizgi:#d5cab6;
+ --cizgi-koyu:#968a75;
+ --atlas-ust:#dad6ca;
+ --atlas-alt:#f5f0e5;
+
+ --vurgu:#d93829;
+ --vurgu-hover:#b82b1e;
+ --vurgu-yazi:#ffffff;
+ --isik:#f59e0b;
+ --isik-yazi:#231400;
+ --altin:#fbbf24;
+ --altin-yazi:#231400;
+ --basari-isik:#6ee7b7;
+
+ --hareket:#1d4ed8;
+ --kuvvet:#d9480f;
+ --caba:#0f766e;
+ --patoloji:#be123c;
+ --iyi:#157347;
+}
+
+/* 5. KOMBİN: Kuvars & İris — Grafit Mürdüm, Kuvars Buharı & Elektrik Moru */
+:root[data-tema="kuvars"]{
+ color-scheme:light;
+ --ortu-0:#0c0a13;
+ --ortu:#161324;
+ --ortu-yan:#1b172c;
+ --ortu2:#26203d;
+ --ortu3:#3b315c;
+ --ortu-parilti:#332657;
+ --ortu-baslik:#251e3d;
+ --hud-cam:rgba(17,14,29,.86);
+ --ortu-ortu:rgba(12,10,19,.68);
+ --acik:#f2effa;
+ --acik2:#b0a8c9;
+
+ --levha:#f2f0f7;
+ --levha2:#e4e1ee;
+ --kagit:#fbfaff;
+ --kagit-saf:#ffffff;
+ --krem:#f4ebd9;
+ --manila:#eee3ca;
+ --kagit-not:#fffdf7;
+ --kagit-not-yazi:#181426;
+ --murek:#4f46e5;
+ --yazi:#171326;
+ --yazi2:#57516e;
+ --cizgi:#d3cfe3;
+ --cizgi-koyu:#8f89a6;
+ --atlas-ust:#dad6ea;
+ --atlas-alt:#f5f4fa;
+
+ --vurgu:#6d28d9;
+ --vurgu-hover:#5b21b6;
+ --vurgu-yazi:#ffffff;
+ --isik:#2ee5b5;
+ --isik-yazi:#04221a;
+ --altin:#f59e0b;
+ --altin-yazi:#231500;
+ --basari-isik:#6ee7b7;
+
+ --hareket:#6d28d9;
+ --kuvvet:#e04f16;
+ --caba:#0284c7;
+ --patoloji:#db2777;
+ --iyi:#0d8a5f;
+}
+
+/* 6. KOMBİN: Auslander Studio (Architecture × Sinema Tipografisi)
+   Auslander Architecture (#ebebea taş tuval, #141414 karbon mürekkep, #ff5a1f Blaze Orange, #5145c9 AI İndigo, #2f7a2a OK)
+   + Auslander Videoları (BONE #f4f0e6 sinema yazısı, LIME #cdf03a Bestanden vurgusu, PINK #ef5fa7/#c4377c Dr. Klug, STICK #eec860, RIVA #ff7a4d) */
+:root,
+:root[data-tema="auslander"]{
+ color-scheme:light;
+ --ortu-0:#090b0a;
+ --ortu:#141414;
+ --ortu-yan:#191b1a;
+ --ortu2:#242725;
+ --ortu3:#373b38;
+ --ortu-parilti:#2b211b;
+ --ortu-baslik:#222523;
+ --hud-cam:rgba(15,17,16,.87);
+ --ortu-ortu:rgba(10,12,11,.72);
+ --acik:#f4f0e6;
+ --acik2:#a6a49b;
+
+ --levha:#ebebea;
+ --levha2:#dfdfd9;
+ --kagit:#f8f7f3;
+ --kagit-saf:#ffffff;
+ --krem:#f4f0e6;
+ --manila:#efe9dc;
+ --kagit-not:#fffdf9;
+ --kagit-not-yazi:#141414;
+ --murek:#5145c9;
+ --yazi:#141414;
+ --yazi2:#656562;
+ --cizgi:#deded9;
+ --cizgi-koyu:#8d8d87;
+ --atlas-ust:#dcdbd5;
+ --atlas-alt:#f4f3ee;
+
+ --vurgu:#ff5a1f;
+ --vurgu-hover:#e24912;
+ --vurgu-yazi:#ffffff;
+ --isik:#cdf03a;
+ --isik-yazi:#141903;
+ --altin:#eec860;
+ --altin-yazi:#1d1603;
+ --basari-isik:#b8e946;
+
+ --hareket:#5145c9;
+ --kuvvet:#ff5a1f;
+ --caba:#0d7480;
+ --patoloji:#c4377c;
+ --iyi:#2f7a2a;
+}
+
+/* Auslander Studio özel sinematik-mimari dokunuşlar (kinetik video tipografi aksanları) */
+:root[data-tema="auslander"] .marka{color:#f4f0e6;letter-spacing:-.02em}
+:root[data-tema="auslander"] .marka::after{content:" ·";color:#ff5a1f}
+:root[data-tema="auslander"] .pn-bugun{border-top:3px solid #ff5a1f}
+:root[data-tema="auslander"] .pn-el{color:#c4377c}
+:root[data-tema="auslander"] .pn-pol{
+ background:radial-gradient(125% 95% at 100% 0,rgba(255,90,31,.2),transparent 56%),radial-gradient(90% 80% at 0 100%,rgba(205,240,58,.11),transparent 58%),#141414;
+ border:1px solid #2e312f;
+}
+:root[data-tema="auslander"] .pn-fig{
+ background:radial-gradient(95% 75% at 50% 35%,#232825 0,#141414 76%);
+ border:1px solid #2e312f;
+}
+:root[data-tema="auslander"] .pn-soz{
+ background:#fffdf9;
+ color:#141414;
+ box-shadow:0 8px 20px rgba(0,0,0,.28);
+}
+:root[data-tema="auslander"] .pn-yaz.yaziyor::after{background:#ef5fa7}
+:root[data-tema="auslander"] .mm-merkez h2{color:#f4f0e6}
+:root[data-tema="auslander"] .mm-merkez p{color:#ff8a5c}
+:root[data-tema="auslander"] .mm-tipp{background:#f4f0e6;color:#141414;border-left:4px solid #ef5fa7}
+:root[data-tema="auslander"] .mm-tipp:nth-of-type(2n){background:#f5f9dc;border-left-color:#8ab000}
+:root[data-tema="auslander"] .mm-tipp::after{background:#141414;color:#cdf03a}
+
+/* ---- Ortak Türetilmiş Yüzey & Kontrast Yardımcıları ---- */
+:root{
+ --vurgu-yumusak:color-mix(in srgb,var(--vurgu) 12%,var(--kagit));
+ --hareket-yumusak:color-mix(in srgb,var(--hareket) 13%,var(--kagit));
+ --uyari-zemin:color-mix(in srgb,var(--kuvvet) 11%,var(--kagit));
+ --dogru-zemin:color-mix(in srgb,var(--iyi) 14%,var(--kagit));
+ --hata-zemin:color-mix(in srgb,var(--patoloji) 13%,var(--kagit));
+ --kart-golge:0 1px 2px rgba(0,0,0,.04),0 10px 26px -16px rgba(9,20,28,.28);
+}
+
+/* ---- Modernize Edilmiş Kabuk, Kart ve Birincil Aksiyon Hiyerarşisi ---- */
+#ust{
+ background:linear-gradient(180deg,color-mix(in srgb,var(--ortu2) 38%,var(--ortu)),var(--ortu));
+ box-shadow:0 1px 0 rgba(255,255,255,.05);
+}
+#sol{
+ background:var(--ortu-yan);
+ border-right:1px solid color-mix(in srgb,var(--ortu3) 55%,transparent);
+}
+#sol .sol-ust{background:var(--ortu-yan)}
+#sol #menu a[aria-current],
+#sol [aria-current]{
+ background:linear-gradient(135deg,var(--isik),color-mix(in srgb,var(--isik) 78%,#ffffff));
+ color:var(--isik-yazi);
+ font-weight:700;
+ box-shadow:0 4px 14px -4px color-mix(in srgb,var(--isik) 55%,transparent);
+}
+#agac>a[aria-current] small{color:color-mix(in srgb,var(--isik-yazi) 78%,transparent)}
+.tut{background:color-mix(in srgb,var(--ortu-0) 60%,var(--ortu))}
+.tut:hover{background:var(--isik)}
+
+/* Birincil aksiyon (.dg) artık sol menü kabuğuyla karışmaz; kreatif imza rengini taşır */
+.dg{
+ background:var(--vurgu);
+ color:var(--vurgu-yazi);
+ border:1px solid color-mix(in srgb,var(--vurgu) 82%,#000);
+ border-radius:8px;
+ font-weight:640;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 12px -4px color-mix(in srgb,var(--vurgu) 48%,transparent);
+ transition:background .15s,border-color .15s,transform .14s,box-shadow .15s;
+}
+.dg:hover{
+ background:var(--vurgu-hover);
+ border-color:var(--vurgu-hover);
+ transform:translateY(-1px);
+}
+.dg.ikincil{
+ background:var(--kagit-saf);
+ color:var(--yazi);
+ border-color:var(--cizgi-koyu);
+ box-shadow:none;
+}
+.dg.ikincil:hover{
+ background:var(--levha2);
+ border-color:var(--vurgu);
+ color:var(--vurgu);
+}
+.mm-dg{
+ background:var(--ortu);
+ color:var(--acik);
+ border-color:var(--ortu3);
+}
+.mm-dg:hover{
+ background:var(--ortu2);
+ border-color:var(--isik);
+ color:#fff;
+}
+
+/* Kart yüzeyleri: ince speküler derinlik */
+.pn-bugun,.pn-b,.ar-modul,.ar-kart,.vbilgi{
+ box-shadow:var(--kart-golge);
+}
+.pn-bugun{
+ border-top:3px solid var(--vurgu);
+}
+.pn-plan li:first-child a{
+ background:linear-gradient(135deg,var(--ortu2),var(--ortu));
+ border-color:var(--ortu3);
+}
+
+/* ---- Negatoskop Gece (Koyu Stüdyo) Özel Yüzey Uyumları ---- */
+:root[data-tema="gece"] .kagit{
+ background:#141d2f;
+ color:var(--yazi);
+ border-color:var(--cizgi-koyu);
+ box-shadow:0 12px 32px rgba(0,0,0,.45);
+}
+:root[data-tema="gece"] .kagit-bas,
+:root[data-tema="gece"] .kutu-bas,
+:root[data-tema="gece"] .fb{border-color:var(--cizgi-koyu)}
+:root[data-tema="gece"] .kagit-bas>span,
+:root[data-tema="gece"] .dipnot,
+:root[data-tema="gece"] .rontgen figcaption,
+:root[data-tema="gece"] .radyo-kare figcaption small{color:var(--yazi2)}
+:root[data-tema="gece"] .fs,
+:root[data-tema="gece"] .as,
+:root[data-tema="gece"] .karar label{border-bottom-color:var(--cizgi)}
+:root[data-tema="gece"] button.el:not(:disabled):hover{background:var(--levha2)}
+:root[data-tema="gece"] .bilgi{background:var(--kagit-saf)}
+:root[data-tema="gece"] .radyo-sek button{background:var(--kagit-saf);color:var(--yazi);border-color:var(--cizgi-koyu)}
+:root[data-tema="gece"] .radyo-sek [aria-selected=true]{background:var(--vurgu);color:var(--vurgu-yazi);border-color:var(--vurgu)}
+:root[data-tema="gece"] .sahne-kare .kare,
+:root[data-tema="gece"] .adimlar .kare,
+:root[data-tema="gece"] .raf .kare,
+:root[data-tema="gece"] .hf>.kare,
+:root[data-tema="gece"] .kiyas-kare .kare,
+:root[data-tema="gece"] .ar-test-gor,
+:root[data-tema="gece"] .algp-kare-ic,
+:root[data-tema="gece"] .kvp-kare-ic,
+:root[data-tema="gece"] .pk-adim-kare{
+ background:radial-gradient(circle at 50% 42%,#dde5ef,#c2cedd);
+ border-radius:8px;
+}
+:root[data-tema="gece"] .sema-kap{
+ background:linear-gradient(#dde5f0,#eef3f9);
+ color:#10221e;
+}
+:root[data-tema="gece"] .tam-d{
+ background:rgba(15,23,42,.82);
+ color:var(--acik);
+ border-color:var(--cizgi-koyu);
+}
+:root[data-tema="gece"] .pk-mentor,
+:root[data-tema="gece"] .pk-dosya{
+ border:1px solid var(--cizgi-koyu);
+}
+:root[data-tema="gece"] .pk-mentor h2,
+:root[data-tema="gece"] .pk-git{color:var(--isik)}
+:root[data-tema="gece"] .pk-sira,
+:root[data-tema="gece"] .pk-d-sekme,
+:root[data-tema="gece"] .pk-dosya dt,
+:root[data-tema="gece"] .pk-d-bas span,
+:root[data-tema="gece"] .pk-dosya li small,
+:root[data-tema="gece"] .pk-mentor header p{color:var(--acik2)}
+:root[data-tema="gece"] .pk-mentor-soz p{color:var(--yazi);border-top-color:var(--cizgi-koyu)}
+:root[data-tema="gece"] .pk-mentor-soz .ipucu{color:var(--altin)}
+:root[data-tema="gece"] .pk-mentor .pk-mini{color:var(--acik);border-color:var(--cizgi-koyu)}
+:root[data-tema="gece"] .pk-mentor .pk-mini:hover{background:var(--levha2)}
+:root[data-tema="gece"] .pk-notyaz textarea{
+ background:var(--kagit-not) repeating-linear-gradient(transparent 0 1.74rem,rgba(148,167,200,.18) 1.74rem 1.8rem);
+ border-color:var(--cizgi-koyu);
+}
+:root[data-tema="gece"] .pk-hasta{border-color:var(--cizgi-koyu);border-left-color:var(--isik)}
+:root[data-tema="gece"] .pk-hasta.bekle{background:#121929;border-left-color:var(--cizgi-koyu)}
+:root[data-tema="gece"] .pk-damga{background:rgba(20,29,47,.9)}
+
+/* ---- Üst Çubuk Canlı Kombin Seçici (#tema-kap) ---- */
+.tema-kap{position:relative;display:inline-flex;align-items:center}
+.tema-tetik{
+ display:inline-flex;
+ align-items:center;
+ gap:.42rem;
+ height:32px;
+ padding:0 .62rem;
+ border-radius:999px;
+ border:1px solid var(--ortu3);
+ background:var(--ortu2);
+ color:var(--acik);
+ font-size:.8rem;
+ font-weight:650;
+ white-space:nowrap;
+ transition:background .15s,border-color .15s,transform .15s;
+}
+.tema-tetik:hover,
+.tema-tetik[aria-expanded="true"]{
+ background:var(--ortu3);
+ border-color:var(--isik);
+ color:#fff;
+}
+.tema-damlalar{display:inline-flex;align-items:center}
+.tema-damlalar i{
+ width:11px;
+ height:11px;
+ border-radius:50%;
+ border:1.5px solid rgba(255,255,255,.78);
+ margin-left:-3px;
+ box-shadow:0 1px 3px rgba(0,0,0,.35);
+}
+.tema-damlalar i:first-child{margin-left:0}
+
+.tema-pop{
+ position:absolute;
+ top:calc(100% + 8px);
+ right:0;
+ z-index:80;
+ width:min(350px,calc(100vw - 16px));
+ background:var(--kagit-saf);
+ color:var(--yazi);
+ border:1px solid var(--cizgi-koyu);
+ border-radius:14px;
+ box-shadow:0 22px 54px rgba(0,0,0,.42);
+ padding:.75rem;
+}
+.tema-pop-bas{
+ display:flex;
+ justify-content:space-between;
+ align-items:baseline;
+ gap:.5rem;
+ padding:0 .2rem .5rem;
+ border-bottom:1px solid var(--cizgi);
+ margin-bottom:.5rem;
+}
+.tema-pop-bas b{font-size:.88rem;letter-spacing:-.01em}
+.tema-pop-bas small{font-size:.73rem;color:var(--yazi2)}
+.tema-liste{display:grid;gap:.38rem}
+.tema-secenek{
+ width:100%;
+ display:grid;
+ grid-template-columns:54px minmax(0,1fr) auto;
+ align-items:center;
+ gap:.65rem;
+ padding:.48rem .58rem;
+ border-radius:10px;
+ border:1.5px solid var(--cizgi);
+ background:var(--kagit);
+ color:var(--yazi);
+ text-align:left;
+ transition:border-color .15s,background .15s,transform .14s;
+}
+.tema-secenek:hover{
+ border-color:var(--vurgu);
+ background:var(--levha);
+ transform:translateY(-1px);
+}
+.tema-secenek[aria-checked="true"]{
+ border-color:var(--vurgu);
+ background:var(--vurgu-yumusak);
+ box-shadow:0 0 0 1px var(--vurgu);
+}
+.tema-ornek{
+ height:36px;
+ border-radius:7px;
+ overflow:hidden;
+ display:grid;
+ grid-template-columns:1.1fr 1.2fr;
+ border:1px solid rgba(0,0,0,.16);
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.15);
+}
+.tema-ornek-sol{
+ position:relative;
+ display:flex;
+ align-items:flex-end;
+ padding:4px;
+ gap:3px;
+}
+.tema-ornek-sol i{width:8px;height:8px;border-radius:50%}
+.tema-ornek-sag{
+ display:flex;
+ flex-direction:column;
+ justify-content:space-between;
+ padding:5px;
+}
+.tema-ornek-sag span{display:block;height:7px;border-radius:2px}
+.tema-ornek-sag b{display:block;width:68%;height:6px;border-radius:99px}
+.tema-bilgi b{display:block;font-size:.86rem;line-height:1.2}
+.tema-bilgi small{display:block;font-size:.74rem;color:var(--yazi2);line-height:1.25;margin-top:.12rem}
+.tema-tik{
+ font-size:.76rem;
+ font-weight:800;
+ color:var(--vurgu);
+ opacity:0;
+}
+.tema-secenek[aria-checked="true"] .tema-tik{opacity:1}
+.tema-pop-alt{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ margin-top:.55rem;
+ padding-top:.48rem;
+ border-top:1px dashed var(--cizgi);
+ font-size:.74rem;
+ color:var(--yazi2);
+}
+.tema-pop-alt a{font-weight:650;color:var(--vurgu);text-decoration:none}
+.tema-pop-alt a:hover{text-decoration:underline}
+
+/* ---- Ayarlar Sayfası: Görsel Renk Kombinleri Stüdyosu (.tm-izgara) ---- */
+.tm-izgara{
+ display:grid;
+ grid-template-columns:repeat(auto-fill,minmax(248px,1fr));
+ gap:.85rem;
+ margin:.75rem 0 1.25rem;
+}
+.tm-kart{
+ display:flex;
+ flex-direction:column;
+ gap:.55rem;
+ padding:.75rem;
+ border-radius:12px;
+ border:1.5px solid var(--cizgi);
+ background:var(--kagit);
+ color:var(--yazi);
+ text-align:left;
+ box-shadow:var(--kart-golge);
+ transition:border-color .16s,transform .16s,box-shadow .16s;
+}
+.tm-kart:hover{
+ border-color:var(--vurgu);
+ transform:translateY(-2px);
+}
+.tm-kart[aria-checked="true"]{
+ border-color:var(--vurgu);
+ box-shadow:0 0 0 2px var(--vurgu),var(--kart-golge);
+ background:var(--vurgu-yumusak);
+}
+.tm-pafta{
+ height:74px;
+ border-radius:9px;
+ overflow:hidden;
+ display:grid;
+ grid-template-columns:36% 64%;
+ border:1px solid rgba(0,0,0,.15);
+}
+.tm-p-kabuk{
+ padding:.5rem;
+ display:flex;
+ flex-direction:column;
+ justify-content:space-between;
+}
+.tm-p-kabuk span{display:block;width:70%;height:5px;border-radius:3px;opacity:.55}
+.tm-p-noktalar{display:flex;gap:4px}
+.tm-p-noktalar i{width:10px;height:10px;border-radius:50%}
+.tm-p-tuval{
+ padding:.5rem;
+ display:flex;
+ flex-direction:column;
+ justify-content:space-between;
+}
+.tm-p-kart{
+ border-radius:5px;
+ padding:.32rem .4rem;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ box-shadow:0 2px 6px rgba(0,0,0,.08);
+}
+.tm-p-kart i{width:46%;height:5px;border-radius:3px}
+.tm-p-kart b{width:26%;height:11px;border-radius:99px}
+.tm-p-alt{display:flex;gap:5px}
+.tm-p-alt i{height:5px;border-radius:3px;flex:1;opacity:.45}
+.tm-bas{display:flex;justify-content:space-between;align-items:baseline;gap:.4rem}
+.tm-bas b{font-size:.96rem}
+.tm-etiket{
+ font-size:.68rem;
+ font-weight:750;
+ text-transform:uppercase;
+ letter-spacing:.05em;
+ padding:.12rem .45rem;
+ border-radius:999px;
+ background:var(--levha2);
+ color:var(--yazi2);
+}
+.tm-kart[aria-checked="true"] .tm-etiket{
+ background:var(--vurgu);
+ color:var(--vurgu-yazi);
+}
+.tm-acik{margin:0;font-size:.82rem;line-height:1.4;color:var(--yazi2)}
+
+@media(max-width:760px){
+ .tema-ad-kisa{display:none}
+ .tema-tetik{padding:0 .48rem}
+}
