@@ -15,4 +15,4 @@
 /* Ayarlar › Telefon uygulaması */
 .pwa-kutu{display:grid;gap:.6rem}
 .pwa-kutu ol{margin:0;padding-left:1.2rem;display:grid;gap:.25rem}
-.pwa-kutu .pwa-adres{font-family:ui-monospace,monospace;font-size:.85rem;word-break:break-all;background:var(--ortu2,#0001);padding:.35rem .5rem;border-radius:6px}
+.pwa-kutu .pwa-adres{font-family:ui-monospace,monospace;font-size:.85rem;word-break:break-all;background:transparent;color:inherit;border:1px solid currentColor;padding:.35rem .5rem;border-radius:6px;user-select:all}
