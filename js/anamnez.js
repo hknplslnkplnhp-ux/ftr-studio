@@ -9,11 +9,11 @@ import {$,$$,esc,bildir} from './ortak.js';import {cssYukle} from './daktilo.js'
 const CIZGI={yapi:['M101 226 L42 170',34,[20,142,'middle']],mek:['M112 158 L90 62',32,[66,44,'end']],acil:['M146 150 L146 36',33,[146,8,'middle']],islev:['M180 156 L202 60',32,[196,34,'start']],hedef:['M208 178 L248 104',27,[264,76,'middle']]};
 const AVUC='M96 168 Q98 146 146 144 Q200 146 220 174 Q226 214 212 250 Q204 284 200 306 L110 306 Q106 280 92 258 Q78 238 84 214 Z';
 /** o: {parmakId: 0–1}. secenek.tikla: parmaklar düğme olur; yazi: adlar yazılır. */
-export function elSvg(o={},{tikla=false,yazi=true,sec='',sinif=''}={}){const dolu=PARMAK.filter(p=>(o[p.id]||0)>=1).length;
+export function elSvg(o={},{tikla=false,yazi=true,sec='',sinif='',say=false}={}){const dolu=PARMAK.filter(p=>(o[p.id]||0)>=1).length;
  return`<svg class="el5 ${sinif}" viewBox="${yazi?'-34 -14 350 322':'14 10 256 298'}" ${tikla?'role="group" aria-label="Beş parmak, beş soru"':`role="img" aria-label="Beş sorudan ${dolu} tanesi yanıtlandı"`}>
  <g class="el-dis">${PARMAK.map(p=>`<path d="${CIZGI[p.id][0]}" stroke-width="${CIZGI[p.id][1]+5}"/>`).join('')}<path class="av" d="${AVUC}"/></g>
  <path class="el-avuc" d="${AVUC}"/>${PARMAK.map(p=>{const[d,w,[x,y,a]]=CIZGI[p.id],f=Math.min(1,o[p.id]||0);return`<g class="el-p${f>=1?' tam':''}${sec===p.id?' sec':''}" data-p="${p.id}" ${tikla?`role="button" tabindex="0" aria-pressed="${sec===p.id}" aria-label="${p.ad}: ${esc(p.s)} Yüzde ${Math.round(f*100)}"`:''}>
-  <path class="el-et" d="${d}" stroke-width="${w}"/><path class="el-iz" d="${d}" stroke-width="${w-15}"/><path class="el-dol" d="${d}" stroke-width="${w-15}" pathLength="1" style="stroke-dasharray:${f} 2;${f?'':'opacity:0'}"/>${yazi?`<text x="${x}" y="${y}" text-anchor="${a}">${p.ad}</text>`:''}</g>`}).join('')}
+  <path class="el-et" d="${d}" stroke-width="${w}"/><path class="el-iz" d="${d}" stroke-width="${w-15}"/><path class="el-dol" d="${d}" stroke-width="${w-15}" pathLength="1" style="stroke-dasharray:${f} 2;${f?'':'opacity:0'}"/>${yazi?`<text x="${x}" y="${y}" text-anchor="${a}">${p.ad}</text>`:''}${say?(([a,b])=>`<text class="el-say" x="${a}" y="${+b+5}" text-anchor="middle">${f>=1?'✓':Math.round(f*p.hedef)+'/'+p.hedef}</text>`)(d.split('L')[1].trim().split(' ')):''}</g>`}).join('')}
  <path class="el-cizgi" d="M104 222 Q132 196 206 206 M112 252 Q146 226 208 234 M118 184 Q112 236 126 288"/></svg>`}
 
 // ---- rehber / defter durumu ----
@@ -34,6 +34,16 @@ export function notMetni(S){const AG={ist:'istirahatte',har:'hareketle',gece:'ge
   if(b.id==='socrates'){const a=Object.entries(AG).filter(([k])=>S.agri[k]!=null).map(([k,ad])=>`${ad} ${S.agri[k]}/10`);if(a.length)l.push('Ağrı şiddeti: '+a.join(', ')+'.')}
   if(l.length)out.push(b.ad.toLocaleUpperCase('tr')+'\n'+l.join('\n'))}
  return out.join('\n\n')}
+
+/** Parmağın önerilen soruları; muayene parmağı seçili bölgenin ilk üç sorusunu verir. */
+export const onerilen=(p,S)=>{const b=BOLUM.find(x=>x.id==='bolge'),gi=Math.max(0,b.grup.findIndex(g=>g.id===S.bolge)),l=p.oner==='bolge'?[0,1,2].map(i=>`bolge.${gi}.${i}`):p.oner;return l.map(k=>HER.find(h=>h.k===k))};
+function parmakH(p,o){const f=o[p.id],n=Math.round(f*p.hedef),tam=f>=1,sonra=PARMAK.find(x=>o[x.id]<1),b=BOLUM.find(x=>x.id===p.git);
+ return`<h2>${p.ad}</h2><p class="an-ps">${esc(p.s)}</p><p>${esc(p.n)}</p>
+ <div class="an-ilk" data-ilk>${ilkH(p,n,tam)}</div>
+ ${p.id==='hedef'?`<label class="an-bsec">Bölge <select data-bsec>${b.grup.map(g=>`<option value="${g.id}" ${g.id===S.bolge?'selected':''}>${g.ad}</option>`).join('')}</select></label>`:''}
+ <ul class="an-l">${onerilen(p,S).map(h=>soruH(h,p.id==='acil'?`<i class="an-gad">${h.g.ad}</i>`:'')).join('')}</ul>
+ <p class="satir">${tam&&sonra?`<button type="button" class="dg" data-parmak="${sonra.id}">Sıradaki parmak: ${sonra.ad}</button>`:''}<a class="dg ikincil" href="#/anamnez/${p.git}">Tüm sorular: ${b.ad}</a></p>${tam&&!sonra?'<p class="an-son">Beş parmak da doldu. Muayeneye geçebilirsin; notun aşağıda hazır.</p>':''}`}
+const ilkH=(p,n,tam)=>`<p><b>${tam?'Tamamlandı.':'Tamamlamak için:'}</b> ${tam?'Şimdi soruyu kendi cümlenle yanıtla.':esc(p.yap)}</p><div class="an-adim" role="img" aria-label="${p.hedef} adımdan ${n} tamam">${Array.from({length:p.hedef},(_,i)=>`<i class="${i<n?'var':''}"></i>`).join('')}<span>${n}/${p.hedef}</span></div>`;
 
 const TEPE={mek:[20,132],inf:[180,132],nor:[100,14]};
 function ucgen(n){const t=n.mek+n.inf+n.nor,[x,y]=t?[0,1].map(i=>Object.keys(TEPE).reduce((a,k)=>a+TEPE[k][i]*n[k],0)/t):[100,93];
@@ -58,26 +68,27 @@ function bolumH(b){const hs=g=>HER.filter(h=>h.g===g);let ic='';
  return`<header><h2 tabindex="-1">${b.ad}</h2><p>${b.giris}</p></header>${ic}${b.son?`<p class="an-son">${b.son}</p>`:''}<footer class="an-ayak">${son?`<a class="dg" href="#/anamnez/${son.id}">Sıradaki: ${son.ad}</a>`:'<a class="dg" href="#/anamnez/vaka">Şimdi bir vakada dene</a>'}</footer>`}
 
 function rehber(k,bid){oku();acikS=new Set();const b=BOLUM.find(x=>x.id===bid)||BOLUM[0];let sec=PARMAK.find(p=>p.git===b.id)?.id||'yapi';
- k.innerHTML=`<div class="an"><section class="an-sahne"><div class="an-el" data-el></div><div class="an-bas"><h1>Beş parmak, beş soru</h1><p class="an-ozet">İyi bir anamnezin sonunda, elini hastaya koymadan bu beş soruyu büyük ölçüde yanıtlayabilmelisin. Sordukça parmaklar dolar.</p><div class="an-pd" data-pd aria-live="polite"></div>
-  <p class="an-eylem"><a class="dg an-ana" href="#/anamnez/vaka">Vakada çalış</a><button type="button" class="dg an-ik" data-yeni>Yeni hasta</button></p></div></section>
+ k.innerHTML=`<div class="an"><section class="an-sahne"><div class="an-el" data-el></div><div class="an-bas"><h1>Beş parmak, beş soru</h1><p class="an-ozet">İyi bir anamnezin sonunda, elini hastaya koymadan bu beş soruyu büyük ölçüde yanıtlayabilmelisin. <b>Bir parmağa dokun:</b> ne anlama geldiği ve onu dolduran sorular açılır.</p><p class="an-eylem"><a class="dg an-ana" href="#/anamnez/vaka">Vakada çalış</a><button type="button" class="dg an-ik" data-yeni>Yeni hasta</button></p></div><div class="an-pd" data-pd></div></section>
   <nav class="an-ray" aria-label="Anamnez bölümleri"><span class="an-mini" data-mini aria-hidden="true"></span><ol>${BOLUM.map(x=>`<li><a href="#/anamnez/${x.id}" ${x===b?'aria-current="page"':''}>${x.ad}<small data-say="${x.id}"></small></a></li>`).join('')}</ol></nav>
   <div class="an-iki"><article class="an-kagit" data-govde></article><aside class="an-not" aria-label="Anamnez notu"><h2>Anamnez notu</h2><p class="kucuk">Yanıtladıkların buraya düzenli not olarak düşer. Yalnız bu cihazda durur; hasta adı yazma.</p><pre data-not></pre><button type="button" class="dg" data-kopya>Notu kopyala</button></aside></div></div>`;
  const govde=$('[data-govde]',k);
- const cevre=()=>{const o=doluluk(S);$('[data-el]',k).innerHTML=elSvg(o,{tikla:true,sec});$('[data-mini]',k).innerHTML=elSvg(o,{yazi:false});
-  const p=PARMAK.find(x=>x.id===sec);$('[data-pd]',k).innerHTML=`<p class="an-ps">${esc(p.s)}</p><p>${esc(p.n)} <a href="#/anamnez/${p.git}">${BOLUM.find(x=>x.id===p.git).ad}</a></p>`;
+ const cevre=yaziliyor=>{const o=doluluk(S),pd=$('[data-pd]',k);$('[data-el]',k).innerHTML=elSvg(o,{tikla:true,sec,say:true});$('[data-mini]',k).innerHTML=elSvg(o,{yazi:false});
+  const p=PARMAK.find(x=>x.id===sec);/* panelde yazılırken kutu yeniden çizilmez: odak kaybolmasın */
+  if(yaziliyor)$('[data-ilk]',pd).innerHTML=ilkH(p,Math.round(o[p.id]*p.hedef),o[p.id]>=1);else pd.innerHTML=parmakH(p,o);
   for(const x of BOLUM){const h=HER.filter(y=>y.b===x),n=h.filter(y=>cevapli(S,y.k)).length;$(`[data-say="${x.id}"]`,k).textContent=n?`${n} yanıt`:''}
   const m=notMetni(S);$('[data-not]',k).textContent=m||'Henüz yanıt yok. Bir soruya dokun ve hastanın yanıtını yaz.';$('[data-kopya]',k).disabled=!m};
- const ciz=odak=>{govde.innerHTML=bolumH(b);if(odak)$(odak,govde)?.focus({preventScroll:true})};
- const parmakSec=(id,klavye)=>{sec=id;cevre();if(klavye)$(`[data-el] [data-p="${id}"]`,k)?.focus()};
+ let alan=govde;const ciz=odak=>{govde.innerHTML=bolumH(b);cevre();if(odak)$(odak,alan)?.focus({preventScroll:true})};
+ const parmakSec=(id,klavye)=>{sec=id;cevre();if(klavye)$(`[data-el] [data-p="${id}"]`,k)?.focus();else $('[data-pd]',k).scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
  k.onclick=async e=>{const q=e.target.closest('.an-q'),li=e.target.closest('.an-s'),v=e.target.closest('[data-v]'),p=e.target.closest('[data-el] [data-p]'),bo=e.target.closest('[data-bolge]');
+  alan=e.target.closest('[data-pd]')||govde;const sp=e.target.closest('[data-parmak]');if(sp)return parmakSec(sp.dataset.parmak);
   if(p)return parmakSec(p.dataset.p);
   if(q){const id=li.dataset.k;if(cevapli(S,id))return $('input',li)?.focus();acikS.has(id)?acikS.delete(id):acikS.add(id);return ciz(`[data-k="${id}"] .an-q`)}
-  if(v){const id=li.dataset.k,y=S.y[id]??={};y.v=y.v===v.dataset.v?'':v.dataset.v;acikS.add(id);yazK();ciz(`[data-k="${id}"] [data-v="${v.dataset.v}"]`);return cevre()}
+  if(v){const id=li.dataset.k,y=S.y[id]??={};y.v=y.v===v.dataset.v?'':v.dataset.v;acikS.add(id);yazK();ciz(`[data-k="${id}"] [data-v="${v.dataset.v}"]`);return}
   if(bo){S.bolge=bo.dataset.bolge;yazK();return ciz(`button[data-bolge="${S.bolge}"]`)}
   if(e.target.closest('[data-yeni]')){if(notMetni(S)&&!confirm('Defterdeki yanıtlar silinsin mi?'))return;S=bos();acikS=new Set();yazK();ciz();return cevre()}
   if(e.target.closest('[data-kopya]')){try{await navigator.clipboard.writeText(notMetni(S));bildir('Anamnez notu kopyalandı.')}catch{bildir('Kopyalanamadı. Metni seçip elle kopyala.')}}};
  k.onkeydown=e=>{const p=e.target.closest?.('[data-el] [data-p]');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();parmakSec(p.dataset.p,true)}};
- k.oninput=e=>{const t=e.target;if(t.matches('[data-t]')){const li=t.closest('.an-s'),id=li.dataset.k;(S.y[id]??={}).t=t.value;acikS.add(id);li.classList.toggle('ok',cevapli(S,id))}else if(t.matches('[data-agri]')){S.agri[t.dataset.agri]=+t.value;t.nextElementSibling.textContent=t.value}else return;yazK();cevre()};
+ k.oninput=e=>{const t=e.target;if(t.matches('[data-t]')){const li=t.closest('.an-s'),id=li.dataset.k;(S.y[id]??={}).t=t.value;acikS.add(id);li.classList.toggle('ok',cevapli(S,id));if(li.closest('[data-pd]'))govde.innerHTML=bolumH(b)}else if(t.matches('[data-bsec]')){S.bolge=t.value;yazK();alan=$('[data-pd]',k);ciz('[data-bsec]');return}else if(t.matches('[data-agri]')){S.agri[t.dataset.agri]=+t.value;t.nextElementSibling.textContent=t.value}else return;yazK();cevre(!!t.closest('[data-pd]'))};
  ciz();cevre();const ak=$('.an-ray [aria-current]',k),ol=$('.an-ray ol',k);ol.scrollLeft=ak.offsetLeft-ol.offsetLeft-60;
  if(bid)requestAnimationFrame(()=>$('.an-ray',k)?.scrollIntoView({block:'start'}));}
 
@@ -99,20 +110,22 @@ async function vaka(k,b,id){const git=async()=>{const x=SENARYO_BOLGE[Math.floor
  const key=`${b}/${id}`,kayit=ss.SES[key],ses=new Audio(),E=p.anamnez.map(etiketle),soc=BOLUM.find(x=>x.id==='socrates').grup[0].s;let acik=new Set(),bayrakA=false,mek=null,ac=new Set();
  const ciz=()=>{const y=besYanit(b,s,p),o={};PARMAK.forEach(x=>o[x.id]=ac.has(x.id)?1:0);
   const qa=l=>l.map(a=>`<div class="an-qa"><p>${esc(a.s)}</p><blockquote>${esc(a.y)}</blockquote></div>`).join('');
-  k.innerHTML=`<div class="an an-v"><section class="an-sahne"><div class="an-el">${elSvg(o)}</div><div class="an-bas"><p class="an-kim">${s.hasta.yas} yaş, ${s.hasta.cins==='K'?'kadın':'erkek'}, ${esc(s.hasta.meslek.toLocaleLowerCase('tr'))}. ${esc(BOLGEAD[b])}</p><h1 class="an-soz">“${esc(s.sikayet.soz)}”</h1><p class="an-eylem">${kayit?'<button type="button" class="dg an-ana" data-dinle>Hastayı dinle</button>':''}<button type="button" class="dg an-ik" data-baska>Başka vaka</button></p></div></section>
+  k.innerHTML=`<div class="an an-v"><section class="an-sahne"><div class="an-el" data-el>${elSvg(o,{tikla:true})}</div><div class="an-bas"><p class="an-kim">${s.hasta.yas} yaş, ${s.hasta.cins==='K'?'kadın':'erkek'}, ${esc(s.hasta.meslek.toLocaleLowerCase('tr'))}. ${esc(BOLGEAD[b])}</p><h1 class="an-soz">“${esc(s.sikayet.soz)}”</h1><p class="an-eylem">${kayit?'<button type="button" class="dg an-ana" data-dinle>Hastayı dinle</button>':''}<button type="button" class="dg an-ik" data-baska>Başka vaka</button></p></div></section>
   <article class="an-kagit"><header><h2>SOCRATES ile sor</h2><p>Önce soruyu kendin kur, sonra harfe dokun: hastanın yanıtı açılır. Kesik çerçeveli harf bu görüşmede hiç sorulmamış.</p></header>
    <div class="an-harfler" role="group" aria-label="SOCRATES harfleri">${HARF.map((h,i)=>`<button type="button" data-h="${i}" aria-pressed="${acik.has(i)}" class="${E.some(e=>e.harf.includes(i))?'':'yok'}"><b>${h[0]}</b><small>${h[2]}</small></button>`).join('')}<button type="button" data-h="b" class="bay" aria-pressed="${bayrakA}"><b>!</b><small>Kırmızı bayraklar</small></button></div>
    <div class="an-acik" aria-live="polite">${[...acik].map(i=>{const l=p.anamnez.filter((_,j)=>E[j].harf.includes(i));return`<section><h3>${HARF[i][2]}</h3>${l.length?qa(l):`<p>Bu görüşmede sorulmamış. Sen sorardın: “${esc(soc[i][0])}”</p>`}</section>`}).join('')}${bayrakA?`<section><h3>Kırmızı bayrak taraması</h3>${qa(p.anamnez.filter(a=>a.bayrak))}</section>`:''}</div></article>
   <article class="an-kagit"><header><h2>Hangi mekanizma öndedir?</h2><p>Öyküye bakıp karar ver.</p></header>${mekSecim(key,mek)}</article>
-  <article class="an-kagit"><header><h2>Beş soruyu yanıtla</h2><p>Her birini önce kendin söyle, sonra parmağı aç.</p></header><ol class="an-bes kapali">${PARMAK.map(x=>`<li><button type="button" data-ac="${x.id}" aria-expanded="${ac.has(x.id)}"><b>${x.ad}</b>${esc(x.s)}</button>${ac.has(x.id)?`<span>${y[x.id]}</span>`:''}</li>`).join('')}</ol>
+  <article class="an-kagit"><header><h2>Beş soruyu yanıtla</h2><p>Her birini önce kendin söyle, sonra buradan ya da yukarıdaki elden parmağı aç. Beşini de açınca olası tanı görünür.</p></header><ol class="an-bes kapali">${PARMAK.map(x=>`<li><button type="button" data-ac="${x.id}" aria-expanded="${ac.has(x.id)}"><b>${x.ad}</b>${esc(x.s)}</button>${ac.has(x.id)?`<span>${y[x.id]}</span>`:''}</li>`).join('')}</ol>
    ${ac.size===5?`<p class="an-son">Olası tanı: <b>${esc(s.patoloji.olasi)}</b></p>`:''}<footer class="an-ayak"><a class="dg" href="#/poliklinik/${b}/${id}">Bu hastayı poliklinikte muayene et</a><a class="dg ikincil" href="#/senaryo/${b}/${n+1}">Şikâyetten teste</a><a class="dg ikincil" href="#/anamnez">Anamnez rehberi</a></footer></article></div>`};
  const yenile=q=>{ciz();$(q,k)?.focus({preventScroll:true})};
  k.onclick=async e=>{const t=q=>e.target.closest(q);let x;
+  if(x=t('[data-el] [data-p]')){ac.add(x.dataset.p);yenile(`[data-ac="${x.dataset.p}"]`);return $(`[data-ac="${x.dataset.p}"]`,k).scrollIntoView({block:'center'})}
   if(x=t('[data-h]')){const h=x.dataset.h;if(h==='b')bayrakA=!bayrakA;else acik.has(+h)?acik.delete(+h):acik.add(+h);return yenile(`[data-h="${h}"]`)}
   if(x=t('[data-mek]')){mek=x.dataset.mek;ciz();return}
   if(x=t('[data-ac]')){const a=x.dataset.ac;ac.has(a)?ac.delete(a):ac.add(a);return yenile(`[data-ac="${a}"]`)}
   if(t('[data-dinle]')){ses.src='assets/poliklinik/ses/'+kayit.f;return ses.play().catch(()=>bildir('Ses çalınamadı.'))}
   if(t('[data-baska]'))location.hash=await git()};
+ k.onkeydown=e=>{const p=e.target.closest?.('[data-el] [data-p]');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();p.dispatchEvent(new MouseEvent('click',{bubbles:true}))}};
  ciz();return()=>ses.pause()}
 
 export function anamnez(k,a,b,id){cssYukle('css/anamnez.css');return a==='vaka'?vaka(k,b,id):rehber(k,a)}

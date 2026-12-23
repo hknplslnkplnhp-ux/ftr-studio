@@ -56,7 +56,7 @@ const DEG={kilit:['Kilit soru',1],yararli:['Yararlı',.5],bos:['Düşük getiril
 
 // ---- anamnezin özü: sorulan sorular beş parmağı doldurur; SOCRATES'ten eksik kalan harf söylenir ----
 const elKutu=(A,an)=>{const o=vakaDoluluk(A,an),ac=PARMAK.filter(x=>x.id!=='hedef'&&o[x.id]<1),h=new Set(an.flatMap(i=>etiketle(A[i]).harf)),ek=HARF.filter((_,i)=>!h.has(i));
- return`<div class="pk-el">${elSvg(o,{yazi:false})}<div><p>${ac.length?`Henüz dolmayan parmak: <b>${ac.map(x=>x.ad).join(', ')}</b>`:'<b>İlk dört parmak doldu.</b> Beşinci, hedefli muayene, bunlardan çıkar.'}</p><p>SOCRATES’te açık kalan: ${ek.map(x=>x[2].toLocaleLowerCase('tr')).join(', ')||'yok'}</p></div></div>`};
+ return`<div class="pk-el">${elSvg(o,{yazi:false})}<div><p>${ac.length?`Henüz dolmayan parmak: <b>${ac.map(x=>x.ad).join(', ')}</b>`:'<b>İlk dört parmak doldu.</b> Beşinci, hedefli muayene, bunlardan çıkar.'}</p><p>SOCRATES’te açık kalan: ${ek.map(x=>x[2].toLocaleLowerCase('tr')).join(', ')||'yok'}</p><details><summary>Parmaklar ne anlama geliyor, nasıl dolar?</summary><ul>${PARMAK.map(x=>`<li><b>${x.ad}:</b> ${esc(x.s)} ${{yapi:'Yer, yayılım ya da eşlik eden bulguyu sorunca dolar.',mek:'Başlangıç, karakter, zaman ya da artıran-azaltanı sorunca dolar.',acil:'Bayrak taraması sorularıyla dolar.',islev:'Günlük işleri sorunca dolar; bazı dosyalarda böyle bir soru yoktur.',hedef:'Yapı, mekanizma ve aciliyet dolunca kendiliğinden dolar.'}[x.id]}</li>`).join('')}</ul></details></div></div>`};
 const harfCip=a=>etiketle(a).harf.map(i=>`<span class="pk-harf" title="SOCRATES: ${HARF[i][2]}">${HARF[i][0]}</span>`).join('');
 
 // ---- vaka nesnesi: senaryo + ek kayıt + türetilmiş listeler ----

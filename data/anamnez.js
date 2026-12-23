@@ -1,11 +1,11 @@
 // Anamnez (#/anamnez) verisi. İçerik kullanıcının "FTR'de kusursuz anamnez alma rehberi" metnidir; soru = [soru, notta geçecek kısa ad, düşündürdüğü, ek].
 // ek: p = beslediği parmak (grubunkini ezer), m = ağrı mekanizması işareti. evet:true = Var/Yok ile yanıtlanan grup.
 export const PARMAK=[
- {id:'yapi',ad:'Yapı',s:'Hangi anatomik yapı etkilenmiş olabilir?',n:'Ağrının yeri, yayılımı ve eşlik eden bulgular yapıyı daraltır.',git:'socrates',hedef:3},
- {id:'mek',ad:'Mekanizma',s:'Mekanik, inflamatuvar veya nöropatik bir süreç mi?',n:'Karakter, zaman ve artıran-azaltan etkenler süreci gösterir.',git:'mekanizma',hedef:4},
- {id:'acil',ad:'Aciliyet',s:'Acil veya ciddi bir patoloji olabilir mi?',n:'Bu parmak ancak dört kırmızı bayrak grubunun hepsine sorunca dolar.',git:'bayrak',hedef:4},
- {id:'islev',ad:'İşlev',s:'Hastanın fonksiyonel kaybı ne düzeyde?',n:'Tanı kadar, hastanın hangi aktiviteyi yapamadığı da önemlidir.',git:'islev',hedef:3},
- {id:'hedef',ad:'Muayene',s:'Hangi hedefli fizik muayeneleri yapmalıyım?',n:'Bölgeye özgü sorular, elini nereye koyacağını söyler.',git:'bolge',hedef:3}];
+ {id:'yapi',ad:'Yapı',s:'Hangi anatomik yapı etkilenmiş olabilir?',n:'Ağrının yeri, yayılımı ve eşlik eden bulgular yapıyı daraltır: eklem mi, tendon mu, kas mı, sinir kökü mü?',yap:'Yer, yayılım ve eşlik eden bulguyu sor.',oner:['socrates.0.0','socrates.0.3','socrates.0.4'],git:'socrates',hedef:3},
+ {id:'mek',ad:'Mekanizma',s:'Mekanik, inflamatuvar veya nöropatik bir süreç mi?',n:'Ağrıyı yüklenme mi, inflamasyon mu, sinir mi doğuruyor? Karakter, zaman ve artıran-azaltan etkenler gösterir.',yap:'Her mekanizmayı yoklayan dört ayrım sorusunu sor.',oner:['mekanizma.0.0','mekanizma.0.3','mekanizma.0.5','mekanizma.0.6'],git:'mekanizma',hedef:4},
+ {id:'acil',ad:'Aciliyet',s:'Acil veya ciddi bir patoloji olabilir mi?',n:'Malignite, enfeksiyon, kırık, kauda ekuina ya da ilerleyen nörolojik kayıp var mı? Varsa önce sevk, sonra muayene.',yap:'Dört kırmızı bayrak grubunun her birinden en az bir soru sor. “Yok” da yanıttır. Gerçek hastada grupların tamamını tara.',oner:['bayrak.0.4','bayrak.1.0','bayrak.2.0','bayrak.3.0'],git:'bayrak',hedef:4},
+ {id:'islev',ad:'İşlev',s:'Hastanın fonksiyonel kaybı ne düzeyde?',n:'Hasta günlük hayatta neyi yapamıyor? Tedavi hedefini bu belirler.',yap:'Yürüme, öz bakım ve işi sor. Ağrı şiddetini işaretlemek de sayılır.',oner:['islev.0.0','islev.1.0','islev.2.1'],git:'islev',hedef:3},
+ {id:'hedef',ad:'Muayene',s:'Hangi hedefli fizik muayeneleri yapmalıyım?',n:'Bölgeye özgü sorular, elini nereye koyacağını ve hangi testi seçeceğini söyler.',yap:'Bölgeyi seç, o bölgeye özgü üç soruyu sor.',oner:'bolge',git:'bolge',hedef:3}];
 
 export const MEK={mek:['Mekanik','Yüklenmeyle artma eğilimi','Osteoartrit, tendinopati'],inf:['İnflamatuvar','İstirahatte artma eğilimi','Artrit, spondiloartrit'],nor:['Nöropatik','Yanma, elektriklenme','Radikülopati, nöropati'],dis:['Bunların dışında','Damar, iç organ, denge ya da sistemik hastalık','']};
 
