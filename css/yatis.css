@@ -88,3 +88,13 @@ body.sayfa-yatis .sayfa-kap{max-width:none}
 @media(prefers-reduced-motion:reduce){.yt-sad{transition:none}}
 @media print{body.sayfa-yatis #is,.yt{background:#fff;color:#000}.yt-ray,.yt-gecis,.yt-notum{display:none}.yt-govde{display:block}.yt-kendin p{display:block}.yt-p,.yt-tez,.yt-soru,.yt dd,.yt-tablo td{color:#222}}
 /* Satır aralığı Claudia’daki .86 yerine .98: Türkçe İ noktası üst satıra değmesin. */
+
+/* müfredat kapsam panosu */
+.yt-yazilacak{display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));column-gap:2.5rem}.yt-yazilacak a{display:flex;align-items:baseline;gap:.9rem;min-height:46px;padding:.5rem 0;border-top:1px solid var(--line);text-decoration:none;font-weight:700;font-size:17px}
+.yt-yazilacak a:hover{color:var(--clay2)}.yt-yazilacak b,.yt-mgrup summary b{font:900 1.5rem/1 var(--display);color:var(--clay);min-width:2.2rem}
+.yt-mufredat{display:grid}.yt-mgrup{border-top:1px solid var(--line2)}.yt-mgrup summary{display:flex;align-items:baseline;gap:1rem;min-height:56px;padding:.8rem 0;cursor:pointer;list-style:none;font-weight:700;font-size:19px}.yt-mgrup summary::-webkit-details-marker{display:none}
+.yt-mgrup summary span{flex:1}.yt-mgrup summary i{color:var(--faint)}.yt-mgrup ol{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));column-gap:2.5rem;padding-bottom:1.2rem}
+.yt-mgrup li a{display:flex;align-items:baseline;gap:.7rem;min-height:38px;padding:.35rem 0 .35rem 1.3rem;border-top:1px solid var(--line);text-decoration:none;color:var(--faint);font-size:15.5px;line-height:1.35;position:relative}
+.yt-mgrup li a::before{content:"";position:absolute;left:0;top:.85em;width:8px;height:8px;border:1px solid var(--faint)}.yt-mgrup li a .yt-mono{color:inherit;min-width:1.7rem}
+.yt-mgrup .m-derin a{color:var(--text)}.yt-mgrup .m-derin a::before{background:var(--clay);border-color:var(--clay)}.yt-mgrup .m-kisa a,.yt-mgrup .m-taslak a{color:var(--muted)}.yt-mgrup .m-kisa a::before,.yt-mgrup .m-taslak a::before{background:linear-gradient(90deg,#e3c15a 50%,transparent 50%);border-color:#e3c15a}
+.yt-mgrup li a:hover{color:var(--clay2)}

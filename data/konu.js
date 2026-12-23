@@ -1,7 +1,7 @@
 // Konu çalışma kaydı: modüller, şikâyet girişleri, ayırıcı tanı masaları ve bütün konuların birleşimi. Saf veri.
 // İçerik modül dosyalarında (data/konu-<modul>.js). Yazım kuralları docs/KONU-REHBERI.md.
 // HEKİM KONTROLÜ BEKLİYOR: şikâyet dalları ve ayırıcı tanı masaları genel klinik bilgidir, tipik örüntüleri verir; tanı ölçütü değildir.
-import {KONULAR as omurga} from './konu-omurga.js';import {KONULAR as ust} from './konu-ust.js';import {KONULAR as alt} from './konu-alt.js';
+import {KONUSINIF} from './mufredat.js';import {KONULAR as omurga} from './konu-omurga.js';import {KONULAR as ust} from './konu-ust.js';import {KONULAR as alt} from './konu-alt.js';
 import {KONULAR as romatoloji} from './konu-romatoloji.js';import {KONULAR as noro} from './konu-noro.js';import {KONULAR as genel} from './konu-genel.js';
 
 export const MODUL=[
@@ -13,13 +13,9 @@ export const MODUL=[
  {id:'genel',ad:'Servis ve genel rehabilitasyon',acik:'Yatan hasta, kemik, komplikasyon'}];
 export const MODULAD=Object.fromEntries(MODUL.map(m=>[m.id,m.ad]));
 
-// Triyaj sınıfı tek yerden ayarlanır (modül dosyalarındaki p yazarın ilk tahminidir). Her şey P1 olursa triyaj anlamını yitirir:
-// P1 = sık görülen ya da atlanması tehlikeli çekirdek, P2 = iyi bil, P3 = tanı, P4 = gerekince araştır. HEKİM KONTROLÜ BEKLİYOR.
-const SINIF={1:'bel_mekanik lomber_radikulopati kauda_ekuina servikal_radikulopati servikal_miyelopati spondilodiskit subakromiyal karpal_tunel gonartroz romatoid_artrit aksiyel_spa septik_artrit inme spastisite omurilik_yaralanmasi otonom_disrefleksi gbs dvt osteoporoz basi_yarasi',
- 2:'spinal_stenoz vertebra_kirigi adeziv_kapsulit lateral_epikondilit kbas koksartroz meniskus patellofemoral trokanterik_agri plantar_fasiit ayak_burkulma fibromiyalji miyofasiyal_agri gut psoriatik_artrit pmr dusuk_ayak serebral_palsi norojen_mesane protez_rehab',
- 3:'dequervain tetik_parmak asil_tendinopati skolyoz gpa sle sjogren behcet parkinson ms brakiyal_pleksus lenfodem amputasyon heterotopik_ossifikasyon',4:''};
-const P=Object.fromEntries(Object.entries(SINIF).flatMap(([p,l])=>l.split(' ').filter(Boolean).map(id=>[id,+p])));
-export const LISTE=[...omurga,...ust,...alt,...romatoloji,...noro,...genel].map(k=>P[k.id]?{...k,p:P[k.id]}:k);
+// Triyaj sınıfı ve "atlanması tehlikeli" işareti müfredattan türetilir (data/mufredat.js: kullanıcının 200 konuluk çalışma önceliği).
+// P1/R1 → 1 … P4/R4 → 4; atlanmaz listesindeki konu her zaman 1 ve acil. Müfredatta olmayan konu modül dosyasındaki p ile kalır.
+export const LISTE=[...omurga,...ust,...alt,...romatoloji,...noro,...genel].map(k=>{const m=KONUSINIF[k.id];return m?{...k,p:m.acil?1:m.p,acil:!!m.acil,mufredat:m.sinif}:{...k,acil:false}});
 export const KONU=Object.fromEntries(LISTE.map(k=>[k.id,k]));
 
 // Hasta tanıyla değil şikâyetle gelir. Her dal: yer ya da örüntü → düşünülecek konular (soldan sağa olasılık/öncelik sırası).

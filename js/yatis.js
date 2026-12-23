@@ -5,7 +5,7 @@
 // Tasarım dili Auslander "Claudia" stilinden (stil-claudia.css): siyah zemin, tek kil rengi vurgu, DINish Cn (başlık) · Heros (metin) · Plex Mono (etiket).
 // Hasta notları (oda, yatak, hoca harfi, baş harf) yalnız cihazdaki Oda kaydından okunur.
 import * as Y from './yatis-motor.js';import * as O from './oda-motor.js';import * as M from './konu-motor.js';import {VAR,yukle} from '../data/yatis.js';import {KONU as TEMEL,KARSI} from '../data/konu.js';
-import {D,kaydet,odul} from './depo.js';import {$,$$,esc,bildir} from './ortak.js';import {cssYukle} from './daktilo.js';import {BOLGEAD} from '../data/testler.js';
+import {MUFREDAT,ATLANMAZ,ONCELIK,SINIFAD,bul} from '../data/mufredat.js';import {D,kaydet,odul} from './depo.js';import {$,$$,esc,bildir} from './ortak.js';import {cssYukle} from './daktilo.js';import {BOLGEAD} from '../data/testler.js';
 
 const S=()=>{const d=D();if(!d.yatis||!d.yatis.__ok){d.yatis=Y.onarDurum(d.yatis);Object.defineProperty(d.yatis,'__ok',{value:true,enumerable:false})}return d.yatis};
 const KD=()=>M.onarDurum(D().konu),HEPSI=()=>({...KD().taslak,...TEMEL}),B=Y.bicim,iki=n=>String(n).padStart(2,'0');
@@ -39,8 +39,13 @@ function liste(k){const d=S(),H=HEPSI(),ol=O.odalar(O.onarOda(D().oda)),yt=Y.yat
  const tarih=new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'});
  const satir=(x,i)=>{const t=x.id?tur(x.id,d):(Object.values(d.taslak).find(a=>O.sade(a.ad).includes(O.sade(x.ad))||O.sade(x.ad).includes(O.sade(a.ad)))?'taslak':'yok'),ts=t==='taslak'&&!x.id?Object.values(d.taslak).find(a=>O.sade(a.ad).includes(O.sade(x.ad))||O.sade(x.ad).includes(O.sade(a.ad))):null,
    yol=x.id?`#/yatis/${x.id}`:ts?`#/yatis/${ts.id}`:`#/yatis/yeni/${encodeURIComponent(x.ad)}`,ok=(d.ok[x.id||ts?.id]||[]).length;
-  return`<li class="yt-satir t-${t}"><a href="${yol}"><span class="yt-mono yt-sno">${iki(i+1)}</span><span class="yt-sad">${esc(x.ad)}</span><span class="yt-snot">${x.not.map(n=>`<span class="yt-mono">${esc(Y.notMetni(n))}</span>`).join('')}</span><span class="yt-mono yt-stur">${TURAD[t]}${ok?` · ${ok} bölüm okundu`:''}</span></a></li>`};
- const sirada=yt.filter(x=>!x.id||tur(x.id,d)!=='derin'),arsiv=VAR.filter(id=>TEMEL[id]&&!yt.some(x=>x.id===id)).sort((a,b)=>(d.gecmis[b]||0)-(d.gecmis[a]||0));
+  return`<li class="yt-satir t-${t}"><a href="${yol}"><span class="yt-mono yt-sno">${iki(i+1)}</span><span class="yt-sad">${esc(x.ad)}</span><span class="yt-snot">${x.not.map(n=>`<span class="yt-mono">${esc(Y.notMetni(n))}</span>`).join('')}</span><span class="yt-mono yt-stur">${(m=>m?m.sinif+' · ':'')(x.id?[...ATLANMAZ,...MUFREDAT].find(e=>e.konu===x.id):bul(x.ad))}${TURAD[t]}${ok?` · ${ok} bölüm okundu`:''}</span></a></li>`};
+ const sn=x=>{const i=ONCELIK.findIndex(e=>x.id?e.konu===x.id:e===bul(x.ad));return i<0?999:i};
+ const sirada=yt.filter(x=>!x.id||tur(x.id,d)!=='derin').sort((a,b)=>sn(a)-sn(b)),arsiv=VAR.filter(id=>TEMEL[id]&&!yt.some(x=>x.id===id)).sort((a,b)=>(d.gecmis[b]||0)-(d.gecmis[a]||0));
+ // müfredat kapsamı: her satırın durumu (derin anlatım / yalnız kart / yok)
+ const durum=e=>e.konu&&VAR.includes(e.konu)?'derin':e.konu&&H[e.konu]?'kisa':Object.values(d.taslak).some(a=>O.sade(a.ad)===O.sade(e.ad))?'taslak':'yok',mYol=e=>durum(e)==='yok'?`#/yatis/yeni/${encodeURIComponent(e.ad)}`:durum(e)==='taslak'?`#/yatis/${Object.values(d.taslak).find(a=>O.sade(a.ad)===O.sade(e.ad)).id}`:`#/yatis/${e.konu}`;
+ const derinSay=MUFREDAT.filter(e=>durum(e)==='derin').length,kartSay=MUFREDAT.filter(e=>durum(e)==='kisa').length,gorulen=new Set,yazilacak=ONCELIK.filter(e=>{if(durum(e)==='derin')return false;const a=e.konu||e.id;if(gorulen.has(a))return false;gorulen.add(a);return true}).slice(0,10);
+ const grup=sn=>{const l=(sn==='A'?ATLANMAZ:MUFREDAT).filter(e=>e.sinif===sn);return`<details class="yt-mgrup" ${sn==='A'||sn==='P1'?'open':''}><summary><b>${sn==='A'?'!':sn}</b><span>${SINIFAD[sn]}</span><i class="yt-mono">${l.filter(e=>durum(e)==='derin').length} / ${l.length} derin</i></summary><ol>${l.map(e=>`<li class="m-${durum(e)}"><a href="${mYol(e)}"><span class="yt-mono">${sn==='A'?'':iki(e.sira)}</span>${esc(e.ad)}</a></li>`).join('')}</ol></details>`};
  k.innerHTML=`<div class="yt yt-ana">
  <header class="yt-kapak"><p class="yt-mono yt-ust"><span>Yatış</span><i></i><span>${tarih}</span></p><h1>Yatan hastalıklar</h1>
   <p class="yt-tez">Serviste kim hangi hastalıkla yatıyorsa, o hastalığın anamnezden tedaviye anlatımı burada. Oda’ya tanı girdikçe liste dolar.</p>
@@ -49,6 +54,9 @@ function liste(k){const d=S(),H=HEPSI(),ol=O.odalar(O.onarOda(D().oda)),yt=Y.yat
  ${sirada.length?`<section class="yt-b"><header class="yt-bh"><span class="yt-mono yt-no">+</span><h2>Sırada</h2><p class="yt-soru">Bu hastalıkların derin anlatımı henüz yazılmadı. Yeni Claude oturumunda “Yatış sırasındakileri yaz” demen yeterli; ya da istemi kopyalayıp yanıtı buraya yapıştır.</p></header>
   <ul class="yt-sira">${sirada.map(x=>`<li><span>${esc(x.ad)}</span><button type="button" class="yt-dugme ince" data-istem="${esc(x.ad)}">İstemi kopyala</button></li>`).join('')}</ul>
   <form class="yt-form" data-taslak><label class="yt-mono" for="yt-j">Claude’un yanıtını yapıştır</label><textarea id="yt-j" name="j" rows="4" required placeholder='{"id":"…","ad":"…","bolum":[…]}'></textarea><button class="yt-dugme">Taslak anlatımı ekle</button><p class="yt-hata-m" role="alert" hidden></p></form></section>`:''}
+ <section class="yt-b"><header class="yt-bh"><span class="yt-mono yt-no">200</span><h2>Müfredat</h2><p class="yt-soru">150 genel FTR ve 50 romatoloji konusu, senin verdiğin öncelikle. ${derinSay} konunun derin anlatımı, ${kartSay} konunun yalnız kartı var. Dolu kare derin anlatım, yarım kare kısa sürüm, boş kare henüz yok.</p></header>
+  <div class="yt-k"><h3 class="yt-mono">Yazılacak sıradaki on konu</h3><ol class="yt-yazilacak">${yazilacak.map(e=>`<li><a href="${mYol(e)}"><b>${e.sinif==='A'?'!':e.sinif}</b>${esc(e.ad)}</a></li>`).join('')}</ol></div>
+  <div class="yt-mufredat">${['A','P1','R1','P2','R2','P3','R3','P4','R4'].map(grup).join('')}</div></section>
  <section class="yt-b"><header class="yt-bh"><span class="yt-mono yt-no">∎</span><h2>Arşiv</h2><p class="yt-soru">Şu an yatan hastası olmayan, anlatımı hazır hastalıklar. Daha önce yatanlar üstte.</p></header>
   <ul class="yt-arsiv">${arsiv.map(id=>`<li><a href="#/yatis/${id}">${esc(TEMEL[id].ad)}${d.gecmis[id]?'<i class="yt-mono">daha önce yattı</i>':''}</a></li>`).join('')}${Object.values(d.taslak).filter(t=>!yt.some(x=>x.id===t.id)).map(t=>`<li><a href="#/yatis/${esc(t.id)}">${esc(t.ad)}<i class="yt-mono">taslak</i></a><button type="button" class="yt-dugme ince" data-tsil="${esc(t.id)}">Sil</button></li>`).join('')}</ul></section>
  <p class="yt-dip yt-mono">Genel klinik bilgi · hekim kontrolü bekliyor · ilaç dozu ve sayısal eşik içermez</p></div>`;
