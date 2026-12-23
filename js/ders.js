@@ -42,7 +42,7 @@ ${t.bolge==='omuz'?`<section class="bolum mek"><div class="atlas-kap" id="mek3d"
 <section class="bolum"><h2>${esc(t.ad)} ve ${BOLGEAD[t.bolge].toLocaleLowerCase('tr')} bölgesinin diğer testleri</h2><p>Bir teste dokun; bu dersin testiyle yan yana açılır.</p><div class="kt"></div></section>
 <section class="bolum iki"><div><h2>Kanıt</h2><p>${terimli(t.kanit)}</p><ul class="kaynak">${t.kay.map(k=>`<li><a target="_blank" rel="noopener noreferrer" href="${KAYNAK[k].url}">${esc(KAYNAK[k].kisa)}</a> ${esc(KAYNAK[k].not)}${KAYNAK[k].ozet?'':' <em>Yalnız künyesi görüldü; sayı alınmadı.</em>'}</li>`).join('')}</ul></div><div><h2>Forma nasıl yazılır?</h2><blockquote>${esc(t.form)}</blockquote></div></section>
 <section class="bolum">${sesKutu({metin:anlatim(t),bolum:t.bolge,ders:id})}</section>
-<section class="bolum son"><h2>Kendini sına</h2>${soruKutu(t)}<div class="satir"><button class="dg" data-okundu>Dersi tamamla</button><a class="dg ikincil" href="#/vaka">Vaka çöz</a></div></section></article>`;
+<section class="bolum son"><h2>Kendini sına</h2>${soruKutu(t)}<div class="satir"><button class="dg" data-okundu>Dersi tamamla</button><a class="dg ikincil" href="#/yatis">Yatan hastalıklar</a></div></section></article>`;
  const goster=i=>{adim=i;$('.sahne-kare',kap).innerHTML=kare(id,i);$$('[data-adim]',kap).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.adim===i))};goster(son);
  bolgeKiyas($('.kt',kap),id);
  if(M3){let a3,lp,sm,vz,iptal=false,bekle=null;const PZ=M3.poz[id],ank=k=>M3.ankrajTest?.[id]?.[k]??M3.ankraj?.[k],pz=i=>PZ[Math.min(i,PZ.length-1)]||{};

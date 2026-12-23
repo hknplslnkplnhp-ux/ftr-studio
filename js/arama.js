@@ -26,7 +26,7 @@ function bolgeModulKarti(b,s){
    <div>
     <span class="ar-etiket">Bölge Merkezi</span>
     <h3><a href="#/bolge/${b}">${esc(BOLGEAD[b])}</a></h3>
-    <p>${ok}/${l.length} muayene testi çalışıldı · 10 poliklinik hastası · 10 şikâyet senaryosu${MINDMAP[b]?` · ${MINDMAP[b].dallar.length} mindmap dalı`:''}${dedektifSayi?` · ${dedektifSayi} dedektif vakası`:''}</p>
+    <p>${ok}/${l.length} muayene testi çalışıldı · 10 poliklinik hastası · 10 şikâyet senaryosu${MINDMAP[b]?` · ${MINDMAP[b].dallar.length} mindmap dalı`:''}</p>
    </div>
   </div>
   <div class="ar-bolge-bag">
@@ -191,7 +191,6 @@ export async function arama(kap,hamSorgu=''){
   ['kavram','Klinik Kavram & Patoloji',R.kavramlar.length],
   ['test','Muayene Testleri',R.testler.length],
   ['senaryo','Poliklinik & Şikâyet Vakaları',R.senaryolar.length],
-  ['vaka','Klinik Dedektif & Radyoloji',R.vakalar.length],
   ['mindmap','Mindmap Dalları',R.mindmap.length],
   ['video','Gerçek Muayene Videoları',vidSayi],
   ['yapi','Anatomik Yapılar',R.yapilar.length],
@@ -234,7 +233,7 @@ export async function arama(kap,hamSorgu=''){
    <div class="ar-izgara ar-senaryolar">${R.senaryolar.map(senaryoKarti).join('')}</div>
   </section>`:''}
 
-  ${R.vakalar.length?`<section class="ar-bolum" data-kat="vaka">
+  ${false&&R.vakalar.length?`<section class="ar-bolum" data-kat="vaka">
    <header class="ar-b-ust"><h2>Klinik dedektif form vakaları ve radyoloji</h2><span>${R.vakalar.length} vaka</span></header>
    <div class="ar-izgara ar-vakalar">${R.vakalar.map(v=>vakaKarti(v,s)).join('')}</div>
   </section>`:''}
