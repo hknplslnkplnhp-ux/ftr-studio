@@ -33,6 +33,14 @@ const CIZ={
  inci:b=>`<blockquote class="yt-inci"><span class="yt-mono">Klinik inci</span><p>${B(b.m)}</p></blockquote>`,
  kendin:b=>`<details class="yt-kendin"><summary>${B(b.s)}<i class="yt-mono">yanıtı göster</i></summary><p>${B(b.c)}</p></details>`};
 
+// ================= yazı hareketi =================
+// Sözcükler tek tek sarılır (mark/b korunur); görünür olunca .gor eklenir, gerisini css/yatis.css yapar. Hareket azaltma açıksa hepsi baştan görünür.
+function sozcukle(el){let n=0;const yuru=d=>{for(const c of[...d.childNodes]){if(c.nodeType===3){const f=document.createDocumentFragment();for(const p of c.textContent.split(/(\s+)/)){if(!p)continue;if(/^\s+$/.test(p)){f.append(p);continue}const w=document.createElement('span');w.className='w';w.style.setProperty('--i',n++);w.textContent=p;f.append(w)}c.replaceWith(f)}else if(c.nodeType===1)yuru(c)}};yuru(el);el.classList.add('yt-an')}
+function tabela(el){const son=el?.textContent||'';if(!/^\d+$/.test(son))return;let n=0;const t=setInterval(()=>{el.textContent=n++<7?String(Math.floor(Math.random()*90)+10).slice(0,son.length).padStart(son.length,'0'):son;if(n>7)clearInterval(t)},48)}
+function canlandir(k){$$('.yt-kapak h1,.yt-bh h2,.yt-tezb',k).forEach(sozcukle);$$('.yt-bloklar>*',k).forEach(b=>{$$('mark',b).forEach((m,i)=>m.style.setProperty('--m',i));$$('.yt-olcek li b',b).forEach((x,i)=>x.style.setProperty('--s',i))});
+ const hedef=$$('.yt-kapak,.yt-bh,.yt-bloklar>*,.yt-an',k);if(matchMedia('(prefers-reduced-motion:reduce)').matches||!('IntersectionObserver'in window)){hedef.forEach(e=>e.classList.add('gor'));return()=>{}}
+ const g=new IntersectionObserver(l=>{for(const e of l)if(e.isIntersecting){e.target.classList.add('gor');g.unobserve(e.target);if(e.target.classList.contains('yt-bh'))tabela($('.yt-no',e.target))}},{root:document.getElementById('is'),rootMargin:'0px 0px -10% 0px'});hedef.forEach(e=>g.observe(e));return()=>g.disconnect()}
+
 // ================= ana sayfa =================
 function liste(k){const d=S(),H=HEPSI(),ol=O.odalar(O.onarOda(D().oda)),yt=Y.yatanlar(ol,H),hasta=yt.reduce((t,x)=>t+x.not.length,0);
  for(const x of yt)if(x.id)d.gecmis[x.id]=Date.now();kaydet(true);
@@ -60,6 +68,7 @@ function liste(k){const d=S(),H=HEPSI(),ol=O.odalar(O.onarOda(D().oda)),yt=Y.yat
  <section class="yt-b"><header class="yt-bh"><span class="yt-mono yt-no">∎</span><h2>Arşiv</h2><p class="yt-soru">Şu an yatan hastası olmayan, anlatımı hazır hastalıklar. Daha önce yatanlar üstte.</p></header>
   <ul class="yt-arsiv">${arsiv.map(id=>`<li><a href="#/yatis/${id}">${esc(TEMEL[id].ad)}${d.gecmis[id]?'<i class="yt-mono">daha önce yattı</i>':''}</a></li>`).join('')}${Object.values(d.taslak).filter(t=>!yt.some(x=>x.id===t.id)).map(t=>`<li><a href="#/yatis/${esc(t.id)}">${esc(t.ad)}<i class="yt-mono">taslak</i></a><button type="button" class="yt-dugme ince" data-tsil="${esc(t.id)}">Sil</button></li>`).join('')}</ul></section>
  <p class="yt-dip yt-mono">Genel klinik bilgi · hekim kontrolü bekliyor · ilaç dozu ve sayısal eşik içermez</p></div>`;
+ liste.dur?.();liste.dur=canlandir(k);
  k.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.istem){const m=Y.istem(b.dataset.istem);try{await navigator.clipboard.writeText(m);bildir('İstem kopyalandı. Claude’a yapıştır.')}catch{const j=$('#yt-j',k);j.value=m;j.select();bildir('Kopyalanamadı; istem kutuda, oradan kopyala.')}}
   if(b.dataset.tsil){delete S().taslak[b.dataset.tsil];kaydet();liste(k)}};
  k.onsubmit=e=>{const f=e.target.closest('[data-taslak]');if(!f)return;e.preventDefault();const h=$('.yt-hata-m',f);try{const a=Y.taslakOku(f.j.value);S().taslak[a.id]=a;kaydet();bildir('Taslak anlatım eklendi.');location.hash='#/yatis/'+a.id}catch(x){h.hidden=false;h.textContent=x.message}}}
@@ -86,6 +95,7 @@ async function oku(k,id){const a=await getir(id);if(!a){k.innerHTML=`<div class=
   <div class="yt-akis">${a.bolum.map((s,i)=>`<section class="yt-b" data-b="${s.id}"><header class="yt-bh"><span class="yt-mono yt-no">${iki(i+1)}</span><h2 tabindex="-1">${Y.BOLUM[s.id]}</h2><p class="yt-soru">${B(s.soru)}</p></header><div class="yt-bloklar">${s.blok.map(b=>CIZ[b.t](b)).join('')}</div><i class="yt-son" data-son="${s.id}"></i></section>`).join('')}
    <section class="yt-b yt-notum"><header class="yt-bh"><span class="yt-mono yt-no">✎</span><h2>Benim notum</h2><p class="yt-soru">Bu hastada gördüğün, hocanın söylediği, kitapta bulamadığın. Hasta adı yazma.</p></header><textarea rows="5" data-not="yt:${esc(id)}" placeholder="Kendi cümlelerinle yaz…">${esc(D().not['yt:'+id]||'')}</textarea></section>
    <footer class="yt-kaynak"><h3 class="yt-mono">Dayanak</h3><ul>${a.kaynak.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="yt-mono">${tu==='taslak'?'Yapay zekâ taslağı · doğrulanmadı · hasta kararında kullanma':'Genel klinik bilgi · hekim kontrolü bekliyor · ilaç dozu ve sayısal eşik içermez'}</p></footer></div></div></article>`;
+ const dur=canlandir(k);
  const oran=()=>{const n=okunan().filter(x=>a.bolum.some(s=>s.id===x)).length;$('#yt-oran',k).textContent=`${n} / ${a.bolum.length} bölüm okundu`;$$('[data-git]',k).forEach(x=>x.classList.toggle('ok',okunan().includes(x.dataset.git)))};oran();
  // bölümün sonuna gelince okundu sayılır
  const kok=document.getElementById('is'),sayac=new Map,isaretle=b=>{if(okunan().includes(b))return;Y.okundu(S(),id,b);if(okunan().length===a.bolum.length&&!a.kisa)odul('yatis:'+id,40);kaydet(true);oran()},
@@ -94,8 +104,8 @@ async function oku(k,id){const a=await getir(id);if(!a){k.innerHTML=`<div class=
  $$('[data-son]',k).forEach(x=>goz.observe(x));
  k.onclick=e=>{const g=e.target.closest('[data-git]');if(g){e.preventDefault();const s=$(`.yt-b[data-b="${g.dataset.git}"]`,k);s.scrollIntoView({block:'start',behavior:'smooth'});$('h2',s).focus({preventScroll:true})}};
  k.oninput=e=>{if(e.target.matches('[data-not]')){D().not[e.target.dataset.not]=e.target.value;kaydet(true)}};
- return()=>{goz.disconnect();sayac.forEach(clearTimeout)}}
+ return()=>{goz.disconnect();dur();sayac.forEach(clearTimeout)}}
 
 export async function yatis(k,a,b){cssYukle('css/yatis.css');document.body.classList.add('sayfa-yatis');let temizle;
- if(!a)liste(k);else if(a==='yeni')yeni(k,b||'');else temizle=await oku(k,a);
- return()=>{document.body.classList.remove('sayfa-yatis');temizle?.()}}
+ if(!a)liste(k);else if(a==='yeni'){yeni(k,b||'');temizle=canlandir(k)}else temizle=await oku(k,a);
+ return()=>{document.body.classList.remove('sayfa-yatis');temizle?.();liste.dur?.();liste.dur=null}}
