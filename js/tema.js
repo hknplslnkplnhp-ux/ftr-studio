@@ -76,61 +76,19 @@ export function temaUygula(id,{sakla=false,duyur=false}={}){
   if(sakla)kaydet(true);
  }
  ikonGuncelle(t);
-
- const tetik=$('#tema-sec');
- if(tetik){
-  tetik.innerHTML=`<span class="tema-damlalar" aria-hidden="true"><i style="background:${t.renk.kabuk}"></i><i style="background:${t.renk.vurgu}"></i><i style="background:${t.renk.isik}"></i></span><span class="tema-ad-kisa">${esc(t.kisa)}</span>`;
-  tetik.title=`Renk kombini: ${t.ad} (değiştirmek için tıkla · Alt+T)`;
-  tetik.setAttribute('aria-label',`Renk kombini: ${t.ad}`);
- }
  $$('[data-tema-sec]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.temaSec===t.id)));
  if(duyur)bildir(`Renk kombini: ${t.ad}`);
  return t;
 }
 
-function popHtml(aktifId){
- return`<div class="tema-pop-bas"><b>Renk Kombinleri</b><small>Alt+T ile hızlı geçiş</small></div>
- <div class="tema-liste" role="radiogroup" aria-label="Renk kombini seç">${TEMALAR.map(t=>{
-  const r=t.renk,sec=t.id===aktifId;
-  return`<button type="button" role="radio" class="tema-secenek" data-tema-sec="${t.id}" aria-checked="${sec}">
-   <span class="tema-ornek" aria-hidden="true">
-    <span class="tema-ornek-sol" style="background:${r.kabuk}"><i style="background:${r.isik}"></i><i style="background:${r.vurgu}"></i></span>
-    <span class="tema-ornek-sag" style="background:${r.tuval}"><span style="background:${r.kart};border:1px solid rgba(0,0,0,.08)"></span><b style="background:${r.vurgu}"></b></span>
-   </span>
-   <span class="tema-bilgi"><b>${esc(t.ad)}</b><small>${esc(t.ozet)}</small></span>
-   <span class="tema-tik" aria-hidden="true">✓</span>
-  </button>`;
- }).join('')}</div>
- <div class="tema-pop-alt"><span>3B anatomi doku renkleri korunur</span><a href="#/ayarlar" data-tema-ayar-git>Stüdyo görünümü →</a></div>`;
-}
-
+// Seçici Ayarlar sayfasındadır; burada yalnız kayıtlı kombin ve Alt+T kısayolu kurulur.
 export function temaKur(){
  temaUygula(D().ayar.tema);
- const kap=$('#tema-kap'),tetik=$('#tema-sec'),pop=$('#tema-pop');
- if(!kap||!tetik||!pop)return;
-
- const kapat=()=>{if(!pop.hidden){pop.hidden=true;tetik.setAttribute('aria-expanded','false')}};
- const ac=()=>{
-  pop.innerHTML=popHtml(temaBul(D().ayar.tema).id);
-  pop.hidden=false;
-  tetik.setAttribute('aria-expanded','true');
-  $(`[data-tema-sec="${temaBul(D().ayar.tema).id}"]`,pop)?.focus({preventScroll:true});
- };
-
- tetik.addEventListener('click',e=>{e.stopPropagation();pop.hidden?ac():kapat()});
- pop.addEventListener('click',e=>{
-  const b=e.target.closest('[data-tema-sec]');
-  if(b){temaUygula(b.dataset.temaSec,{sakla:true,duyur:true});kapat();tetik.focus({preventScroll:true});return}
-  if(e.target.closest('[data-tema-ayar-git]'))kapat();
- });
- document.addEventListener('click',e=>{if(!pop.hidden&&!kap.contains(e.target))kapat()});
  document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!pop.hidden){e.preventDefault();e.stopPropagation();kapat();tetik.focus({preventScroll:true});return}
   if(e.altKey&&(e.key==='t'||e.key==='T')&&!e.target.closest('input,textarea,select,[contenteditable]')){
    e.preventDefault();
    const idx=TEMALAR.findIndex(x=>x.id===temaBul(D().ayar.tema).id);
-   const sonraki=TEMALAR[(idx+1)%TEMALAR.length];
-   temaUygula(sonraki.id,{sakla:true,duyur:true});
+   temaUygula(TEMALAR[(idx+1)%TEMALAR.length].id,{sakla:true,duyur:true});
   }
  });
 }

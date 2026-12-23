@@ -1,15 +1,13 @@
 /* Telefon ve kurulu uygulama (PWA) ayarları. Masaüstü görünümü değişmez. */
 @media (max-width:520px){
  #ust{gap:.35rem}
- #ust .arac-g{display:none}                 /* tam ekran / odak telefonda gereksiz, yer arama kutusuna */
  #ust .ara{flex:1 1 auto;min-width:0}
  #ust .ara input{width:100%;min-width:0}
  #ust .panel-d button{padding-inline:.45rem;font-size:.8rem}
 }
-/* Kurulu uygulama: çentik / sistem çubuğu payı, tam ekran düğmesi yok */
+/* Kurulu uygulama: çentik / sistem çubuğu payı */
 @media (display-mode:standalone),(display-mode:minimal-ui){
  #ust{padding-top:env(safe-area-inset-top);padding-left:max(.5rem,env(safe-area-inset-left));padding-right:max(.5rem,env(safe-area-inset-right))}
- [data-ua-tam]{display:none!important}
  #alt{padding-bottom:env(safe-area-inset-bottom)}
 }
 /* Ayarlar › Telefon uygulaması */
