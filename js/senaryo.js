@@ -128,6 +128,7 @@ const li=(l,f,ek='')=>l.map((x,i)=>`<li class="tw-acik"${ek?` ${ek}="${i}"`:''}>
 // ---- 7 durağın interaktif gövde çizimleri ----
 const GOVDE_ADIM={
  sikayet:s=>`<blockquote class="sn-soz tw-acik">“${esc(s.sikayet.soz)}”</blockquote>
+  <p class="tw-acik"><a class="cip" href="#/anamnez/vaka/${esc(aktifB)}/${esc(s.id)}">Anamnezini SOCRATES ile çalış</a></p>
   <div class="sn-alt-bas"><h3 class="sn-alt">Öyküde ayırt ettiren ipuçları</h3><small>işaretlemek için tıkla</small></div>
   <ul class="sn-ipucu">${li(s.sikayet.ipucu,zm,'data-sn-ipucu')}</ul>
   ${s.kirmizi?.length?`<div class="sn-kirmizi"><h3 class="sn-alt">⚑ Önce dışla: kırmızı bayrak</h3><ul>${li(s.kirmizi,zm)}</ul></div>`:''}`,

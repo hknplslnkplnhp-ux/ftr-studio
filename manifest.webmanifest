@@ -19,7 +19,8 @@
     { "src": "assets/ikon/ikon-maskeli-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Poliklinik", "url": "./#/poliklinik", "icons": [{ "src": "assets/ikon/ikon-192.png", "sizes": "192x192" }] },
-    { "name": "Ara", "url": "./#/ara", "icons": [{ "src": "assets/ikon/ikon-192.png", "sizes": "192x192" }] }
+    { "name": "Anamnez", "url": "./?kisayol=1#/anamnez", "icons": [{ "src": "assets/ikon/ikon-192.png", "sizes": "192x192" }] },
+    { "name": "Poliklinik", "url": "./?kisayol=1#/poliklinik", "icons": [{ "src": "assets/ikon/ikon-192.png", "sizes": "192x192" }] },
+    { "name": "Ara", "url": "./?kisayol=1#/ara", "icons": [{ "src": "assets/ikon/ikon-192.png", "sizes": "192x192" }] }
   ]
 }

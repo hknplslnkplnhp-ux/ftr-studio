@@ -3,7 +3,7 @@
 // Veri: data/senaryo-<bölge>.js (temel vaka) + data/poliklinik-<bölge>.js (ek kayıt) + data/poliklinik-ses.js (hasta sesi).
 // Durum S düz JSON'dur (sessionStorage'da saklanır, sayfa yenilense de görüşme sürer); ekran S'nin saf çizimidir.
 import {T,BOLGE,BOLGEAD} from '../data/testler.js';import {SES} from '../data/poliklinik-ses.js';
-import {$,$$,esc,kare,karis,bildir} from './ortak.js';import {D,kaydet,odul} from './depo.js';import {cssYukle} from './daktilo.js';import {YER,yerBul,siluet} from './beden.js';import {kavramBul} from '../data/kavramlar.js';import {zenginMetin} from './kavram-popup.js';
+import {$,$$,esc,kare,karis,bildir} from './ortak.js';import {D,kaydet,odul} from './depo.js';import {cssYukle} from './daktilo.js';import {YER,yerBul,siluet} from './beden.js';import {kavramBul} from '../data/kavramlar.js';import {zenginMetin} from './kavram-popup.js';import {elSvg,besHtml,mekSecim} from './anamnez.js';import {HARF,PARMAK,etiketle,vakaDoluluk} from '../data/anamnez.js';
 
 const BOLGELER=BOLGE.map(b=>b[0]),HAK=6,YARICAP=24,tr=s=>String(s).toLocaleLowerCase('tr');
 const azHareket=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -53,6 +53,11 @@ const MENTOR={
  sonuc:['Görüşmeyi baştan sona birlikte izleyelim.','Geri bildirim, deneyimi beceriye çevirir.','Bir sonraki hastada aynı zinciri daha hızlı ve daha güvenli kurman için.']};
 const ACIL={yok:'Öncelikli sevk (günler içinde)',ayni_gun:'Aynı gün değerlendirme',acil:'Acil: 112 / acil servis'};
 const DEG={kilit:['Kilit soru',1],yararli:['Yararlı',.5],bos:['Düşük getirili',0]};
+
+// ---- anamnezin özü: sorulan sorular beş parmağı doldurur; SOCRATES'ten eksik kalan harf söylenir ----
+const elKutu=(A,an)=>{const o=vakaDoluluk(A,an),ac=PARMAK.filter(x=>x.id!=='hedef'&&o[x.id]<1),h=new Set(an.flatMap(i=>etiketle(A[i]).harf)),ek=HARF.filter((_,i)=>!h.has(i));
+ return`<div class="pk-el">${elSvg(o,{yazi:false})}<div><p>${ac.length?`Henüz dolmayan parmak: <b>${ac.map(x=>x.ad).join(', ')}</b>`:'<b>İlk dört parmak doldu.</b> Beşinci, hedefli muayene, bunlardan çıkar.'}</p><p>SOCRATES’te açık kalan: ${ek.map(x=>x[2].toLocaleLowerCase('tr')).join(', ')||'yok'}</p></div></div>`};
+const harfCip=a=>etiketle(a).harf.map(i=>`<span class="pk-harf" title="SOCRATES: ${HARF[i][2]}">${HARF[i][0]}</span>`).join('');
 
 // ---- vaka nesnesi: senaryo + ek kayıt + türetilmiş listeler ----
 function vakaKur(b,S,P,id){const n=S.findIndex(s=>s.id===id),s=S[n],p=P[id];if(!s||!p)return null;
@@ -210,9 +215,10 @@ async function gorusme(k,b,id){const {S:SEN,P}=await yukle(b),V=vakaKur(b,SEN,P,
     <p class="pk-ses"><button class="pk-mini" data-dinle data-k="dinle">🔊 Tekrar dinle</button><span data-sesdurum>${esc(sesDurum)}</span></p>`,ileriD('Anamneze geç →')),
   anamnez:()=>{const A=p.anamnez,kalan=HAK-S.an.length,bitti=S.ok.anamnez,son=S.an[S.an.length-1];
    return kart('Anamnez: ne sorarsın?',`<p class="pk-aciklama">${bitti?'Anamnez kapandı.':`Kalan soru hakkı: <b>${kalan}</b> / ${HAK}. Her soru bir hipotezi sınamalı.`}</p>
+    ${rehber()?elKutu(A,S.an):''}
     <div class="pk-anamnez"><div class="pk-sorular" role="group" aria-label="Sorabileceğin sorular">${S.sira.an.map(i=>`<button class="pk-soru" data-sor="${i}" data-k="sor:${i}" ${S.an.includes(i)||bitti||kalan<=0?'disabled':''} ${S.an.includes(i)?'data-soruldu':''}>${esc(A[i].s)}</button>`).join('')}</div>
-    <div class="pk-konusma" aria-live="polite">${S.an.length?S.an.map(i=>`<div class="pk-qa"><p class="q">${esc(A[i].s)}</p><p class="a">${i===son&&!bitti?`<span data-yaz="an${i}" data-metin="${esc(A[i].y)}"></span>`:esc(A[i].y)}</p>${rehber()?`<p class="m"><span class="pk-etiket d-${A[i].d}">${DEG[A[i].d][0]}</span>${A[i].bayrak?'<span class="pk-etiket bayrak">Bayrak taraması</span>':''} ${esc(A[i].n)}</p>`:''}</div>`).join(''):'<p class="pk-bos">Bir soru seç; hasta yanıtlasın.</p>'}</div></div>
-    ${bitti?gb(GB.anamnez(V,S),'Sorular ve değerleri'):''}`,
+    <div class="pk-konusma" aria-live="polite">${S.an.length?S.an.map(i=>`<div class="pk-qa"><p class="q">${esc(A[i].s)}</p><p class="a">${i===son&&!bitti?`<span data-yaz="an${i}" data-metin="${esc(A[i].y)}"></span>`:esc(A[i].y)}</p>${rehber()?`<p class="m">${harfCip(A[i])}<span class="pk-etiket d-${A[i].d}">${DEG[A[i].d][0]}</span>${A[i].bayrak?'<span class="pk-etiket bayrak">Bayrak taraması</span>':''} ${esc(A[i].n)}</p>`:''}</div>`).join(''):'<p class="pk-bos">Bir soru seç; hasta yanıtlasın.</p>'}</div></div>
+    ${bitti&&rehber()?`<section class="pk-mekk"><h2 class="pk-alt">Muayeneye geçmeden: hangi mekanizma öndedir? (puanı etkilemez)</h2>${mekSecim(V.key,S.mek,'mekanizma')}</section>`:''}${bitti?gb(GB.anamnez(V,S),'Sorular ve değerleri'):''}`,
     bitti?ileriD():`<button class="pk-dugme ana" data-anbitir data-k="ileri" ${S.an.length<3?'disabled':''}>Anamnezi bitir${S.an.length<3?' (en az 3 soru)':''}</button>`)},
   bayrak:()=>{const B=S.bayrak||{},kilit=S.ok.bayrak;
    return kart('Kırmızı bayrak var mı?',`<p class="pk-aciklama">Öyküde ciddi patolojiyi düşündüren bir işaret var mı? Karar ver.</p>
@@ -267,6 +273,7 @@ async function gorusme(k,b,id){const {S:SEN,P}=await yukle(b),V=vakaKur(b,SEN,P,
     ${pkKid?`<p class="pk-kv-bag"><button type="button" class="cip kvp-test-cip" data-kavram="${pkKid}">◧ ${esc(s.patoloji.olasi)} — görselli patoloji kartını aç</button></p>`:''}
     <p class="pk-aciklama">Toplam = Güvenlik × 0,40 + Verimlilik × 0,25 + Muhakeme × 0,35${R.ip?` − ${Math.min(15,3*R.ip)} (ipucu)`:''}${R.kritik?'. Sevk gereken hastada riskli test uygulandı: toplam 49 ile sınırlandı':''}. ${S.kip==='sinav'?'Sınav kipi':'Rehberli kip'}${S.xp?` · +${S.xp} XP`:''}</p>
     <p class="pk-oyku"><b>Öykünün tamamı:</b> ${esc(s.hasta.oyku)}</p>
+    <h2 class="pk-alt">Anamnezin özü: beş parmak, beş soru</h2>${elKutu(p.anamnez,S.an)}${besHtml(b,s,p)}<p><a class="pk-mini" href="#/anamnez/vaka/${b}/${id}">Bu vakanın anamnezini çalış</a></p>
     <h2 class="pk-alt">Akıl yürütme zinciri: sen ve ideal yol</h2><ol class="pk-zincir">
     ${z(1,'Şikâyet',`${S.an.length} soru · ${S.bayrak.karar==='devam'?'devam':'sevk'}`,`${p.anamnez.filter(a=>a.d==='kilit').length} kilit soru · ${p.bayrak.karar==='devam'?'devam':'sevk'}`,(R.vAn+R.bSor+R.kararOk)/3,`<p class="pk-neden">Öyküde ayırt ettiren: ${s.sikayet.ipucu.map(esc).join(' · ')}</p>`+GB.anamnez(V,S)+GB.bayrak(V,S))}
     ${z(2,'Lokalizasyon',S.lok.map(a=>esc(YER[a][2])).join(', '),hedefler(V).map(h=>esc(yerAdi(h))).join(', '),R.mLok,GB.lok(V,S))}
@@ -303,6 +310,7 @@ async function gorusme(k,b,id){const {S:SEN,P}=await yukle(b),V=vakaKur(b,SEN,P,
   if(d.al!==undefined){S.ok.karsila=1;S.kip=kipAl();const cps=dinle();sakla();rayCiz();mentorCiz();dosyaCiz();girAnim=true;sahne.innerHTML=CIZ.karsila();girAnim=false;const el=$('[data-yaz=soz]',sahne);yazilan.add('karsilasoz');$('[data-k=ileri]',sahne)?.focus();yaz(el,s.sikayet.soz,await new Promise(r=>{clearTimeout(sozZ);sozZ=setTimeout(r,1200,40);cps.then(v=>{clearTimeout(sozZ);r(v||40)})}));return}
   if(d.dinle!==undefined)return dinle();
   if(d.sor!==undefined){S.an.push(+d.sor);konus(p.anamnez[+d.sor].y);return ciz({odak:S.an.length>=HAK?'ileri':undefined})}
+  if(d.mekanizma){S.mek=d.mekanizma;return ciz({odak:'ileri'})}
   if(d.anbitir!==undefined){ses.sus();S.ok.anamnez=1;return rehber()?ciz({odak:'ileri'}):git(S.dur+1)}
   if(d.sec){const v=isNaN(d.d)?d.d:+d.d;if(d.sec==='bkarar')S.bayrak={karar:v,acil:v==='devam'?'yok':null};else if(d.sec==='bacil')S.bayrak.acil=v;else if(d.sec==='plan')S.plan=S.plan.includes(v)?S.plan.filter(x=>x!==v):[...S.plan,v];else S[d.sec]=v;return ciz()}
   if(d.yer){if(S.ok.lok)return;S.lok=S.lok.includes(d.yer)?S.lok.filter(x=>x!==d.yer):S.lok.length<5?[...S.lok,d.yer]:(bildir('En çok 5 nokta işaretlenir.'),S.lok);return ciz({odak:'yer:'+d.yer})}
@@ -330,6 +338,6 @@ async function gorusme(k,b,id){const {S:SEN,P}=await yukle(b),V=vakaKur(b,SEN,P,
  ciz({bas:true});if(surdu)bildir('Görüşme kaldığın yerden sürüyor.');
  return()=>{canli=false;clearTimeout(sozZ);ses.sus();k.removeEventListener('click',tik);k.removeEventListener('input',girdi);k.removeEventListener('pointermove',yerAd);k.removeEventListener('pointerleave',yerCik,true);k.removeEventListener('focusin',yerAd);k.removeEventListener('keydown',tus)}}
 
-export async function poliklinik(k,b,id){cssYukle('css/poliklinik.css');D().poli??={};
+export async function poliklinik(k,b,id){cssYukle('css/poliklinik.css','css/anamnez.css');D().poli??={};
  if(b&&!BOLGELER.includes(b)){k.innerHTML='<div class="pk"><h1>Böyle bir poliklinik yok</h1><a class="pk-dugme ana" href="#/poliklinik">Polikliniğe dön</a></div>';return}
  return id?gorusme(k,b,id):lobi(k,b)}

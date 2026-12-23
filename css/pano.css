@@ -15,7 +15,7 @@
 .pn-adim{grid-area:adim;align-self:center;position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:.15rem 0;font-size:clamp(.66rem,1.15cqi,.78rem);color:var(--acik);line-height:1.2;text-align:center}.pn-adim::before{content:"";position:absolute;left:8.33%;right:8.33%;top:12px;border-top:1.5px dashed #ffffff3d}.pn-adim span{position:relative;display:grid;justify-items:center;align-content:start;gap:.32rem;padding:0 1px;overflow-wrap:anywhere}.pn-adim i{font-style:normal;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:var(--ortu2);border:1.5px solid var(--isik);color:var(--isik);font-weight:700;font-size:.74rem;line-height:1}
 .pn-git{grid-area:git;justify-self:end;margin-top:.2rem;background:var(--isik);color:var(--isik-yazi);border-radius:7px;padding:.48rem 1rem;font-weight:700}.pn-git i{font-style:normal;display:inline-block;transition:transform .18s}.pn-pol:hover .pn-git i{transform:translateX(4px)}
 /* ---- araç şeridi ---- */
-.pn-arac{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-block:1px solid var(--cizgi)}
+.pn-arac{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));border-block:1px solid var(--cizgi)}
 .pn-arac>*{display:grid;justify-items:center;gap:.1rem;padding:.6rem .2rem .55rem;border:0;border-left:1px solid var(--cizgi);background:none;color:var(--yazi)!important;font:inherit;cursor:pointer;text-align:center;min-width:0;transition:background .15s}.pn-arac>:first-child{border-left:0}
 .pn-arac>*:hover{background:var(--kagit)}.pn-arac svg{width:22px;height:22px;fill:none;stroke:var(--ortu3);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:stroke .15s,transform .18s}.pn-arac>*:hover svg{stroke:var(--hareket);transform:translateY(-2px)}
 .pn-arac b{font-weight:600;font-size:.9rem;line-height:1.2}.pn-arac small{font-size:.72rem;color:var(--yazi2);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -45,5 +45,11 @@
 .pn-ilke{font:italic 400 .95rem/1.5 Literata,serif;color:var(--yazi2);border-left:3px solid var(--hareket);padding:.1rem 0 .1rem .8rem;max-width:62ch}
 /* ---- dar kapsayıcılar ---- */
 @container(max-width:900px){.pn-pol{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"etk etk""kapi soz""kapi kim""adim adim""git git"}.pn-git{justify-self:start;margin-top:.4rem}.pn-pg{grid-template-columns:minmax(0,290px) minmax(0,1fr)}.pn-kart{grid-template-columns:minmax(0,1fr)}.pn-n text{font-size:16px}.pn-arac small{display:none}.pn-arac b{font-size:.8rem}}
-@container(max-width:600px){.pn-ust,.pn-pg{grid-template-columns:minmax(0,1fr)}.pn-fig{position:relative;max-width:440px;width:100%;justify-self:center}.pn-arac{grid-template-columns:repeat(4,minmax(0,1fr))}.pn-arac>*{border-left:0}.pn-kart{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}}
+@container(max-width:600px){.pn-ust,.pn-pg{grid-template-columns:minmax(0,1fr)}.pn-fig{position:relative;max-width:440px;width:100%;justify-self:center}.pn-kart{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}}
 @media(prefers-reduced-motion:reduce){.pn *,.pn-pol{transition:none!important;animation:none!important}}
+
+/* Telefon: pano bir başlangıç ekranıdır; önce bölümler, sonra kapıdaki hasta ve vücut paftası */
+.pn-arac>.pn-ne{display:none}
+@container(max-width:600px){.pn-arac{order:-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;border:0}.pn-arac>.pn-ne{display:block;grid-column:1/-1;padding:0;text-align:left;font-size:1.55rem;font-stretch:86%;cursor:auto;background:none}
+.pn-arac>:not(.pn-ne){align-content:center;min-height:82px;gap:.35rem;background:var(--kagit);border:1px solid var(--cizgi);border-radius:11px}.pn-arac>:nth-child(2){background:var(--ortu);color:var(--acik)!important;border-color:var(--ortu)}.pn-arac>:nth-child(2) svg{stroke:var(--isik)}.pn-arac svg{width:26px;height:26px}.pn-arac b{font-size:.92rem}}
+#menu [data-r="anamnez"] span{letter-spacing:-.035em;overflow:visible}
