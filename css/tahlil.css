@@ -98,6 +98,18 @@
 .lb-hesap td{text-align:right;font:600 .95rem 'IBM Plex Mono',ui-monospace,monospace;white-space:nowrap}
 .lb-uyari-alt{font:italic 400 .84rem/1.5 Literata,serif;color:var(--yazi2);border-left:3px solid var(--cizgi-koyu);padding-left:.75rem;margin:.3rem 0 0}
 
+/* "Ne yapmalı?" */
+.lb-yap{margin-top:.8rem;border:1.5px solid var(--yazi);border-radius:11px;padding:.8rem .9rem .9rem;background:var(--kagit-saf)}
+.lb-yap h4{margin:0 0 .5rem;font-size:1rem}
+.lb-amac{margin:0 0 .6rem!important;padding:.55rem .75rem;border-radius:8px;background:color-mix(in srgb,var(--isik) 30%,var(--kagit-saf));font-size:.93rem;line-height:1.5}
+.lb-amac b,.lb-dikkat>b{display:block;font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:.15rem}
+.lb-yap ol{margin:0;padding-left:1.3rem;display:grid;gap:.4rem;font-size:.93rem;line-height:1.5}
+.lb-yap ol li::marker{font-weight:700}
+.lb-dikkat{margin-top:.7rem;padding:.55rem .75rem .65rem;border-radius:8px;border-left:4px solid var(--patoloji);background:color-mix(in srgb,var(--patoloji) 7%,var(--kagit-saf))}
+.lb-dikkat>b{color:var(--patoloji)}
+.lb-dikkat ul{margin:0;padding-left:1.05rem;display:grid;gap:.28rem;font-size:.9rem;line-height:1.45}
+.lb-ab-tani .lb-yap{margin-bottom:.2rem}
+
 /* ---- asit-baz istasyonu ---- */
 .lb-ab{border-width:1.5px;border-color:var(--yazi)}
 .lb-ab.bos{border-style:dashed;border-color:var(--cizgi-koyu);border-width:1px}

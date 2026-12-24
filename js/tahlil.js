@@ -2,6 +2,7 @@
 // Veri: data/tahlil.js · Motor: js/tahlil-motor.js (saf işlevler). Hasta adı ya da kimlik tutulmaz; yalnız sayılar bu cihazda saklanır.
 // (js/lab.js başka bir bölümdür: muayene görevleri.)
 import {PARAM,GRUP,ISARET,ORNEK} from '../data/tahlil.js';
+import {TEDAVI,TEDAVI_AB} from '../data/tahlil-tedavi.js';
 import {P,ayristir,yorumla,aralik,bicim,durum} from './tahlil-motor.js';
 import {$,$$,esc} from './ortak.js';
 import {cssYukle} from './daktilo.js';
@@ -15,6 +16,8 @@ const refYazi=(p,c)=>{const[lo,hi]=aralik(p,c);return lo===0?`≤ ${bicim(hi,2)}
 const konum=(v,lo,hi)=>Math.max(3,Math.min(97,25+50*(v-lo)/(hi-lo)));
 const cetvel=(v,lo,hi,yon)=>`<span class="lb-cetvel dolu${yon<0?' d':yon>0?' y':''}" aria-hidden="true"><i style="left:${konum(v,lo,hi).toFixed(1)}%"></i></span>`;
 const TON={acil:'Acil',uyari:'Dikkat',bilgi:'Bilgi'};
+// "Ne yapmalı?": amaç ve hedef, sırayla adımlar, dikkat edilecekler
+const yapHtml=t=>t?`<section class="lb-yap"><h4>Ne yapmalı?</h4><p class="lb-amac"><b>Amaç ve hedef</b>${esc(t.amac)}</p><ol>${t.adim.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><div class="lb-dikkat"><b>Nelere dikkat</b><ul>${t.dikkat.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></section>`:'';
 
 // ---- asit-baz haritası: pCO₂ (x) – HCO₃ (y), eş-pH doğruları orijinden geçer: HCO₃ = 0,03 × pCO₂ × 10^(pH − 6,1) ----
 function abHarita(n){const X=x=>40+(x-10)*3.25,Y=y=>218-y*4,eg=ph=>0.03*10**(ph-6.1),ust=50,sag=90;
@@ -47,7 +50,7 @@ function abHtml(ab){if(!ab)return`<section class="lb-kart lb-ab bos"><header><sp
   ${ab.uyari.map(u=>`<p class="lb-not">${esc(u)}</p>`).join('')}
   <div class="lb-ab-iki"><div class="lb-ab-sol">${abHarita(ab.nokta)}<p class="lb-kucuk">Gölgeli bant normal pH (7,35–7,45), kutu normal pCO₂ ve HCO₃. Nokta hastanın yeri; doğrular eş-pH çizgileridir.</p></div>
   <ol class="lb-adim">${ab.adim.map(([ad,sonuc,ayr],i)=>`<li><i>${i+1}</i><div><span class="lb-ust">${esc(ad)}</span><b>${esc(sonuc)}</b><p>${esc(ayr)}</p></div></li>`).join('')}</ol></div>
-  ${ab.tani.map(t=>`<details class="lb-ab-tani"${ab.tani.length<3?' open':''}><summary><b>${esc(t.ad)}</b><small>nedenler ve sonraki adım</small></summary><div class="lb-iki"><div><h4>Olası nedenler</h4><ul>${t.neden.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h4>Sonraki adım</h4><ul>${t.bak.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>${t.ftr?`<p class="lb-ftr"><b>FTR’de</b>${esc(t.ftr)}</p>`:''}</details>`).join('')}
+  ${ab.tani.map(t=>`<details class="lb-ab-tani"${ab.tani.length<3?' open':''}><summary><b>${esc(t.ad)}</b><small>nedenler ve sonraki adım</small></summary><div class="lb-iki"><div><h4>Olası nedenler</h4><ul>${t.neden.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h4>Sonraki adım</h4><ul>${t.bak.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>${yapHtml(TEDAVI_AB[t.id])}${t.ftr?`<p class="lb-ftr"><b>FTR’de</b>${esc(t.ftr)}</p>`:''}</details>`).join('')}
  </section>`}
 
 function sonucHtml(y,s){const n=Object.keys(y.d).length;
@@ -59,11 +62,12 @@ function sonucHtml(y,s){const n=Object.keys(y.d).length;
  ${y.eksik.length?`<section class="lb-bolum lb-eksik"><h2>Bunu da girersen <small>yorum netleşir</small></h2><ul>${y.eksik.map(e=>`<li><button type="button" class="lb-cip" data-lb-git="${e.id}">+ ${esc(e.ad)}</button><span>${esc(e.neden)}</span></li>`).join('')}</ul></section>`:''}
  ${dis?`<section class="lb-bolum"><h2>Tek tek <small>her değer kendi başına</small></h2>${y.bulgu.map((b,i)=>{const t=b.taraf,p=b.p;return`<details class="lb-kart lb-bulgu${b.kritik?' acil':''}"${i<2?' open':''}><summary><span class="lb-b-ad"><b>${esc(t.ad)}</b>${b.derece?`<em>${esc(b.derece)}</em>`:''}</span><span class="lb-b-deger"><b>${bicim(b.v,p.ond??1)}</b> ${esc(p.birim)}<small>aralık ${refYazi(p,s.cins)}</small></span>${cetvel(b.v,b.lo,b.hi,b.yon)}</summary>
    <p class="lb-tek"><b>Tek başına ne söyler?</b> ${esc(t.tek)}</p>
+   ${yapHtml(TEDAVI[p.id]?.[b.yon<0?'dusuk':'yuksek'])}
    <div class="lb-iki"><div><h4>Olası nedenler</h4><ul>${t.neden.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h4>Başka nelere bak</h4><ul>${t.bak.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>
    ${t.ftr?`<p class="lb-ftr"><b>FTR’de</b>${esc(t.ftr)}</p>`:''}${p.tipik?'<p class="lb-kucuk">Bu parametrenin aralığı tipik erişkin aralığıdır; kendi laboratuvarının aralığıyla karşılaştır.</p>':''}</details>`}).join('')}</section>`:'<section class="lb-kart"><h3>Girilen değerlerin hepsi aralıkta</h3><p>Normal bir sonuç da bilgidir: birlikte okuma ve eksik değer önerilerine bak.</p></section>'}
  ${y.hesap.length||y.ab?.hesap?.length?`<section class="lb-bolum"><h2>Hesaplananlar</h2><table class="lb-hesap"><tbody>${[...y.hesap,...(y.ab?.hesap||[])].map(([a,d])=>`<tr><th scope="row">${esc(a)}</th><td>${esc(d)}</td></tr>`).join('')}</tbody></table></section>`:''}
  ${y.normal.length?`<p class="lb-kucuk">Aralıkta: ${y.normal.map(i=>esc(P[i].ad)).join(', ')}.</p>`:''}
- <p class="lb-uyari-alt">Karar desteğidir, tanı koymaz. Eşikler yaygın sınıflamalardır; kliniği, öyküyü ve önceki değerleri görmez. İçerik hekim kontrolü bekliyor.</p>`}
+ <p class="lb-uyari-alt">Karar desteğidir, tanı koymaz. Dozlar erişkin için genel bilgidir; kurum protokolü, kilo ve böbrek işlevi ile doğrula. Eşikler yaygın sınıflamalardır; kliniği, öyküyü ve önceki değerleri görmez. İçerik hekim kontrolü bekliyor.</p>`}
 
 export async function tahlil(kap){cssYukle('css/tahlil.css');const s=oku();let sekme='biyo';
  const girdiHtml=p=>{const v=s.g[p.id];return`<label class="lb-g" data-lb-kutu="${p.id}"><span class="lb-g-ad">${esc(p.ad)}</span><input type="text" inputmode="decimal" autocomplete="off" data-lb="${p.id}" value="${v!=null?String(v).replace('.',','):''}" aria-label="${esc(p.ad)}${p.birim?' ('+esc(p.birim)+')':''}"><small><span data-lb-ref="${p.id}">${refYazi(p,s.cins)}</span>${p.birim?' '+esc(p.birim):''}</small><span class="lb-cetvel" aria-hidden="true"><i></i></span></label>`};
