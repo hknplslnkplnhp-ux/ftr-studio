@@ -1,0 +1,104 @@
+// Lab masası (#/tahlil): değeri yaz, uygulama tek başına ne söylediğini, hangi değerle netleşeceğini ve FTR'deki anlamını göstersin.
+// Veri: data/tahlil.js · Motor: js/tahlil-motor.js (saf işlevler). Hasta adı ya da kimlik tutulmaz; yalnız sayılar bu cihazda saklanır.
+// (js/lab.js başka bir bölümdür: muayene görevleri.)
+import {PARAM,GRUP,ISARET,ORNEK} from '../data/tahlil.js';
+import {P,ayristir,yorumla,aralik,bicim,durum} from './tahlil-motor.js';
+import {$,$$,esc} from './ortak.js';
+import {cssYukle} from './daktilo.js';
+
+const ANAHTAR='ftr-tahlil';
+const oku=()=>{try{const s=JSON.parse(localStorage.getItem(ANAHTAR));if(s&&typeof s.g==='object')return{g:s.g,cins:s.cins==='K'?'K':'E',isaret:Array.isArray(s.isaret)?s.isaret:[]}}catch{}return{g:{},cins:'E',isaret:[]}};
+const yaz=s=>{try{localStorage.setItem(ANAHTAR,JSON.stringify({g:s.g,cins:s.cins,isaret:s.isaret}))}catch{}};
+const sayi=v=>{const n=parseFloat(String(v).replace(',','.'));return Number.isFinite(n)?n:null};
+const refYazi=(p,c)=>{const[lo,hi]=aralik(p,c);return lo===0?`≤ ${bicim(hi,2)}`:`${bicim(lo,2)}–${bicim(hi,2)}`};
+// Cetvel: referans aralığı ortadaki %50'yi kaplar
+const konum=(v,lo,hi)=>Math.max(3,Math.min(97,25+50*(v-lo)/(hi-lo)));
+const cetvel=(v,lo,hi,yon)=>`<span class="lb-cetvel dolu${yon<0?' d':yon>0?' y':''}" aria-hidden="true"><i style="left:${konum(v,lo,hi).toFixed(1)}%"></i></span>`;
+const TON={acil:'Acil',uyari:'Dikkat',bilgi:'Bilgi'};
+
+// ---- asit-baz haritası: pCO₂ (x) – HCO₃ (y), eş-pH doğruları orijinden geçer: HCO₃ = 0,03 × pCO₂ × 10^(pH − 6,1) ----
+function abHarita(n){const X=x=>40+(x-10)*3.25,Y=y=>218-y*4,eg=ph=>0.03*10**(ph-6.1),ust=50,sag=90;
+ const dogru=ph=>{const e=eg(ph),xs=Math.min(sag,ust/e);return`M${X(10).toFixed(1)} ${Y(10*e).toFixed(1)}L${X(xs).toFixed(1)} ${Y(xs*e).toFixed(1)}`};
+ const uc=ph=>{const e=eg(ph),xs=Math.min(sag,ust/e);return[X(xs),Y(xs*e)]};
+ const e1=eg(7.35),e2=eg(7.45),x1=Math.min(sag,ust/e1),x2=Math.min(sag,ust/e2);
+ const bant=`M${X(10)} ${Y(10*e1)}L${X(x1)} ${Y(x1*e1)}L${X(sag)} ${Y(ust)}L${X(x2)} ${Y(x2*e2)}L${X(10)} ${Y(10*e2)}Z`;
+ const px=Math.max(10,Math.min(sag,n.pco2)),py=Math.max(0,Math.min(ust,n.hco3));
+ return`<svg class="lb-ab-svg" viewBox="0 0 320 250" role="img" aria-label="Asit-baz haritası: pCO₂ ${bicim(n.pco2,0)}, HCO₃ ${bicim(n.hco3,1)}, pH ${bicim(n.ph,2)}">
+  <defs><clipPath id="lb-ab-k"><rect x="40" y="18" width="260" height="200"/></clipPath></defs>
+  <rect x="40" y="18" width="260" height="200" rx="4" class="lb-ab-zemin"/>
+  <g clip-path="url(#lb-ab-k)">
+   <path class="lb-ab-bant" d="${bant}"/>
+   ${[7.0,7.2,7.35,7.45,7.6,7.8].map(ph=>`<path class="lb-ab-ph${ph===7.35||ph===7.45?' n':''}" d="${dogru(ph)}"/>`).join('')}
+   <rect class="lb-ab-normal" x="${X(35)}" y="${Y(26)}" width="${X(45)-X(35)}" height="${Y(22)-Y(26)}" rx="2"/>
+  </g>
+  ${[7.0,7.2,7.6,7.8].map(ph=>{const[x,y]=uc(ph);return`<text class="lb-ab-pt" x="${Math.min(296,x-2).toFixed(1)}" y="${Math.max(27,y+(y<22?9:-3)).toFixed(1)}" text-anchor="end">${ph.toFixed(1)}</text>`}).join('')}
+  <text class="lb-ab-b" x="52" y="208">Metabolik asidoz</text><text class="lb-ab-b" x="294" y="160" text-anchor="end">Solunumsal asidoz</text>
+  <text class="lb-ab-b" x="190" y="46" text-anchor="middle">Metabolik</text><text class="lb-ab-b" x="190" y="56" text-anchor="middle">alkaloz</text><text class="lb-ab-b" x="46" y="112">Solunumsal</text><text class="lb-ab-b" x="46" y="122">alkaloz</text>
+  ${[20,40,60,80].map(x=>`<text class="lb-ab-e" x="${X(x)}" y="232" text-anchor="middle">${x}</text>`).join('')}
+  ${[10,20,30,40].map(y=>`<text class="lb-ab-e" x="34" y="${Y(y)+3}" text-anchor="end">${y}</text>`).join('')}
+  <text class="lb-ab-ek" x="170" y="246" text-anchor="middle">pCO₂ (mmHg)</text><text class="lb-ab-ek" x="12" y="118" text-anchor="middle" transform="rotate(-90 12 118)">HCO₃⁻ (mmol/L)</text>
+  <path class="lb-ab-iz" d="M${X(px).toFixed(1)} 218V${Y(py).toFixed(1)}H40"/>
+  <g transform="translate(${X(px).toFixed(1)} ${Y(py).toFixed(1)})"><circle class="lb-ab-h" r="11"/><circle class="lb-ab-n" r="5"/></g>
+ </svg>`}
+
+function abHtml(ab){if(!ab)return`<section class="lb-kart lb-ab bos"><header><span class="lb-ust">Asit-baz istasyonu</span><h3>Kan gazını beş adımda oku</h3></header><p>pH, pCO₂ ve HCO₃ gir: birincil bozukluğu, kompanzasyonun yeterli olup olmadığını, anyon açığını ve delta oranını sırayla çıkarırım. Sodyum, klor ve albumin eklenirse okuma tamamlanır.</p><button type="button" class="lb-dg" data-lb-sekme="gaz">Kan gazı değerlerini gir →</button></section>`;
+ if(!ab.tam)return`<section class="lb-kart lb-ab bos"><header><span class="lb-ust">Asit-baz istasyonu</span><h3>Okuma için eksik: ${ab.eksik.map(i=>esc(P[i].ad)).join(', ')}</h3></header><p>Üç değer birlikte olmadan birincil bozukluk ve kompanzasyon söylenemez.</p>${ab.ag?`<p><b>Anyon açığı ${bicim(ab.ag.dz??ab.ag.ag,0)} mmol/L</b>: ${ab.ag.yuksek?'yüksek. Bikarbonat düşükse anyon açığı yüksek metabolik asidoz düşün.':'normal sınırda.'}</p>`:''}<div class="lb-cipler">${ab.eksik.map(i=>`<button type="button" class="lb-cip" data-lb-git="${i}">+ ${esc(P[i].ad)}</button>`).join('')}</div></section>`;
+ return`<section class="lb-kart lb-ab${ab.acil?' acil':''}"><header><span class="lb-ust">Asit-baz istasyonu · beş adım</span><h3>${esc(ab.ozet)}</h3></header>
+  ${ab.uyari.map(u=>`<p class="lb-not">${esc(u)}</p>`).join('')}
+  <div class="lb-ab-iki"><div class="lb-ab-sol">${abHarita(ab.nokta)}<p class="lb-kucuk">Gölgeli bant normal pH (7,35–7,45), kutu normal pCO₂ ve HCO₃. Nokta hastanın yeri; doğrular eş-pH çizgileridir.</p></div>
+  <ol class="lb-adim">${ab.adim.map(([ad,sonuc,ayr],i)=>`<li><i>${i+1}</i><div><span class="lb-ust">${esc(ad)}</span><b>${esc(sonuc)}</b><p>${esc(ayr)}</p></div></li>`).join('')}</ol></div>
+  ${ab.tani.map(t=>`<details class="lb-ab-tani"${ab.tani.length<3?' open':''}><summary><b>${esc(t.ad)}</b><small>nedenler ve sonraki adım</small></summary><div class="lb-iki"><div><h4>Olası nedenler</h4><ul>${t.neden.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h4>Sonraki adım</h4><ul>${t.bak.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>${t.ftr?`<p class="lb-ftr"><b>FTR’de</b>${esc(t.ftr)}</p>`:''}</details>`).join('')}
+ </section>`}
+
+function sonucHtml(y,s){const n=Object.keys(y.d).length;
+ if(!n)return`<section class="lb-kart lb-bos"><span class="lb-ust">Nasıl çalışır</span><h3>Bir değer yaz, gerisini birlikte okuyalım</h3><ol><li><b>Tek değer:</b> derecesini, tek başına ne söyleyip ne söyleyemediğini, olası nedenleri ve FTR’deki anlamını veririm.</li><li><b>Eksik değer:</b> hangi sonucu eklersen yorumun netleşeceğini söylerim. Örnek: sodyumun yanına klor girersen asit-baz ipucu çıkar.</li><li><b>Birlikte okuma:</b> değerler arasındaki örüntüleri (kalsiyum + albumin + PTH, AST + CK, hemoglobin + MCV + ferritin) kendim kurarım.</li><li><b>Asit-baz:</b> pH, pCO₂ ve HCO₃ ile beş adımlı okuma ve harita.</li></ol><p class="lb-kucuk">Denemek için bir örnek seç:</p><div class="lb-cipler">${ORNEK.map(([ad],i)=>`<button type="button" class="lb-cip" data-lb-ornek="${i}">${esc(ad)}</button>`).join('')}</div></section>${abHtml(null)}`;
+ const dis=y.bulgu.length,abGoster=y.ab||['na','cl','k'].some(i=>s.g[i]!=null);
+ return`<div class="lb-ozet${y.acil.length?' acil':''}"><span><b>${n}</b> değer · <b>${dis}</b> aralık dışı</span>${y.acil.length?`<strong>Acil değerlendir: ${y.acil.map(esc).join(', ')}</strong>`:''}</div>
+ ${abGoster?abHtml(y.ab):''}
+ ${y.oruntu.length?`<section class="lb-bolum"><h2>Birlikte okuma <small>değerler arasındaki örüntüler</small></h2>${y.oruntu.map(o=>`<article class="lb-kart lb-oruntu ${o.ton}"><span class="lb-ton">${TON[o.ton]}</span><h3>${esc(o.baslik)}</h3>${o.metin.map(m=>`<p>${esc(m)}</p>`).join('')}</article>`).join('')}</section>`:''}
+ ${y.eksik.length?`<section class="lb-bolum lb-eksik"><h2>Bunu da girersen <small>yorum netleşir</small></h2><ul>${y.eksik.map(e=>`<li><button type="button" class="lb-cip" data-lb-git="${e.id}">+ ${esc(e.ad)}</button><span>${esc(e.neden)}</span></li>`).join('')}</ul></section>`:''}
+ ${dis?`<section class="lb-bolum"><h2>Tek tek <small>her değer kendi başına</small></h2>${y.bulgu.map((b,i)=>{const t=b.taraf,p=b.p;return`<details class="lb-kart lb-bulgu${b.kritik?' acil':''}"${i<2?' open':''}><summary><span class="lb-b-ad"><b>${esc(t.ad)}</b>${b.derece?`<em>${esc(b.derece)}</em>`:''}</span><span class="lb-b-deger"><b>${bicim(b.v,p.ond??1)}</b> ${esc(p.birim)}<small>aralık ${refYazi(p,s.cins)}</small></span>${cetvel(b.v,b.lo,b.hi,b.yon)}</summary>
+   <p class="lb-tek"><b>Tek başına ne söyler?</b> ${esc(t.tek)}</p>
+   <div class="lb-iki"><div><h4>Olası nedenler</h4><ul>${t.neden.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h4>Başka nelere bak</h4><ul>${t.bak.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>
+   ${t.ftr?`<p class="lb-ftr"><b>FTR’de</b>${esc(t.ftr)}</p>`:''}${p.tipik?'<p class="lb-kucuk">Bu parametrenin aralığı tipik erişkin aralığıdır; kendi laboratuvarının aralığıyla karşılaştır.</p>':''}</details>`}).join('')}</section>`:'<section class="lb-kart"><h3>Girilen değerlerin hepsi aralıkta</h3><p>Normal bir sonuç da bilgidir: birlikte okuma ve eksik değer önerilerine bak.</p></section>'}
+ ${y.hesap.length||y.ab?.hesap?.length?`<section class="lb-bolum"><h2>Hesaplananlar</h2><table class="lb-hesap"><tbody>${[...y.hesap,...(y.ab?.hesap||[])].map(([a,d])=>`<tr><th scope="row">${esc(a)}</th><td>${esc(d)}</td></tr>`).join('')}</tbody></table></section>`:''}
+ ${y.normal.length?`<p class="lb-kucuk">Aralıkta: ${y.normal.map(i=>esc(P[i].ad)).join(', ')}.</p>`:''}
+ <p class="lb-uyari-alt">Karar desteğidir, tanı koymaz. Eşikler yaygın sınıflamalardır; kliniği, öyküyü ve önceki değerleri görmez. İçerik hekim kontrolü bekliyor.</p>`}
+
+export async function tahlil(kap){cssYukle('css/tahlil.css');const s=oku();let sekme='biyo';
+ const girdiHtml=p=>{const v=s.g[p.id];return`<label class="lb-g" data-lb-kutu="${p.id}"><span class="lb-g-ad">${esc(p.ad)}</span><input type="text" inputmode="decimal" autocomplete="off" data-lb="${p.id}" value="${v!=null?String(v).replace('.',','):''}" aria-label="${esc(p.ad)}${p.birim?' ('+esc(p.birim)+')':''}"><small><span data-lb-ref="${p.id}">${refYazi(p,s.cins)}</span>${p.birim?' '+esc(p.birim):''}</small><span class="lb-cetvel" aria-hidden="true"><i></i></span></label>`};
+ kap.innerHTML=`<div class="lb">
+  <header class="lb-hero"><div><span class="lb-etiket">Lab masası</span><h1>Değeri yaz, birlikte okuyalım</h1><p>Kliniğin laboratuvar ekranındaki parametreler. Tek değer ne söyler, hangi değerle netleşir, ayırıcı tanıda ne var, FTR’de neden önemli.</p></div>
+   <form class="lb-hizli" data-lb-form><label for="lb-hizli">Hızlı giriş</label><div><input id="lb-hizli" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="na 130, k 3,1, cl 98, ph 7,28 …"><button type="submit">Oku</button></div><small>Kısaltma ya da ad yaz, Enter’a bas. Aşağıdaki kutulara tek tek de girebilirsin.</small></form>
+  </header>
+  <div class="lb-arac"><div class="lb-secim" role="group" aria-label="Cinsiyet (referans aralığı için)"><button type="button" data-lb-cins="K" aria-pressed="${s.cins==='K'}">Kadın</button><button type="button" data-lb-cins="E" aria-pressed="${s.cins==='E'}">Erkek</button></div>
+   <div class="lb-secim" role="group" aria-label="Örnek kalitesi işaretleri">${ISARET.map(([id,ad,ac])=>`<button type="button" data-lb-isaret="${id}" aria-pressed="${s.isaret.includes(id)}" title="${esc(ac)}">${esc(ad)}</button>`).join('')}</div>
+   <button type="button" class="lb-temizle" data-lb-temizle>Temizle</button></div>
+  <div class="lb-izgara">
+   <section class="lb-giris" aria-label="Değer girişi"><div class="lb-sekme" role="tablist">${GRUP.map(([id,ad])=>`<button type="button" role="tab" data-lb-sekme="${id}" aria-selected="${id===sekme}">${esc(ad)}<em data-lb-say="${id}" hidden></em></button>`).join('')}</div>
+    ${GRUP.map(([id])=>`<div class="lb-panel" data-lb-panel="${id}"${id===sekme?'':' hidden'}>${PARAM.filter(p=>p.grup===id).map(girdiHtml).join('')}</div>`).join('')}
+    <p class="lb-kucuk">Yüzde formül, PCT ve PDW yoruma katılmaz; mutlak sayılar kullanılır. Hormon, sedimentasyon, hemoglobin ve kan gazı aralıkları tipik erişkin değerleridir.</p></section>
+   <div class="lb-sonuc" data-lb-sonuc aria-live="polite"></div>
+  </div></div>`;
+ const sonuc=$('[data-lb-sonuc]',kap);
+ const sekmeAc=id=>{sekme=id;$$('[data-lb-sekme][role=tab]',kap).forEach(b=>b.setAttribute('aria-selected',b.dataset.lbSekme===id));$$('[data-lb-panel]',kap).forEach(p=>p.hidden=p.dataset.lbPanel!==id)};
+ const kutular=()=>{for(const p of PARAM){const k=$(`[data-lb-kutu="${p.id}"]`,kap),v=s.g[p.id],c=$('.lb-cetvel',k);if(v==null){k.removeAttribute('data-durum');c.className='lb-cetvel';continue}
+   const d=durum(p,v,s.cins);k.dataset.durum=d.kritik?'acil':d.yon<0?'d':d.yon>0?'y':'n';c.className='lb-cetvel dolu'+(d.yon<0?' d':d.yon>0?' y':'');$('i',c).style.left=konum(v,d.lo,d.hi).toFixed(1)+'%'}
+  for(const[id]of GRUP){const n=PARAM.filter(p=>p.grup===id&&s.g[p.id]!=null).length,e=$(`[data-lb-say="${id}"]`,kap);e.textContent=n||'';e.hidden=!n}};
+ // Açık kartlar yeniden çizimde açık kalsın (yazarken kapanmasın)
+ const ciz=()=>{const acik=new Set($$('details[open] summary b',sonuc).map(b=>b.textContent)),ilk=!sonuc.children.length;kutular();sonuc.innerHTML=sonucHtml(yorumla(s.g,{cins:s.cins,isaret:s.isaret}),s);if(!ilk&&acik.size)$$('details',sonuc).forEach(d=>{d.open=acik.has($('summary b',d)?.textContent)});yaz(s)};
+ const doldur=g=>{for(const[id,v]of Object.entries(g)){s.g[id]=v;const i=$(`[data-lb="${id}"]`,kap);if(i)i.value=String(v).replace('.',',')}};
+ const git=id=>{const p=P[id];if(!p)return;sekmeAc(p.grup);const i=$(`[data-lb="${id}"]`,kap);i?.focus({preventScroll:true});i?.closest('.lb-g')?.scrollIntoView({block:'center',behavior:'smooth'})};
+
+ const giris=e=>{const i=e.target.closest('[data-lb]');if(!i)return;const v=sayi(i.value);if(v==null)delete s.g[i.dataset.lb];else s.g[i.dataset.lb]=v;ciz()};
+ const gonder=e=>{if(!e.target.matches('[data-lb-form]'))return;e.preventDefault();const a=$('#lb-hizli',kap),g=ayristir(a.value);if(Object.keys(g).length){doldur(g);a.value='';const ilk=P[Object.keys(g)[0]];if(ilk)sekmeAc(ilk.grup);ciz()}else{a.classList.add('yok');setTimeout(()=>a.classList.remove('yok'),600)}};
+ const tik=e=>{const q=x=>e.target.closest(x);let b;
+  if(b=q('[data-lb-sekme]')){sekmeAc(b.dataset.lbSekme);if(!b.matches('[role=tab]'))git(PARAM.find(p=>p.grup===sekme).id);return}
+  if(b=q('[data-lb-cins]')){s.cins=b.dataset.lbCins;$$('[data-lb-cins]',kap).forEach(x=>x.setAttribute('aria-pressed',x===b));for(const p of PARAM)if(!Array.isArray(p.ref))$(`[data-lb-ref="${p.id}"]`,kap).textContent=refYazi(p,s.cins);ciz();return}
+  if(b=q('[data-lb-isaret]')){const id=b.dataset.lbIsaret,v=!s.isaret.includes(id);s.isaret=v?[...s.isaret,id]:s.isaret.filter(x=>x!==id);b.setAttribute('aria-pressed',v);ciz();return}
+  if(q('[data-lb-temizle]')){s.g={};s.isaret=[];$$('[data-lb]',kap).forEach(i=>i.value='');$$('[data-lb-isaret]',kap).forEach(x=>x.setAttribute('aria-pressed','false'));sonuc.innerHTML='';ciz();return}
+  if(b=q('[data-lb-ornek]')){s.g={};$$('[data-lb]',kap).forEach(i=>i.value='');const g=ayristir(ORNEK[+b.dataset.lbOrnek][1]);doldur(g);sekmeAc(g.ph!=null?'gaz':P[Object.keys(g)[0]].grup);sonuc.innerHTML='';ciz();return}
+  if(b=q('[data-lb-git]')){git(b.dataset.lbGit);return}};
+ kap.addEventListener('input',giris);kap.addEventListener('submit',gonder);kap.addEventListener('click',tik);
+ ciz();
+ return()=>{kap.removeEventListener('input',giris);kap.removeEventListener('submit',gonder);kap.removeEventListener('click',tik)}}
