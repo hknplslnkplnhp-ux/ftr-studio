@@ -155,28 +155,30 @@
 }
 .nr-harita-ust{display:flex;justify-content:space-between;align-items:center;gap:.4rem;font-size:.76rem;color:var(--acik2)}
 .nr-harita-ust b{color:#fff;font-size:.84rem}
-.nr-svg{width:100%;max-height:395px;display:block;margin:0 auto}
-.nr-zon{
- fill:rgba(244,240,230,.09);
- stroke:rgba(244,240,230,.38);
- stroke-width:1.4;
- cursor:pointer;
- transition:fill .18s,stroke .18s,filter .18s;
-}
-.nr-zon:hover{fill:color-mix(in srgb,var(--isik) 32%,transparent);stroke:var(--isik)}
-.nr-zon.aktif{
- fill:color-mix(in srgb,var(--isik) 44%,transparent);
- stroke:var(--isik);
- stroke-width:2.6;
- filter:drop-shadow(0 0 10px color-mix(in srgb,var(--isik) 60%,transparent));
-}
-.nr-zon.acil.aktif{
- fill:rgba(239,95,167,.38);
- stroke:#ff6fa3;
- filter:drop-shadow(0 0 10px rgba(255,111,163,.7));
-}
-.nr-zon-etiket{font:800 10.5px Archivo,sans-serif;fill:var(--acik);pointer-events:none}
-.nr-zon-etiket.aktif{fill:#fff;font-size:11.5px}
+.nr-svg{width:100%;max-height:470px;display:block;margin:0 auto}
+/* Dermatom haritası: silüete kırpılan renkli kök şeritleri (js/noro-harita.js) */
+.nr-dk *{fill:none;stroke:rgba(244,240,230,.6);stroke-width:2.4;stroke-linejoin:round}
+.nr-dt *{fill:#262b2a}
+.nr-dz{fill:var(--dz);fill-opacity:.34;stroke:rgba(8,12,11,.7);stroke-width:1;stroke-linejoin:round;cursor:pointer;outline:0;transition:fill-opacity .2s,stroke .2s}
+.nr-dz:hover{fill-opacity:.62}
+.nr-dz:focus-visible{stroke:#fff;stroke-width:1.6;stroke-dasharray:3 2}
+.nr-dz.aktif{fill-opacity:.96;stroke:#fff;stroke-width:1.7}
+.nr-dz.pasif{fill:#fff;fill-opacity:.07;stroke:rgba(8,12,11,.5);pointer-events:none}
+.nr-dh,.nr-dc,.nr-de,.nr-dn,.nr-dy,.nr-dl{pointer-events:none}
+.nr-dc{fill:none;stroke:rgba(255,255,255,.2);stroke-width:.9;stroke-linecap:round}
+.nr-de{font:800 10.5px Archivo,sans-serif;fill:#fff;paint-order:stroke;stroke:rgba(8,12,11,.78);stroke-width:2.6px;stroke-linejoin:round;dominant-baseline:central}
+.nr-de.aktif{font-size:12.5px;fill:#0b0f0e;stroke:rgba(255,255,255,.9)}
+.nr-de.soluk{fill:rgba(255,255,255,.42);font-weight:600;font-size:9px;stroke:none}
+.nr-de.acil{fill:#ffc2cf;font-size:9.5px}.nr-de.acil.aktif{fill:#0b0f0e}
+.nr-dn{opacity:.5}.nr-dn circle{fill:#fff;stroke:#0b0f0e;stroke-width:1}
+.nr-dn .nr-dn-h{fill:none;stroke:#fff;stroke-width:1.2;opacity:0}
+.nr-dn.aktif{opacity:1}.nr-dn.aktif .nr-dn-h{opacity:.9;animation:nr-nabiz 1.8s ease-out infinite}
+@keyframes nr-nabiz{0%{transform:scale(.45);opacity:.95}100%{transform:scale(1.5);opacity:0}}
+.nr-dy{font:700 8px Archivo,sans-serif;letter-spacing:.16em;fill:rgba(255,255,255,.55)}.nr-dy.alt{font-weight:500;letter-spacing:.04em;fill:rgba(255,255,255,.38)}
+.nr-dl{stroke:rgba(255,255,255,.55);stroke-width:1}
+.nr-harita-lejant{display:flex;flex-wrap:wrap;gap:.3rem .9rem;margin:0;font-size:.72rem;color:var(--acik2)}
+.nr-harita-lejant i{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;background:#fff;border:1px solid #0b0f0e;margin-right:.35rem;vertical-align:-.02rem}
+@media(prefers-reduced-motion:reduce){.nr-dn.aktif .nr-dn-h{animation:none}}
 .nr-harita-not{font-size:.76rem;line-height:1.4;color:var(--acik2);margin:0;padding:.4rem .55rem;background:rgba(255,255,255,.06);border-radius:8px}
 
 /* Kök Detay Kartı */
@@ -394,7 +396,7 @@
 }
 .nr-mrc-btn[aria-pressed="true"] b{color:var(--isik)}
 .nr-mrc-btn[aria-pressed="true"] small{color:var(--acik2)}
-.nr-mrc-sahne{display:grid;grid-template-columns:minmax(250px,330px) minmax(0,1fr);gap:1.1rem;align-items:center}
+.nr-mrc-sahne{display:grid;grid-template-columns:minmax(250px,330px) minmax(0,1fr);gap:1.1rem;align-items:start}
 .nr-vektor-kutu{background:var(--ortu);border-radius:13px;padding:.75rem;border:1px solid var(--ortu3)}
 .nr-vektor-kutu svg{display:block;width:100%;height:auto}
 

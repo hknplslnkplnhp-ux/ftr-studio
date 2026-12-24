@@ -14,6 +14,7 @@ import {NORON,METAFOR} from '../data/klinik.js';
 import {KOK_ATLAS,SINIR_TUZAK,NORAL_YOL,SEVIYE_PRESET,MRC_DETAY,TONUS_DETAY,ASHWORTH_DETAY,BRUNNSTROM_DETAY,SINERJI_TABLO,REFLEKS_DETAY,NORO_SORULAR} from '../data/noro-veri.js';
 import {$,$$,esc,karis,bildir} from './ortak.js';
 import {cssYukle} from './daktilo.js';
+import {ustHaritaSvg,altHaritaSvg} from './noro-harita.js';
 import {cevap,odul,kaydet} from './depo.js';
 
 const ISTASYONLAR=[
@@ -25,70 +26,6 @@ const ISTASYONLAR=[
  ['evre','Brunnstrom & Refleks','Evre I–VI · DTR'],
  ['sina','Meydan Okuma','14 klinik vaka']
 ];
-
-// ---- Tıklanabilir Üst Ekstremite Dermatom & Tuzak SVG Haritası (C4 – T1) ----
-function ustHaritaSvg(aktifId){
- const z=(id,d,lx,ly,etiket)=> {
-  const ak=aktifId===id;
-  return`<g data-nr-kok="${id}" role="button" tabindex="0" aria-label="${id} dermatomu">
-   <path class="nr-zon ${ak?'aktif':''}" d="${d}"/>
-   <text class="nr-zon-etiket ${ak?'aktif':''}" x="${lx}" y="${ly}" text-anchor="middle">${etiket||id}</text>
-  </g>`;
- };
- return`<svg class="nr-svg" viewBox="0 0 260 360" role="img" aria-label="Üst ekstremite C4-T1 interaktif dermatom haritası">
-  <!-- Baş-boyun-gövde silueti referansı -->
-  <path d="M40 24 Q64 14 82 28 L88 46" fill="none" stroke="rgba(244,240,230,.28)" stroke-width="1.5"/>
-  <path d="M36 92 L34 230" fill="none" stroke="rgba(244,240,230,.22)" stroke-width="1.5" stroke-dasharray="3 3"/>
-  <!-- C4: Omuz üstü apolet bölgesi -->
-  ${z('C4','M46 46 Q92 36 138 56 Q128 74 96 76 Q64 76 44 66 Z',92,61,'C4 (Apolet)')}
-  <!-- C5: Deltoid dış yüzü ve üst kol anterolateral -->
-  ${z('C5','M98 76 Q138 60 156 92 L168 158 L132 162 L114 104 Z',140,122,'C5')}
-  <!-- T1: Kol alt-iç ve önkol medial şeridi -->
-  ${z('T1','M88 106 L113 105 L131 162 L134 244 L106 246 L94 170 Z',114,196,'T1 (İç)')}
-  <!-- C6: Önkol dış (radial) kenar + başparmak ve işaret parmağı -->
-  ${z('C6','M133 163 L169 159 L186 242 L214 268 Q222 278 210 286 L186 272 L192 326 Q184 334 176 324 L168 252 Z',178,224,'C6')}
-  <!-- C7: Önkol orta şerit + orta parmak -->
-  ${z('C7','M134 198 L156 196 L168 252 L175 326 L166 344 Q157 348 152 338 L150 256 L135 245 Z',157,294,'C7')}
-  <!-- C8: El ulnar kenarı + yüzük ve küçük parmak -->
-  ${z('C8','M107 247 L135 245 L150 256 L151 336 Q142 344 135 332 L133 292 L124 326 Q115 330 112 318 L108 272 Z',128,286,'C8')}
-  <!-- Klinik tuzak işaretçileri -->
-  <circle cx="174" cy="262" r="4" fill="#cdf03a"/><text x="196" y="252" font-size="8.5" fill="#cdf03a" font-weight="700">Tenar deri</text>
-  <text x="18" y="352" font-size="8.5" fill="rgba(244,240,230,.68)">Haritada bir dermatoma tıkla → kök ve tuzak ayrımı açılır</text>
- </svg>`;
-}
-
-// ---- Tıklanabilir Alt Ekstremite & Eyer Dermatom SVG Haritası (L2 – S4) ----
-function altHaritaSvg(aktifId){
- const z=(id,d,lx,ly,etiket,acil=false)=>{
-  const ak=aktifId===id;
-  return`<g data-nr-kok="${id}" role="button" tabindex="0" aria-label="${etiket||id} dermatomu">
-   <path class="nr-zon ${acil?'acil':''} ${ak?'aktif':''}" d="${d}"/>
-   <text class="nr-zon-etiket ${ak?'aktif':''}" x="${lx}" y="${ly}" text-anchor="middle">${etiket||id}</text>
-  </g>`;
- };
- return`<svg class="nr-svg" viewBox="0 0 270 365" role="img" aria-label="Alt ekstremite L2-S4 interaktif dermatom haritası">
-  <!-- Pelvis üst hat -->
-  <path d="M36 24 Q96 14 156 26" fill="none" stroke="rgba(244,240,230,.3)" stroke-width="1.5"/>
-  <!-- L2: Üst-ön uyluk -->
-  ${z('L2','M48 34 L132 38 L126 102 L52 94 Z',90,68,'L2 (Üst uyluk)')}
-  <!-- L3: Alt-ön uyluk ve medial diz kondili -->
-  ${z('L3','M52 95 L126 103 L122 172 L56 164 Z',89,135,'L3 (Diz ön-iç)')}
-  <!-- L4: Bacak medial yüzü ve iç malleol -->
-  ${z('L4','M56 165 L92 169 L88 286 L62 304 L52 284 Z',72,235,'L4 (İç)')}
-  <!-- L5: Bacak anterolateral + ayak sırtı + 1. web -->
-  ${z('L5','M93 169 L124 172 L122 284 L142 324 L92 332 L88 286 Z',110,248,'L5')}
-  <!-- S1: Baldır arkası/dış malleol + topuk ve ayak dış kenarı -->
-  ${z('S1','M125 173 L146 178 L144 294 L164 330 L143 336 L122 284 Z',141,264,'S1 (Dış)')}
-  <!-- Sağ üst köşe: Arka Pelvis & Eyer Bölgesi (S2-S4 Acil Kırmızı Bayrak!) -->
-  <rect x="166" y="34" width="94" height="118" rx="10" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.16)"/>
-  <text x="213" y="50" text-anchor="middle" font-size="8.5" font-weight="800" fill="rgba(244,240,230,.8)">ARKA · EYER ALANI</text>
-  ${z('S2_4','M182 62 Q213 54 244 62 L238 128 Q213 138 188 128 Z',213,97,'S2–S4 ⚑',true)}
-  <text x="213" y="144" text-anchor="middle" font-size="7.8" fill="#ff9bb8" font-weight="700">Kauda Ekuina Acili!</text>
-  <!-- Fibula başı ve iç malleol işaretleri -->
-  <circle cx="125" cy="182" r="3.8" fill="#cdf03a"/><text x="174" y="185" font-size="8.2" fill="#cdf03a" font-weight="700">← Fibula başı</text>
-  <text x="16" y="355" font-size="8.5" fill="rgba(244,240,230,.68)">Dermatoma veya S2–S4 eyer alanına tıkla → klinik kart açılır</text>
- </svg>`;
-}
 
 function kokDetayHtml(d){
  const testCip=(d.testler||[]).filter(id=>T[id]).map(id=>`<a class="cip" href="#/test/${esc(id)}">▶ ${esc(T[id].ad)}</a>`).join('');
@@ -193,28 +130,25 @@ function bulgudanSeviyeCoz(b){
 
 // ---- İstasyon 3: MRC Biyomekanik Vektör SVG'si ----
 function mrcVektorSvg(m){
- const d=+m.derece;
- const aci=d===0?0:d===1?6:d>=2?68:0;
- const yatay=d<=2;
- return`<svg viewBox="0 0 320 200" role="img" aria-label="MRC ${m.derece} biyomekanik vektör şeması">
-  <rect width="320" height="200" rx="10" fill="#141817"/>
-  <text x="16" y="24" font-size="11" font-weight="800" fill="#cdf03a">MRC ${esc(m.derece)} · ${yatay?'YATAY DÜZLEM (Yerçekimi Elenmiş)':'DİKEY DÜZLEM (Yerçekimine Karşı)'}</text>
-  <!-- Eklem pivotu -->
-  <circle cx="82" cy="134" r="9" fill="#f4f0e6"/>
-  <line x1="28" y1="134" x2="82" y2="134" stroke="#a6a49b" stroke-width="8" stroke-linecap="round"/>
-  <!-- Başlangıç referansı -->
-  <line x1="82" y1="134" x2="220" y2="134" stroke="rgba(244,240,230,.22)" stroke-width="5" stroke-dasharray="5 4" stroke-linecap="round"/>
-  <!-- Hareket eden segment -->
-  <g transform="rotate(${-aci} 82 134)">
-   <line x1="82" y1="134" x2="222" y2="134" stroke="${d===0?'#656562':d<=2?'#38bdf8':'#cdf03a'}" stroke-width="8" stroke-linecap="round"/>
-   <circle cx="222" cy="134" r="6" fill="#fff"/>
-  </g>
-  ${d===1?'<path d="M116 118 l6 -8 l6 10 l6 -10 l6 8" fill="none" stroke="#ff8a5c" stroke-width="2.5"/><text x="115" y="103" font-size="9.5" fill="#ff8a5c" font-weight="700">Yalnız tendon kıpırtısı</text>':''}
-  ${!yatay?'<path d="M170 46 V82 m-6 -7 l6 7 l6 -7" fill="none" stroke="#eec860" stroke-width="2.4"/><text x="182" y="64" font-size="9.5" fill="#eec860" font-weight="700">Yerçekimi (G)</text>':''}
-  ${d>=4?`<path d="M214 38 V78 m-7 -8 l7 8 l7 -8" fill="none" stroke="#ff5a1f" stroke-width="${d===5?4.2:2.8}"/><text x="226" y="56" font-size="10" fill="#ff7a4d" font-weight="800">${d===5?'Maks. Hekim Direnci':'Orta Hekim Direnci'}</text>`:''}
-  <!-- Güç barı -->
-  <rect x="16" y="172" width="288" height="10" rx="5" fill="rgba(255,255,255,.1)"/>
-  <rect x="16" y="172" width="${Math.max(8,Math.round(2.88*m.oran))}" height="10" rx="5" fill="${d>=4?'#cdf03a':d===3?'#eec860':d===2?'#38bdf8':'#ff6fa3'}"/>
+ const d=+m.derece,aci=d===0?0:d===1?4:62,yatay=d<=2,L=128,px=74,py=160;
+ const renk=d===0?'#7a7f7d':d<=2?'#38bdf8':d===3?'#eec860':'#cdf03a';
+ const r=aci*Math.PI/180,ux=(px+L*Math.cos(r)).toFixed(1),uy=(py-L*Math.sin(r)).toFixed(1),yx=(px+46*Math.cos(r)).toFixed(1),yy=(py-46*Math.sin(r)).toFixed(1);
+ return`<svg viewBox="0 0 320 214" role="img" aria-label="MRC ${esc(m.derece)} biyomekanik şeması: ${yatay?'yatay düzlem, yerçekimi elenmiş':'dikey düzlem, yerçekimine karşı'}">
+  <rect width="320" height="214" rx="12" fill="#141817"/>
+  <text x="16" y="25" font-size="15" font-weight="800" fill="${renk}">MRC ${esc(m.derece)}</text>
+  <text x="304" y="23" text-anchor="end" font-size="8.4" font-weight="700" letter-spacing=".08em" fill="rgba(244,240,230,.62)">${yatay?'YATAY DÜZLEM · YERÇEKİMİ ELENMİŞ':'DİKEY DÜZLEM · YERÇEKİMİNE KARŞI'}</text>
+  ${yatay?`<rect x="14" y="170" width="292" height="5" rx="2.5" fill="rgba(244,240,230,.16)"/><text x="304" y="187" text-anchor="end" font-size="8" fill="rgba(244,240,230,.45)">destek yüzeyi (masa)</text>`:`<path d="M268 56V108m-6-8l6 8l6-8" fill="none" stroke="#eec860" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><text x="268" y="48" text-anchor="middle" font-size="9" font-weight="700" fill="#eec860">Yerçekimi</text>`}
+  <line x1="${px}" y1="${py}" x2="${px+L}" y2="${py}" stroke="rgba(244,240,230,.2)" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round"/>
+  ${aci>10?`<path d="M${px} ${py}L${px+46} ${py}A46 46 0 0 0 ${yx} ${yy}Z" fill="${renk}" fill-opacity=".16"/><path d="M${px+46} ${py}A46 46 0 0 0 ${yx} ${yy}" fill="none" stroke="${renk}" stroke-width="1.6"/><text x="${px+58}" y="${py-16}" font-size="9" font-weight="700" fill="${renk}">tam EHA</text>`:''}
+  <line x1="18" y1="${py}" x2="${px}" y2="${py}" stroke="#5d6462" stroke-width="13" stroke-linecap="round"/>
+  <line x1="${px}" y1="${py}" x2="${ux}" y2="${uy}" stroke="${renk}" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="${ux}" cy="${uy}" r="8.5" fill="${renk}" stroke="#141817" stroke-width="2"/>
+  <circle cx="${px}" cy="${py}" r="8" fill="#f4f0e6" stroke="#141817" stroke-width="2.5"/>
+  ${d===0?`<text x="${px+64}" y="${py-16}" text-anchor="middle" font-size="9" font-weight="700" fill="#9aa09d">kasılma yok</text>`:''}
+  ${d===1?`<path d="M100 138l5-8l5 9l5-9l5 8" fill="none" stroke="#ff8a5c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><text x="128" y="137" font-size="9" font-weight="700" fill="#ff8a5c">yalnız kıpırtı, hareket yok</text>`:''}
+  ${d>=4?`<g transform="rotate(${-aci} ${px} ${py})"><path d="M${px+L} ${py-48}V${py-17}m-6-8l6 8l6-8" fill="none" stroke="#ff5a1f" stroke-width="${d===5?4:2.6}" stroke-linecap="round" stroke-linejoin="round"/></g><text x="16" y="48" font-size="9.5" font-weight="800" fill="#ff7a4d">${d===5?'Tam hekim direnci':'Orta hekim direnci'}</text>`:''}
+  <rect x="16" y="196" width="288" height="6" rx="3" fill="rgba(255,255,255,.1)"/>
+  <rect x="16" y="196" width="${Math.max(6,Math.round(2.88*m.oran))}" height="6" rx="3" fill="${renk}"/>
  </svg>`;
 }
 
@@ -355,6 +289,7 @@ export async function noro(kap,param=''){
        <span>Seçili: ${esc(kok.kod)}</span>
       </div>
       ${durum.ekstremite==='ust'?ustHaritaSvg(kok.id):altHaritaSvg(kok.id)}
+      <p class="nr-harita-lejant"><span><i></i>Kilit duyu noktası (ASIA)</span><span>Bölgeye dokun → kök kartı açılır</span></p>
       <p class="nr-harita-not"><b>Klinik ilke:</b> Dermatom sınırları kişiden kişiye örtüşür; bu yüzden tek başına uyuşma yeterli değildir — mutlaka <b>otonom duyu noktasını</b>, <b>miyotomu</b> ve <b>refleksi</b> birlikte doğrula.</p>
      </div>
      ${kokDetayHtml(kok)}
