@@ -1,14 +1,12 @@
 // Pano = ana sayfa (#/pano). Fikir: "muayene paftası". Üstte kapıdaki hasta (Poliklinik hekim simülasyonu);
-// ortada araç şeridi; altta vücut paftası: figürdeki 11 nokta ve yanındaki bölge kartları birbirini vurgular.
+// altta vücut paftası: figürdeki 11 nokta ve yanındaki bölge kartları birbirini vurgular.
 // Ağır 3B yok; tek zamanlayıcı (hasta sözü daktilosu) dönen temizlik işleviyle durur.
-import {TESTLER,T,BOLGE,HAZIR,bolgeTest} from '../data/testler.js';import {MINDMAP} from '../data/mindmap.js';import {SENARYO_BOLGE} from '../data/senaryo-kayit.js';import {VAKALAR} from '../data/vakalar.js';
+import {TESTLER,T,BOLGE,HAZIR,bolgeTest} from '../data/testler.js';import {MINDMAP} from '../data/mindmap.js';import {SENARYO_BOLGE} from '../data/senaryo-kayit.js';
 import {$,$$,esc,karis} from './ortak.js';import {D,vadesi} from './depo.js';import {siluet,YER} from './beden.js';import {MERKEZ} from './mindmap.js';
 
 const KISA={bas:'Baş',servikal:'Boyun',omuz:'Omuz',dirsek:'Dirsek',el:'El',torakal:'Sırt',lomber:'Bel',si:'SİE',kalca:'Kalça',diz:'Diz',ayak:'Ayak'};
 // bölge → [YER adı, etiket y'si (çakışmasın diye elle)]
 const NOKTA={bas:['bas',9],omuz:['omuz_on',38],dirsek:['dirsek_yan',66],el:['el_bilegi',90],kalca:['kalca_on',113],diz:['diz_on',150],ayak:['ayak_bilegi',190],servikal:['boyun',28],torakal:['torakal',56],lomber:['lomber',80],si:['si',104]};
-const SV=(d,c='')=>`<svg${c?` class="${c}"`:''} viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const ARAC=[['oda','Oda','servis, yatan hastalar','M3 18v-7h13a4 4 0 0 1 4 4v3M3 6v14M20 18v2M7 9.5a1.6 1.6 0 1 0 0-.01'],['konu','Konu çalışma','bugün ne çalışmalıyım?','M5 4h11l3 3v13H5zM9 4v5h6V4M8 13h8M8 16.5h5'],['anamnez','Anamnez','beş parmak, beş soru','M7 12V6.5a1.4 1.4 0 0 1 2.8 0V11M9.8 11V4.4a1.4 1.4 0 0 1 2.8 0V11M12.6 11V5.4a1.4 1.4 0 0 1 2.8 0V12M15.4 12V8.4a1.4 1.4 0 0 1 2.8 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.6-2.2L3.4 14.6a1.4 1.4 0 0 1 2.1-1.8L7 14.2'],['gals','GALS','hızlı tarama','M12 3a2 2 0 1 0 0 .01M12 6v6M8 9h8M12 12l-3 8M12 12l3 8M3 4v4M3 4h4M21 20v-4M21 20h-4'],['video','Videolar','gerçek muayene','M3 5h18v14H3zM10 9l5 3-5 3z'],['noro','Nöroloji','kök, seviye, tonus','M2 12h4l3-7 4 14 3-7h6'],['yatis','Yatış','yatan hastalıklar, derin anlatım','M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 15.5h7M9 19h4'],['ilerleme','İlerleme','','M4 20V11M10 20V5M16 20v-7M2 20h20'],['ses','Sesler','sesli anlatım','M4 9h4l5-4v14l-5-4H4zM17 8.5a5 5 0 0 1 0 7'],['ayarlar','Ayarlar','kombin, yazı, yedek','M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4']];
 const halka=(r,p,c)=>`<circle class="${c}-iz" r="${r}"/><circle class="${c}" r="${r}" pathLength="100" stroke-dasharray="${Math.round(p*100)} 100" transform="rotate(-90)"/>`;
 
 function harita(du){const n=([b,[yer,ly]])=>{const[x,y]=YER[yer],arka=x>100,lx=arka?207:-7,d=du[b];
@@ -17,8 +15,6 @@ function harita(du){const n=([b,[yer,ly]])=>{const[x,y]=YER[yer],arka=x>100,lx=a
 
 export function pano(k){const s=D(),v=vadesi().filter(i=>T[i]),ok=t=>s.ders[t.id]?.okundu;
  const du={};for(const[b,ad]of BOLGE){if(!HAZIR.includes(b))continue;const l=bolgeTest(b);du[b]={ad,l,t:l.length,n:l.filter(ok).length,v:v.filter(i=>T[i].bolge===b).length,sonraki:(l.find(x=>v.includes(x.id))||l.find(x=>!ok(x))||l[0]).id}}
- const cozulen=Object.keys(s.vaka||{}).length;
- const aracNot={vaka:`${cozulen}/${VAKALAR.length} vaka`,ilerleme:v.length?`${v.length} tekrar`:'rozetler, yanlışlar'};
  k.innerHTML=`<div class="pn">
  <section class="pn-ust" aria-label="Poliklinik">
   <a class="pn-pol" href="#/poliklinik"><span class="pn-etk">Poliklinik <small>hekim simülasyonu · 110 vaka</small></span>
@@ -27,7 +23,6 @@ export function pano(k){const s=D(),v=vadesi().filter(i=>T[i]),ok=t=>s.ders[t.id
    <span class="pn-adim">${['Öykü','Kırmızı bayrak','Bakı','Test seçimi','Yorum','Not'].map((a,i)=>`<span><i>${i+1}</i>${a}</span>`).join('')}</span>
    <b class="pn-git">Hastayı içeri al <i>→</i></b></a>
  </section>
- <nav class="pn-arac" aria-label="Bölümler"><h1 class="pn-ne">Ne çalışmak istersin?</h1>${ARAC.map(([r,ad,n,d])=>`<a href="#/${r}">${SV(d)}<b>${ad}</b><small>${aracNot[r]||n}</small></a>`).join('')}<button type="button" data-pn-ara title="Test, vaka ya da bölüm ara">${SV('M10 4a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM14.5 14.5L20 20M7.5 10h5')}<b>Ara</b><small>test, vaka</small></button></nav>
  <section class="pn-pafta" aria-labelledby="pn-pb"><header><h2 id="pn-pb">Vücut paftası</h2><p>Figürde bir noktaya ya da bölge kartına dokun. Halka, o bölgede çalıştığın testleri gösterir.</p></header>
   <div class="pn-pg"><div class="pn-fig">${harita(du)}</div>
   <div class="pn-kart">${Object.entries(du).map(([b,d])=>`<article class="pn-b${d.v?' vade':''}" data-b="${b}"><a class="pn-b-ust" href="#/bolge/${b}"><svg class="pn-glif" viewBox="0 0 120 120" aria-hidden="true"><g transform="translate(60 60)">${halka(55,d.n/d.t,'pn-gh')}</g><g class="pn-gi">${MERKEZ[b]||''}</g></svg><span><b>${esc(d.ad)}</b><small>${d.n}/${d.t} test${d.v?` · <mark>${d.v} tekrar</mark>`:''}</small></span></a><p><a href="#/test/${d.sonraki}" title="${esc(T[d.sonraki].ad)}">3B ders</a>${MINDMAP[b]?`<a href="#/mindmap/${b}">Mindmap</a>`:''}${SENARYO_BOLGE.includes(b)?`<a href="#/senaryo/${b}">Şikâyetten teste</a>`:''}<a href="#/kiyas/${d.l[0].id}">Kıyas</a></p></article>`).join('')}</div></div>
@@ -36,7 +31,6 @@ export function pano(k){const s=D(),v=vadesi().filter(i=>T[i]),ok=t=>s.ders[t.id
  // figür ↔ kart eşlemesi
  const kok=$('.pn',k),sec=b=>{$$('[data-b].sec',kok).forEach(e=>e.classList.remove('sec'));if(b)$$(`[data-b="${b}"]`,kok).forEach(e=>e.classList.add('sec'))};
  const uzeri=e=>sec(e.target.closest?.('[data-b]')?.dataset.b);kok.addEventListener('pointerover',uzeri);kok.addEventListener('focusin',uzeri);
- $('[data-pn-ara]',k).onclick=()=>{location.hash='#/ara';setTimeout(()=>{const a=$('#ara');a?.focus();a?.select()},0)};
  // kapıdaki hasta: senaryolardan gerçek bir şikâyet sözü, daktilo gibi yazılır (hareket azaltılmışsa düz)
  let dur=false,zam=0;const yaz=$('[data-yaz]',k),kim=$('[data-kim]',k),sakin=matchMedia('(prefers-reduced-motion:reduce)').matches;
  (async()=>{const hav=[];for(const b of karis([...SENARYO_BOLGE]).slice(0,3)){try{const m=await import(`../data/senaryo-${b}.js`);hav.push(...karis(m.SENARYO.filter(x=>x.sikayet?.soz&&x.sikayet.soz.length<150)).slice(0,2).map(x=>[b,x]))}catch{}}
