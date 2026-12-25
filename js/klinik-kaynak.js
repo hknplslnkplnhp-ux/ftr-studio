@@ -1,4 +1,4 @@
-import {KITAPLAR,GRUPLAR,KILAVUZ,SINYAL,REHBER_TARIH,kitapAra,kitapUrl,konuSinyali,labSinyal} from '../data/klinik-kaynak.js';
+import {KITAPLAR,GRUPLAR,KILAVUZ,SINYAL,REHBER_TARIH,kitapAra,kitapUrl,konuSinyali,labSinyal,norm} from '../data/klinik-kaynak.js';import {uygulamaAra,TURAD} from '../data/uygulama-ara.js';import './bag.js'; // [data-bag] kavram penceresini açar
 import {esc,bildir} from './ortak.js';
 import {cssYukle} from './daktilo.js';
 const byId=Object.fromEntries(KITAPLAR.map(k=>[k.id,k]));
@@ -84,17 +84,22 @@ export function kaynaklar(k,query=''){
  kur();cssYukle('css/klinik-kaynak.css');let q=query||'',g='',tur='';
  k.innerHTML=`<div class="ks-page"><header class="ks-hero"><div><span class="ks-type">Klinik başvuru</span><h1>Kaynak masası</h1><p>Hasta başında önce ilgili kılavuzu, sonra ihtiyacına göre cep kitabı veya ayrıntılı kaynak aç.</p></div><div class="ks-urgent"><span class="ks-type">Hızlı klinik rehberler</span>${Object.keys(SINYAL).map(signalChip).join('')}</div></header>
  <section class="ks-search"><label for="ks-search">Hastalık, bulgu veya kitap ara</label><input type="search" id="ks-search" autocomplete="off" placeholder="Örn. Wegener, potasyum, egzersiz, EKG" value="${e(q)}"><div class="ks-filter" role="group" aria-label="Uzmanlık alanı"><button data-ks-grup="" aria-pressed="true">Tüm alanlar</button>${GRUPLAR.map(([id,ad])=>`<button data-ks-grup="${id}" aria-pressed="false">${e(ad)}</button>`).join('')}</div><div class="ks-filter" role="group" aria-label="Okuma derinliği"><button data-ks-tur="" aria-pressed="true">Tümü</button>${Object.entries(types).map(([id,ad])=>`<button data-ks-tur="${id}" aria-pressed="false">${e(ad)}</button>`).join('')}</div></section>
- <div data-ks-context></div><section><h2>Kılavuzlar ve açık kaynaklar</h2><div class="ks-guides">${['kriz','ada','ukka','esc','tkd','ftr'].map(x=>guide(KILAVUZ[x])).join('')}</div></section>
+ <div data-ks-context aria-live="polite"></div><section data-ks-guidesec><h2>Kılavuzlar ve açık kaynaklar</h2><div class="ks-guides" data-ks-guides></div></section>
  <section><div class="ks-list-head"><h2>Kitap kütüphanesi</h2><strong data-ks-count></strong></div><p class="ks-foot">Künye ve okuma yönlendirmesi. İzinli PDF'yi cihazında bağlayabilir, sayfa numarası kaydedebilirsin. Dosyalar sunucuya gönderilmez; depolama tarayıcıya/cihaza bağlıdır. İçerik otomatik indekslenmez.</p><div class="ks-books" data-ks-results></div></section></div>`;
  const results=k.querySelector('[data-ks-results]'),context=k.querySelector('[data-ks-context]');
  const draw=()=>{
   const hit=konuSinyali(q),target=hit?SINYAL[hit]:null,books=kitapAra(q,g,tur);
-  context.innerHTML=target?`<article class="ks-alert"><div><span class="ks-type">İlgili klinik rehber</span><h3>${e(target.ad)}</h3><p>${e(target.once)}</p></div><button type="button" data-ks-open="${hit}">Rehberi aç →</button></article>`:'';
+  // Sonuç kutunun hemen altında: uygulamadaki konu kartı, kavram, Yatış ve Lab + eşleşen kılavuz + kitap sayısı. (Eskiden yalnız en alttaki kitap listesi değişiyordu.)
+  const s=q.trim(),ara=s.length>=2,uyg=ara?uygulamaAra(s,8):[],soz=norm(s).split(' ').filter(x=>x.length>2),kl=['kriz','ada','ukka','esc','tkd','ftr'].filter(x=>!ara||soz.some(t=>norm(KILAVUZ[x].ad+' '+KILAVUZ[x].bolum).includes(t)));
+  k.querySelector('[data-ks-guides]').innerHTML=kl.map(x=>guide(KILAVUZ[x])).join('');k.querySelector('[data-ks-guidesec]').hidden=!kl.length;
+  context.innerHTML=(target?`<article class="ks-alert"><div><span class="ks-type">İlgili klinik rehber</span><h3>${e(target.ad)}</h3><p>${e(target.once)}</p></div><button type="button" data-ks-open="${hit}">Rehberi aç →</button></article>`:'')+
+   (ara?`<section class="ks-hit"><h2>“${e(s)}” için</h2>${uyg.length?`<div class="ks-hitlist">${uyg.map(x=>x.bag?`<button type="button" data-bag="${e(x.bag)}" aria-haspopup="dialog"><span class="ks-type">${e(TURAD[x.tur])}</span><b>${e(x.ad)}</b><small>${e(x.alt)}</small></button>`:`<a href="${e(x.yol)}"><span class="ks-type">${e(TURAD[x.tur])}</span><b>${e(x.ad)}</b><small>${e(x.alt)}</small></a>`).join('')}</div>`:'<p>Uygulamada bu adla konu kartı ya da kavram yok.</p>'}
+   <p class="ks-hitsay">${kl.length?kl.length+' kılavuz':'Eşleşen kılavuz yok'} · ${books.length?books.length+' kitap aşağıda':'eşleşen kitap yok'}</p><button type="button" class="ks-sor" data-ks-sor>“${e(s)}” için kaynaklarda ara ya da NVIDIA’ya sor →</button></section>`:'');
   k.querySelector('[data-ks-count]').textContent=books.length+' kitap';
   results.innerHTML=books.length?books.map(x=>bookCard(x)).join(''):'<p class="ks-empty">Bu terimle eşleşen kitap yok. Daha genel hastalık veya uzmanlık adıyla ara.</p>';
   refresh(results);
  };
  const change=ev=>{if(ev.target.id==='ks-search'){q=ev.target.value;draw()}};
- const click=ev=>{const f=ev.target.closest('[data-ks-grup],[data-ks-tur]');if(!f)return;if(Object.hasOwn(f.dataset,'ksGrup')){g=f.dataset.ksGrup;k.querySelectorAll('[data-ks-grup]').forEach(x=>x.setAttribute('aria-pressed',x===f))}else{tur=f.dataset.ksTur;k.querySelectorAll('[data-ks-tur]').forEach(x=>x.setAttribute('aria-pressed',x===f))}draw()};
+ const click=ev=>{const sr=ev.target.closest('[data-ks-sor]');if(sr){import('./kaynak-arama.js').then(m=>m.kaynakPaletiAc(k.querySelector('#ks-search'),q.trim())).catch(()=>{});return}const f=ev.target.closest('[data-ks-grup],[data-ks-tur]');if(!f)return;if(Object.hasOwn(f.dataset,'ksGrup')){g=f.dataset.ksGrup;k.querySelectorAll('[data-ks-grup]').forEach(x=>x.setAttribute('aria-pressed',x===f))}else{tur=f.dataset.ksTur;k.querySelectorAll('[data-ks-tur]').forEach(x=>x.setAttribute('aria-pressed',x===f))}draw()};
  k.addEventListener('input',change);k.addEventListener('click',click);draw();return()=>{k.removeEventListener('input',change);k.removeEventListener('click',click)}
 }
