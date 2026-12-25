@@ -28,7 +28,7 @@ export function oda(k){cssYukle('css/konu.css','css/oda.css');let hoca='',soru='
   <header class="od-sahne">
    <div class="od-bas"><h1>Servis</h1><p class="od-say"><b>${dl.dolu}</b> / ${dl.toplam} yatak dolu. Boş: <b>${dl.bosK}</b> kadın, <b>${dl.bosE}</b> erkek${dl.rez?`, ${dl.rez} ayrılmış`:''}.</p>
     <p class="od-guncel">${d.guncel?'Son güncelleme: '+new Date(d.guncel).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'Henüz hasta girilmedi. Fotoğraf ekle, çizelgeyi yükle ya da bir yatağa dokun.'}</p>
-    <div class="od-foto"><label class="dg od-dosya">Fotoğraf ekle<input type="file" accept="image/*" multiple data-foto></label><button type="button" class="dg ikincil" data-yapistir>Yapıştır</button>${geriAl?'<button type="button" class="dg ikincil" data-gerial>Son yüklemeyi geri al</button>':''}<small>Birkaç tane seçebilir, sürükleyip bırakabilir ya da kopyaladığın görüntüyü Yapıştır düğmesi veya Ctrl+V ile ekleyebilirsin.</small></div></div>
+    <div class="od-foto"><label class="dg od-dosya">Fotoğraf ya da Excel ekle<input type="file" accept="image/*,.xlsx" multiple data-foto></label><button type="button" class="dg ikincil" data-yapistir>Yapıştır</button>${geriAl?'<button type="button" class="dg ikincil" data-gerial>Son yüklemeyi geri al</button>':''}<small>Birkaç fotoğraf ya da Excel çizelgesini (.xlsx) seçebilir, sürükleyip bırakabilir ya da kopyaladığın görüntüyü Yapıştır düğmesi veya Ctrl+V ile ekleyebilirsin.</small></div></div>
    <div class="od-sor"><h2>Hocam sorarsa</h2>
     <div class="od-hocalar" role="group" aria-label="Hoca seç">${oz.map(x=>`<button type="button" data-hoca="${esc(x.h)}" aria-pressed="${hoca===x.h}" style="--hr:${renk(x.h)}"><b>${esc(x.h)}</b><small>${x.dolu}/${x.toplam}</small></button>`).join('')}</div>
     <div class="od-sorular" role="group" aria-label="Soru seç"><button type="button" data-soru="K" aria-pressed="${soru==='K'}">Kadın yerim var mı?</button><button type="button" data-soru="E" aria-pressed="${soru==='E'}">Erkek yerim var mı?</button><button type="button" data-soru="hasta" aria-pressed="${soru==='hasta'}">Hastalarım kim?</button><button type="button" data-soru="ozel" aria-pressed="${soru==='ozel'}">Özelde kim yatıyor?</button><button type="button" data-soru="normal" aria-pressed="${soru==='normal'}">Normalde kim yatıyor?</button></div>
@@ -91,14 +91,19 @@ export function oda(k){cssYukle('css/konu.css','css/oda.css');let hoca='',soru='
  k.onsubmit=e=>{const g=e.target.closest('.od-bekform');if(g){e.preventDefault();const y=O.bekleyenEkle(S(),{h:g.h.value,hoca:g.hoca.value,cins:g.cins.value,tani:g.tani.value});if(!y)return bildir('Bu hasta zaten listede ya da serviste.');kaydet();ciz();return bildir(`${y.h} bekleyenlere eklendi.`)}const f=e.target.closest('.od-form');if(!f)return;e.preventDefault();const d=S(),h=O.hastaAd(f.h.value);
   O.yatakYaz(d,f.dataset.kim,{h,tani:f.tani.value,konu:h?O.eslestir(f.tani.value,HEPSI()):'',hoca:f.hoca.value,cins:f.cins.value,not:f.not.value});kaydet();const kim=f.dataset.kim,bagli=d.yatak[kim].konu;
   ciz();if(bagli)pencere(kim);else bildir(h?'Kaydedildi.':'Yatak boş olarak kaydedildi.')};
- k.onchange=async e=>{const ft=e.target.closest('[data-foto]');if(ft){const l=[...ft.files];ft.value='';if(l.length)foto.ekle(l);return}const i=e.target.closest('[data-excel]');if(!i||!i.files[0])return;try{const d=S(),okunan=O.cizelgeOku(await O.xlsxOku(await i.files[0].arrayBuffer())),r=O.birlestir(d,okunan);
+ const excelYukle=async dosya=>{try{const d=S(),okunan=O.cizelgeOku(await O.xlsxOku(await dosya.arrayBuffer())),r=O.birlestir(d,okunan);
    geriAl=JSON.parse(JSON.stringify(d));D().oda=r.durum;kaydet();const z=r.ozet;bildir(`Çizelge yüklendi: ${z.yeni} yeni hasta, ${z.cikan} çıkan${z.tasinan?', '+z.tasinan+' yatak değiştiren':''}. ${z.tanisiz} hastanın tanısı bekliyor.`);ciz()}
   catch(x){console.error(x);bildir(x.message||'Dosya okunamadı.')}};
+ /** Tek kapı: Excel çizelgesi doğrudan işlenir, fotoğraflar onay penceresine gider. */
+ const dosyaEkle=async liste=>{const l=[...liste],ex=l.filter(f=>/\.xls[xmb]?$/i.test(f.name)),g=l.filter(f=>!ex.includes(f));
+  if(ex.length){if($('#od-foto',k).open)return bildir('Önce fotoğraf penceresini bitir ya da kapat, sonra Excel’i ekle.');if(ex.length>1)return bildir('Bir seferde tek Excel çizelgesi ekle.');if(!/\.xlsx$/i.test(ex[0].name))return bildir('Yalnız .xlsx okunur. Excel’de Farklı Kaydet ile .xlsx yap.');await excelYukle(ex[0])}
+  if(g.length)foto.ekle(g)};
+ k.onchange=async e=>{const i=e.target.closest('[data-foto],[data-excel]');if(!i||!i.files.length)return;const l=[...i.files];i.value='';dosyaEkle(l)};
  // pencerenin dışına dokununca kapanır
  k.addEventListener('click',e=>{if(e.target.id==='od-pencere')e.target.close()});
  // sürükle-bırak ve Ctrl+V; başka sayfaya geçince yapıştırma dinleyicisi kendini kaldırır
  k.ondragover=e=>{if($('.od',k)&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()};
- k.ondrop=e=>{if(!$('.od',k)||!e.dataTransfer.files.length)return;e.preventDefault();foto.ekle(e.dataTransfer.files)};
- const yapistir=e=>{if(!k.isConnected||!$('.od',k))return document.removeEventListener('paste',yapistir);const l=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(l.length){e.preventDefault();foto.ekle(l)}};
+ k.ondrop=e=>{if(!$('.od',k)||!e.dataTransfer.files.length)return;e.preventDefault();dosyaEkle(e.dataTransfer.files)};
+ const yapistir=e=>{if(!k.isConnected||!$('.od',k))return document.removeEventListener('paste',yapistir);const l=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/')||/\.xls[xmb]?$/i.test(f.name));if(l.length){e.preventDefault();dosyaEkle(l)}};
  if(oda.yapistir)document.removeEventListener('paste',oda.yapistir);document.addEventListener('paste',oda.yapistir=yapistir);
  ciz()}
