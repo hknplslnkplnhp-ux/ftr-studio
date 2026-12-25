@@ -8,8 +8,9 @@ export function providers(env=process.env){
  if(env.OPENROUTER_API_KEY)p.push({name:'OpenRouter',url:'https://openrouter.ai/api/v1/chat/completions',model:'openrouter/free',key:env.OPENROUTER_API_KEY});
  return p;
 }
-export async function chat(config,messages,fetcher=fetch,max=1300){
- for(const p of config){try{const r=await fetcher(p.url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),headers:{authorization:'Bearer '+p.key,'content-type':'application/json',accept:'application/json'},body:JSON.stringify({model:p.model,messages,max_tokens:max,temperature:0.2,stream:false,...(p.name==='NVIDIA'?{chat_template_kwargs:{enable_thinking:false}}:{})})});if(!r.ok)continue;const j=await r.json(),answer=j.choices?.[0]?.message?.content;if(typeof answer==='string'&&answer.trim())return {answer:answer.trim(),provider:p.name,model:j.model||p.model}}catch{/* never log secrets or queries */}}
+// Uzun kaynaklı yanıt ücretsiz uçta 20 sn'yi aşabilir; arayüz toplam 100 sn bekler.
+export async function chat(config,messages,fetcher=fetch,max=1300,sure=65000){
+ for(const p of config){try{const r=await fetcher(p.url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(sure),headers:{authorization:'Bearer '+p.key,'content-type':'application/json',accept:'application/json'},body:JSON.stringify({model:p.model,messages,max_tokens:max,temperature:0.2,stream:false,...(p.name==='NVIDIA'?{chat_template_kwargs:{enable_thinking:false}}:{})})});if(!r.ok)continue;const j=await r.json(),answer=j.choices?.[0]?.message?.content;if(typeof answer==='string'&&answer.trim())return {answer:answer.trim(),provider:p.name,model:j.model||p.model}}catch{/* never log secrets or queries */}}
  throw Object.assign(Error('LLM sağlayıcısına ulaşılamadı, anahtar geçersiz veya kota doldu.'),{status:503});
 }
 export function validateQuestion(x){
@@ -22,7 +23,7 @@ export function validateQuestion(x){
 export async function runRag(input,{env=process.env,fetcher=fetch}={}){
  const {question,mode,onlySearch,scope}=validateQuestion(input),config=providers(env);
  let english=fallbackQuery(question);
- if(!onlySearch&&config.length){try{const q=await chat(config,[{role:'system',content:'Translate a medical education question to a short English Europe PMC Boolean search using the main disease and focus terms. Output only a plain search expression of 2–12 words; use AND or OR, quotes if needed, no explanation.'},{role:'user',content:question}],fetcher,180);const s=q.answer.replace(/[\r\n`<>]/g,' ').trim();if(s.length>3&&s.length<250)english=s}catch{/* use local medical synonym fallback */}}
+ if(!onlySearch&&config.length){try{const q=await chat(config,[{role:'system',content:'Translate a medical education question to a short English Europe PMC Boolean search using the main disease and focus terms. Output only a plain search expression of 2–12 words; use AND or OR, quotes if needed, no explanation.'},{role:'user',content:question}],fetcher,180,15000);const s=q.answer.replace(/[\r\n`<>]/g,' ').trim();if(s.length>3&&s.length<250)english=s}catch{/* use local medical synonym fallback */}}
  const r=await retrieve(question,english,fetcher,scope);
  const sources=r.evidence.map(({abstract,...meta},i)=>({...meta,id:i+1}));
  const ftr=r.ftr.links;
@@ -31,6 +32,6 @@ export async function runRag(input,{env=process.env,fetcher=fetch}={}){
  if(!config.length)return {...base,answer:null,error:'LLM anahtarı yapılandırılmamış. Kaynak araması çalışıyor; sunucuda NVIDIA_API_KEY ayarla (isteğe bağlı Groq/OpenRouter yedekleri).'};
  if(!sources.length)return {...base,answer:null,error:'İlgili bilimsel özet bulunamadı. Kaynaksız tıbbi yanıt üretilmedi; terimi İngilizce veya daha kısa yazıp tekrar dene.'};
  const evidence=r.evidence.map((s,i)=>({id:i+1,title:s.title,year:s.year,type:s.publicationType,abstract:s.abstract}));
- try{const result=await chat(config,[{role:'system',content:system+' Çalışma modu: '+MODES[mode]},{role:'user',content:JSON.stringify({question,evidence})}],fetcher);const ids=[...result.answer.matchAll(/\[(\d+)\]/g)].map(x=>Number(x[1]));if(!ids.length||ids.some(x=>x<1||x>sources.length))return {...base,answer:null,error:'Model geçerli kaynak numarası vermedi. Doğrulanmamış yanıt gösterilmedi.'};return {...base,...result}}
+ try{const result=await chat(config,[{role:'system',content:system+' Çalışma modu: '+MODES[mode]},{role:'user',content:JSON.stringify({question,evidence})}],fetcher);result.answer=result.answer.replace(/\[(\d+(?:\s*,\s*\d+)+)\]/g,(_,l)=>l.split(',').map(n=>'['+n.trim()+']').join(' '));/* [1, 4] → [1] [4]: hepsi denetlenir */const ids=[...result.answer.matchAll(/\[(\d+)\]/g)].map(x=>Number(x[1]));if(!ids.length||ids.some(x=>x<1||x>sources.length))return {...base,answer:null,error:'Model geçerli kaynak numarası vermedi. Doğrulanmamış yanıt gösterilmedi.'};return {...base,...result}}
  catch(x){return {...base,answer:null,error:x.message}}
 }

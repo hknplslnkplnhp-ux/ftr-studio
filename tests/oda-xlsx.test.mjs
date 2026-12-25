@@ -32,7 +32,7 @@ for(const prefix of ['', 'x','sheet']){
   const parsed=cizelgeOku(m);
   assert.equal(parsed.yatak.length,2);
   assert.deepEqual(parsed.yatak.map(x=>[x.oda,x.no,x.h,x.cins]),[['n1',1,'Örnek H.','K'],['o2',1,'','E']]);
-  assert.deepEqual(parsed.kota,{'Ö':{ozel:1,normal:2}});
+  assert.deepEqual(parsed.kota,{'Ö':{ozel:1,normal:2},E:{ozel:0}}); // boş hedef yazılmaz; birlestir cihazdakini korur
   assert.equal(Object.keys(birlestir(bosOda(),parsed).durum.yatak).length,2);
  });
 }

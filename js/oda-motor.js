@@ -59,7 +59,7 @@ export function yerCumle(r){const c=CINS[r.cins],kota=`Normal odada ${r.kota.nor
 export const hocaHastalari=(d,hoca)=>hepsi(d).filter(x=>x.hoca===hoca&&dolu(x));
 export const turHastalari=(d,tur)=>hepsi(d).filter(x=>x.tur===tur&&dolu(x));
 export const hastaCumle=y=>`${yer(y)}: ${y.h} (${CINS[y.cins]}, ${y.hoca} hoca), ${y.tani||'tanı girilmemiş'}`;
-export const hocaOzet=d=>{const y=hepsi(d);return Object.keys(d.kota).map(h=>{const b=y.filter(x=>x.hoca===h);return{h,dolu:b.filter(dolu).length,toplam:b.length,bosK:b.filter(x=>bos(x)&&x.cins==='K').length,bosE:b.filter(x=>bos(x)&&x.cins==='E').length}})};
+export const hocaOzet=d=>{const y=hepsi(d);return Object.keys(d.kota).map(h=>{const b=y.filter(x=>x.hoca===h),say=t=>{const l=b.filter(x=>x.tur===t);return{dolu:l.filter(dolu).length,toplam:l.length}};return{h,dolu:b.filter(dolu).length,toplam:b.length,ozel:say('ozel'),normal:say('normal'),bosK:b.filter(x=>bos(x)&&x.cins==='K').length,bosE:b.filter(x=>bos(x)&&x.cins==='E').length}})};
 
 // ---- tanı → konu ----
 /** Yazılan tanıyı kütüphanedeki konuya bağlar. Önce tam ad/kimlik, sonra servis kısaltmaları, sonra içerme. Bulamazsa ''. */
@@ -86,22 +86,23 @@ export function uygunYatak(d,b){return hepsi(d).filter(y=>bos(y)&&(!b.cins||y.ci
 export function yerlestir(d,id,k,eslesen=()=>'',simdi=Date.now()){const b=d.bekleyen.find(x=>x.id===id),y=d.yatak[k];if(!b||!y||dolu(y))return false;yatakYaz(d,k,{h:b.h,tani:b.tani,konu:b.tani?eslesen(b.tani):'',hoca:b.hoca||y.hoca,cins:b.cins||y.cins,not:b.not},simdi);bekleyenSil(d,id);return true}
 
 // ---- Excel çizelgesi ----
+const YATAK=/^yatak\s*(?:no)?[\s.:-]*(\d+)$/;
 const COL=s=>[...s].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0),AD=n=>{let s='';for(;n>0;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s};
 /** hucre: Map('B4' → 'YATAK 1'). Çizelgenin yerleşimi değişse de çalışsın diye başlıklara göre okunur:
  *  her "YATAK n" hücresinin sağında hasta, hoca, cinsiyet; solundaki sütunda yukarı doğru ilk "… ODA n" oda adıdır. */
 export function cizelgeOku(hucre){const yatak=[],kota={};const al=(c,r)=>String(hucre.get(AD(c)+r)??'').trim();let sonSatir=0;for(const a of hucre.keys())sonSatir=Math.max(sonSatir,+a.replace(/\D/g,''));
- for(const[a,v]of hucre){const m=/^yatak\s*(\d+)$/.exec(sade(v));if(!m)continue;const c=COL(a.replace(/\d/g,'')),r=+a.replace(/\D/g,'');let oda=null;
+ for(const[a,v]of hucre){const m=YATAK.exec(sade(v));if(!m)continue;const c=COL(a.replace(/\d/g,'')),r=+a.replace(/\D/g,'');let oda=null;
   for(let i=r;i>=1&&!oda;i--){const o=/(ozel\s*)?oda\s*(\d+)/.exec(sade(al(c-1,i)));if(o)oda={tur:o[1]?'ozel':'normal',n:+o[2]}}
   if(!oda)continue;const ham=al(c+1,r),gun=GUNLER.includes(sade(ham)),hoca=hocaHarf(al(c+2,r)),cins=sade(al(c+3,r))==='e'?'E':'K';
   yatak.push({oda:(oda.tur==='ozel'?'o':'n')+oda.n,ad:(oda.tur==='ozel'?'Özel ':'Oda ')+oda.n,tur:oda.tur,no:+m[1],h:gun?'':hastaAd(ham),rez:gun?tr(ham):'',hoca,cins})}
  // kota tablosu: "olması gereken" başlıklarının altındaki sayılar, hoca adı "Toplam Kontrolü" sütununda
- const bas=[...hucre].filter(([,v])=>sade(v).replace(/\s+/g,' ').includes('olmasi gereken')).map(([a])=>({c:COL(a.replace(/\d/g,'')),r:+a.replace(/\D/g,'')})).sort((x,y)=>x.c-y.c);
+ const bas=[...hucre].filter(([,v])=>sade(v).replace(/\s+/g,' ').includes('olmasi gereken')).map(([a])=>({c:COL(a.replace(/\d/g,'')),r:+a.replace(/\D/g,'')})).sort((x,y)=>x.c-y.c||x.r-y.r).filter((x,i,l)=>!i||l[i-1].c!==x.c); // birleşik hücre başlığı alt satırda yineleyebilir: sütun başına bir
  const ad=[...hucre].find(([,v])=>sade(v).includes('toplam kontrol'));
- if(bas.length>=2&&ad){const c=COL(ad[0].replace(/\d/g,''));for(let r=bas[0].r+1;r<=sonSatir;r++){const h=hocaHarf(al(c,r));if(!h)continue;const oz=al(bas[0].c,r),no=al(bas[1].c,r);if(!/^\d+$/.test(oz)||!/^\d+$/.test(no))continue;const o=+oz,n=+no;if(Number.isSafeInteger(o)&&Number.isSafeInteger(n))kota[h]={ozel:o,normal:n}}}
+ if(bas.length>=2&&ad){const c=COL(ad[0].replace(/\d/g,''));for(let r=bas[0].r+1;r<=sonSatir;r++){const h=hocaHarf(al(c,r));if(!h)continue;const o=al(bas[0].c,r),n=al(bas[1].c,r);if(!o&&!n||!Number.isFinite(+o)||!Number.isFinite(+n))continue;kota[h]={...(o&&{ozel:+o}),...(n&&{normal:+n})}}} // boş hedef 0 değildir: birlestir eskisini korur
  return{yatak,kota}}
 /** Okunan çizelgeyi cihazdaki durumla birleştirir. Aynı yatakta aynı baş harf → tanı korunur; hasta başka yatağa geçtiyse tanısı peşinden gelir. */
 export function birlestir(d,okunan,simdi=Date.now()){if(!okunan.yatak.length)throw Error('Çizelgede “YATAK” hücresi bulunamadı. Doğru dosyayı seçtiğinden emin ol.');
- const eski=hepsi(d).filter(dolu),yeni={oda:{},yatak:{},kota:{...d.kota,...okunan.kota},bekleyen:(d.bekleyen||[]).filter(b=>!okunan.yatak.some(y=>y.h&&ayniHasta(y.h,b.h)&&(!b.hoca||b.hoca===y.hoca))),guncel:simdi},ozet={yeni:0,cikan:0,tasinan:0,ayni:0,tanisiz:0},kullanilan=new Set;
+ const eski=hepsi(d).filter(dolu),yeni={oda:{},yatak:{},kota:{...d.kota,...Object.fromEntries(Object.entries(okunan.kota).map(([h,v])=>[h,{ozel:0,normal:0,...d.kota[h],...v}]))},bekleyen:(d.bekleyen||[]).filter(b=>!okunan.yatak.some(y=>y.h&&ayniHasta(y.h,b.h)&&(!b.hoca||b.hoca===y.hoca))),guncel:simdi},ozet={yeni:0,cikan:0,tasinan:0,ayni:0,tanisiz:0},kullanilan=new Set;
  for(const y of okunan.yatak){yeni.oda[y.oda]={ad:y.ad,tur:y.tur};const k=yatakKimlik(y.oda,y.no),b={...bosYatak(y.hoca||d.yatak[k]?.hoca||'',y.cins),h:y.h,rez:y.rez};
   if(y.h){const ayni=ayniHasta(d.yatak[k]?.h,y.h)?{...d.yatak[k],k}:null,tasinan=ayni?null:eski.find(e=>ayniHasta(e.h,y.h)&&e.hoca===y.hoca&&!kullanilan.has(e.k)&&!okunan.yatak.some(o=>yatakKimlik(o.oda,o.no)===e.k&&ayniHasta(o.h,e.h))),kaynak=ayni||tasinan;
    if(kaynak){kullanilan.add(kaynak.k);Object.assign(b,{tani:kaynak.tani,konu:kaynak.konu,not:kaynak.not,z:kaynak.z||simdi});ozet[ayni?'ayni':'tasinan']++}else{b.z=simdi;ozet.yeni++}
@@ -111,38 +112,38 @@ export function birlestir(d,okunan,simdi=Date.now()){if(!okunan.yatak.length)thr
 
 // ---- .xlsx okuma (zip + XML; bağımlılık yok). Dosya cihazdan çıkmaz. ----
 const coz=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16))).replace(/&amp;/g,'&');
-// OOXML üreticileri varsayılan ad alanı veya x: gibi farklı etiket önekleri kullanabilir.
-// Yalnız XML etiket adlarını normalize et; hasta metinlerini ve nitelikleri değiştirme.
-const etiketSade=x=>x.replace(/<(\/?)[A-Za-z_][\w.-]*:([A-Za-z_][\w.-]*)(?=[\s/>])/g,'<$1$2');
 const metinler=x=>[...x.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map(m=>coz(m[1])).join('');
 async function zipAc(buf){const b=new Uint8Array(buf),g=new DataView(b.buffer,b.byteOffset,b.byteLength);let e=b.length-22;while(e>=0&&g.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('Bu dosya Excel (.xlsx) değil.');
  const adet=g.getUint16(e+10,true),dosya={};let p=g.getUint32(e+16,true);const yazi=new TextDecoder;
  for(let i=0;i<adet;i++){if(g.getUint32(p,true)!==0x02014b50)break;const yontem=g.getUint16(p+10,true),boy=g.getUint32(p+20,true),adB=g.getUint16(p+28,true),ekB=g.getUint16(p+30,true),yorB=g.getUint16(p+32,true),yerel=g.getUint32(p+42,true),ad=yazi.decode(b.subarray(p+46,p+46+adB));
   dosya[ad]={yontem,boy,bas:yerel+30+g.getUint16(yerel+26,true)+g.getUint16(yerel+28,true)};p+=46+adB+ekB+yorB}
  const oku=async ad=>{const d=dosya[ad];if(!d)return null;const ham=b.subarray(d.bas,d.bas+d.boy);if(d.yontem===0)return yazi.decode(ham);if(d.yontem!==8)throw Error('Excel dosyası okunamadı (sıkıştırma türü desteklenmiyor).');
-  let ac;try{ac=new DecompressionStream('deflate-raw')}catch{throw Error('Tarayıcı bu Excel sıkıştırmasını desteklemiyor. FTR Studio uyumlu .xlsx dosyasını kullan veya tarayıcıyı güncelle.')}
-  return await new Response(new Blob([ham]).stream().pipeThrough(ac)).text()};oku.sayfalar=Object.keys(dosya).filter(x=>/^xl\/worksheets\/sheet\d+\.xml$/.test(x)).sort((a,b)=>Number(a.match(/sheet(\d+)/)[1])-Number(b.match(/sheet(\d+)/)[1]));return oku}
-/** Excel'in hücre haritasını XML önekinden, çift/tek tırnaktan ve harf biçiminden bağımsız oku. */
-const nitelik=(s,k)=>[...s.matchAll(/(?:^|\s)([A-Za-z][\w:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].find(m=>m[1]===k)?.slice(2).find(x=>x!==undefined);
-function sayfaHucre(sayfa,ortak){
- const h=new Map;for(const m of etiketSade(sayfa).matchAll(/<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c\s*>)/g)){const r=nitelik(m[1],'r')?.toUpperCase();if(!r||!/^[A-Z]+\d+$/.test(r)||m[2]==null)continue;const t=nitelik(m[1],'t'),v=/<v(?:\s[^>]*)?>([\s\S]*?)<\/v\s*>/.exec(m[2])?.[1];
-  const deger=t==='s'&&v!=null?ortak[+v]:t==='inlineStr'?metinler(m[2]):v!=null?coz(v):'';if(deger!=null&&String(deger).trim()!=='')h.set(r,String(deger))}
+  return await new Response(new Blob([ham]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()};oku.adlar=Object.keys(dosya);return oku}
+/** Excel dışındaki programlar aynı XML'i başka yazar: etiket ön eki (<x:c>), tek tırnak, BOM. Hepsi Excel'in kendi yazımına indirilir. */
+const duzXml=x=>x&&x.replace(/^\uFEFF/,'').replace(/<!--[\s\S]*?-->/g,'').replace(/<(\/?)[\w.-]+:(?=\w)/g,'<$1').replace(/([\w:]+)\s*=\s*'([^'"<>]*)'(?=[^<>]*>)/g,'$1="$2"');
+function sayfaCoz(sayfa,ortak){const h=new Map;let satir=0,sutun=0;
+ for(const m of sayfa.matchAll(/<row(\s[^>]*)?>|<c(\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/c>)/g)){
+  if(m[0].startsWith('<row')){satir=+(/\sr="(\d+)"/.exec(m[1]||'')?.[1]||satir+1);sutun=0;continue}
+  // hücre adresi isteğe bağlıdır; yazılmamışsa sıradaki sütundur
+  const r=/\sr="([A-Z]+)(\d+)"/i.exec(m[2]||'');if(r){sutun=COL(r[1].toUpperCase());satir=+r[2]}else sutun++;if(m[3]==null)continue;
+  const t=/\st="(\w+)"/.exec(m[2]||'')?.[1],v=/<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(m[3])?.[1],deger=t==='s'?ortak[+v]:t==='inlineStr'?metinler(m[3]):v!=null?coz(v):'';
+  if(deger!=null&&String(deger).trim()!=='')h.set(AD(sutun)+satir,String(deger).normalize('NFC'))}
  return h}
-async function xlsxSayfalari(buf){
- if(buf.byteLength>20*1024*1024)throw Error('Excel dosyası 20 MB sınırını aşıyor.');
- const oku=await zipAc(buf),ss=await oku('xl/sharedStrings.xml'),ortak=ss?[...etiketSade(ss).matchAll(/<si\b[^>]*?\/>|<si\b[^>]*>([\s\S]*?)<\/si\s*>/g)].map(m=>metinler(m[1]||'')):[];
- if(!oku.sayfalar.length)throw Error('Excel dosyasında çalışma sayfası bulunamadı.');
- return {oku,ortak}}
-/** Eski API: ilk sayfanın hücre haritası. */
-export async function xlsxOku(buf){const {oku,ortak}=await xlsxSayfalari(buf);return sayfaHucre(await oku(oku.sayfalar[0]),ortak)}
+async function xlsxSayfalari(buf){if(buf.byteLength>20*1024*1024)throw Error('Excel dosyası 20 MB sınırını aşıyor.');
+ const oku=await zipAc(buf),ss=duzXml(await oku('xl/sharedStrings.xml')),ortak=ss?[...ss.matchAll(/<si(?:\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/si\s*>)/g)].map(m=>metinler(m[1]||'')):[];
+ const adlar=oku.adlar.filter(a=>/^xl\/worksheets\/[^/]+\.xml$/i.test(a)).sort((a,b)=>sayi(a)-sayi(b));if(!adlar.length)throw Error('Excel dosyasında çalışma sayfası bulunamadı.');
+ const l=[];for(const a of adlar)l.push(Object.assign(sayfaCoz(duzXml(await oku(a)),ortak),{no:sayi(a)}));return l}
+/** İlk sayfanın hücre haritası: ArrayBuffer → Map('A1' → metin). */
+export async function xlsxOku(buf){return(await xlsxSayfalari(buf))[0]}
 /** Bütün sayfalarda yatak çizelgesi ara; tek ve en kapsamlı tabloyu seç. Hasta verisi yalnız cihazda kalır. */
 export async function xlsxCizelgeOku(buf){
- const {oku,ortak}=await xlsxSayfalari(buf);let adaylar=[],etiket=0;
- for(const p of oku.sayfalar){const h=sayfaHucre(await oku(p),ortak);etiket+=[...h.values()].filter(x=>/^yatak\s*\d+$/.test(sade(x))).length;
+ const sayfalar=await xlsxSayfalari(buf);let adaylar=[],etiket=0;
+ if(!sayfalar.some(h=>h.size))throw Error('Excel dosyasındaki sayfalar boş görünüyor.');
+ for(const h of sayfalar){etiket+=[...h.values()].filter(x=>YATAK.test(sade(x))).length;
   const c=cizelgeOku(h);if(!c.yatak.length)continue;
   const kim=c.yatak.map(y=>yatakKimlik(y.oda,y.no));
   if(new Set(kim).size!==kim.length)throw Error('Excel çizelgesinde yinelenen oda/yatak numarası var. Aynı yatak iki kez okunuyor; kayıtlar değiştirilmedi.');
-  adaylar.push({...c,sayfa:Number(p.match(/sheet(\d+)/)[1])})}
+  adaylar.push({...c,sayfa:h.no})}
  if(!adaylar.length)throw Error(etiket?'YATAK etiketleri bulundu ancak oda numaraları eşleştirilemedi. ODA 1 / ÖZEL ODA 1 ve YATAK 1 biçimini kontrol et.':'Excel sayfalarında YATAK 1, YATAK 2 gibi yatak hücresi bulunamadı. Oda takip çizelgesini seç.');
  adaylar.sort((a,b)=>b.yatak.length-a.yatak.length);
  const a=adaylar[0],ayni=adaylar.filter(x=>x.yatak.length===a.yatak.length);
