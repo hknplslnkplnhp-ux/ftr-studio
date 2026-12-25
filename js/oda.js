@@ -10,7 +10,7 @@ const CINS={K:'kadın',E:'erkek'},renk=h=>HOCARENK[h]||'#777';
 const rozet=h=>`<b class="od-hoca" style="--hr:${renk(h)}" title="${esc(h)} hoca">${esc(h||'?')}</b>`;
 const sonda=(d,id)=>{const tm=d.k[id]?.tm||{};return`<span class="sonda" role="img" aria-label="Beş seviyeden ${M.seviye(d,id)} tanesi tamam">${[1,2,3,4,5].map(i=>`<i class="${tm[i]?'dolu':''}${i===5?' son':''}"></i>`).join('')}</span>`};
 /** Bir konudan uygulamanın öbür bölümlerine geçişler. */
-function baglar(t){const b=t.bolge&&BOLGEAD[t.bolge]?t.bolge:'',a=[[`#/konu/${t.id}`,'Konu kartı',1],[`#/konu/${t.id}/2`,'Tanı koy'],[`#/konu/${t.id}/4`,'Tedavi'],['#/anamnez','Anamnez rehberi']];
+function baglar(t){const b=t.bolge&&BOLGEAD[t.bolge]?t.bolge:'',a=[[`#/konu/${t.id}`,'Konu kartı',1],[`#/konu/${t.id}/2`,'Tanı koy'],[`#/konu/${t.id}/4`,'Tedavi'],['#/anamnez','Anamnez rehberi'],[`#/kaynaklar/${encodeURIComponent(t.ad)}`,'Klinik kaynaklar']];
  if(b)a.push([`#/bolge/${b}`,`${BOLGEAD[b]} testleri`],[`#/senaryo/${b}`,'Şikâyetten teste'],[`#/mindmap/${b}`,'Mindmap'],[`#/poliklinik/${b}`,'Benzer hasta gör']);
  if(t.modul==='noro'||t.modul==='omurga')a.push(['#/noro','Nöroloji laboratuvarı']);
  for(const m of KARSI.filter(x=>x.konu?.includes(t.id)))a.push([`#/konu/ayir/${m.id}`,'Masa: '+m.ad]);
