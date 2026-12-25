@@ -6,6 +6,7 @@ import {TEDAVI,TEDAVI_AB} from '../data/tahlil-tedavi.js';
 import {P,ayristir,yorumla,aralik,bicim,durum} from './tahlil-motor.js';
 import {$,$$,esc} from './ortak.js';
 import {cssYukle} from './daktilo.js';
+import {labBanners} from './klinik-kaynak.js';
 
 const ANAHTAR='ftr-tahlil';
 const oku=()=>{try{const s=JSON.parse(localStorage.getItem(ANAHTAR));if(s&&typeof s.g==='object')return{g:s.g,cins:s.cins==='K'?'K':'E',isaret:Array.isArray(s.isaret)?s.isaret:[]}}catch{}return{g:{},cins:'E',isaret:[]}};
@@ -57,11 +58,12 @@ function sonucHtml(y,s){const n=Object.keys(y.d).length;
  if(!n)return`<section class="lb-kart lb-bos"><span class="lb-ust">Nasıl çalışır</span><h3>Bir değer yaz, gerisini birlikte okuyalım</h3><ol><li><b>Tek değer:</b> derecesini, tek başına ne söyleyip ne söyleyemediğini, olası nedenleri ve FTR’deki anlamını veririm.</li><li><b>Eksik değer:</b> hangi sonucu eklersen yorumun netleşeceğini söylerim. Örnek: sodyumun yanına klor girersen asit-baz ipucu çıkar.</li><li><b>Birlikte okuma:</b> değerler arasındaki örüntüleri (kalsiyum + albumin + PTH, AST + CK, hemoglobin + MCV + ferritin) kendim kurarım.</li><li><b>Asit-baz:</b> pH, pCO₂ ve HCO₃ ile beş adımlı okuma ve harita.</li></ol><p class="lb-kucuk">Denemek için bir örnek seç:</p><div class="lb-cipler">${ORNEK.map(([ad],i)=>`<button type="button" class="lb-cip" data-lb-ornek="${i}">${esc(ad)}</button>`).join('')}</div></section>${abHtml(null)}`;
  const dis=y.bulgu.length,abGoster=y.ab||['na','cl','k'].some(i=>s.g[i]!=null);
  return`<div class="lb-ozet${y.acil.length?' acil':''}"><span><b>${n}</b> değer · <b>${dis}</b> aralık dışı</span>${y.acil.length?`<strong>Acil değerlendir: ${y.acil.map(esc).join(', ')}</strong>`:''}</div>
+ ${labBanners(s.g)}
  ${abGoster?abHtml(y.ab):''}
  ${y.oruntu.length?`<section class="lb-bolum"><h2>Birlikte okuma <small>değerler arasındaki örüntüler</small></h2>${y.oruntu.map(o=>`<article class="lb-kart lb-oruntu ${o.ton}"><span class="lb-ton">${TON[o.ton]}</span><h3>${esc(o.baslik)}</h3>${o.metin.map(m=>`<p>${esc(m)}</p>`).join('')}</article>`).join('')}</section>`:''}
  ${y.eksik.length?`<section class="lb-bolum lb-eksik"><h2>Bunu da girersen <small>yorum netleşir</small></h2><ul>${y.eksik.map(e=>`<li><button type="button" class="lb-cip" data-lb-git="${e.id}">+ ${esc(e.ad)}</button><span>${esc(e.neden)}</span></li>`).join('')}</ul></section>`:''}
  ${dis?`<section class="lb-bolum"><h2>Tek tek <small>her değer kendi başına</small></h2>${y.bulgu.map((b,i)=>{const t=b.taraf,p=b.p;return`<details class="lb-kart lb-bulgu${b.kritik?' acil':''}"${i<2?' open':''}><summary><span class="lb-b-ad"><b>${esc(t.ad)}</b>${b.derece?`<em>${esc(b.derece)}</em>`:''}</span><span class="lb-b-deger"><b>${bicim(b.v,p.ond??1)}</b> ${esc(p.birim)}<small>aralık ${refYazi(p,s.cins)}</small></span>${cetvel(b.v,b.lo,b.hi,b.yon)}</summary>
-   <p class="lb-tek"><b>Tek başına ne söyler?</b> ${esc(t.tek)}</p>
+   <p class="lb-tek"><b>Tek başına ne söyler?</b> ${esc(t.tek)}</p><p class="lb-kucuk"><a href="#/kaynaklar/${encodeURIComponent(t.ad)}">Bu bulgu için kaynak ara →</a></p>
    ${yapHtml(TEDAVI[p.id]?.[b.yon<0?'dusuk':'yuksek'])}
    <div class="lb-iki"><div><h4>Olası nedenler</h4><ul>${t.neden.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h4>Başka nelere bak</h4><ul>${t.bak.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>
    ${t.ftr?`<p class="lb-ftr"><b>FTR’de</b>${esc(t.ftr)}</p>`:''}${p.tipik?'<p class="lb-kucuk">Bu parametrenin aralığı tipik erişkin aralığıdır; kendi laboratuvarının aralığıyla karşılaştır.</p>':''}</details>`}).join('')}</section>`:'<section class="lb-kart"><h3>Girilen değerlerin hepsi aralıkta</h3><p>Normal bir sonuç da bilgidir: birlikte okuma ve eksik değer önerilerine bak.</p></section>'}
@@ -69,11 +71,11 @@ function sonucHtml(y,s){const n=Object.keys(y.d).length;
  ${y.normal.length?`<p class="lb-kucuk">Aralıkta: ${y.normal.map(i=>esc(P[i].ad)).join(', ')}.</p>`:''}
  <p class="lb-uyari-alt">Karar desteğidir, tanı koymaz. Dozlar erişkin için genel bilgidir; kurum protokolü, kilo ve böbrek işlevi ile doğrula. Eşikler yaygın sınıflamalardır; kliniği, öyküyü ve önceki değerleri görmez. İçerik hekim kontrolü bekliyor.</p>`}
 
-export async function tahlil(kap){cssYukle('css/tahlil.css');const s=oku();let sekme='biyo';
+export async function tahlil(kap){cssYukle('css/tahlil.css','css/klinik-kaynak.css');const s=oku();let sekme='biyo';
  const girdiHtml=p=>{const v=s.g[p.id];return`<label class="lb-g" data-lb-kutu="${p.id}"><span class="lb-g-ad">${esc(p.ad)}</span><input type="text" inputmode="decimal" autocomplete="off" data-lb="${p.id}" value="${v!=null?String(v).replace('.',','):''}" aria-label="${esc(p.ad)}${p.birim?' ('+esc(p.birim)+')':''}"><small><span data-lb-ref="${p.id}">${refYazi(p,s.cins)}</span>${p.birim?' '+esc(p.birim):''}</small><span class="lb-cetvel" aria-hidden="true"><i></i></span></label>`};
  kap.innerHTML=`<div class="lb">
   <header class="lb-hero"><div><span class="lb-etiket">Lab masası</span><h1>Değeri yaz, birlikte okuyalım</h1><p>Kliniğin laboratuvar ekranındaki parametreler. Tek değer ne söyler, hangi değerle netleşir, ayırıcı tanıda ne var, FTR’de neden önemli.</p></div>
-   <form class="lb-hizli" data-lb-form><label for="lb-hizli">Hızlı giriş</label><div><input id="lb-hizli" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="na 130, k 3,1, cl 98, ph 7,28 …"><button type="submit">Oku</button></div><small>Kısaltma ya da ad yaz, Enter’a bas. Aşağıdaki kutulara tek tek de girebilirsin.</small></form>
+   <form class="lb-hizli" data-lb-form><label for="lb-hizli">Hızlı giriş</label><div><input id="lb-hizli" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="na 130, k 3,1, cl 98, ph 7,28 …"><button type="submit">Oku</button></div><small>Kısaltma ya da ad yaz, Enter’a bas. Aşağıdaki kutulara tek tek de girebilirsin.</small><a class="lb-dg" href="#/kaynaklar">Klinik kaynak masası →</a></form>
   </header>
   <div class="lb-arac"><div class="lb-secim" role="group" aria-label="Cinsiyet (referans aralığı için)"><button type="button" data-lb-cins="K" aria-pressed="${s.cins==='K'}">Kadın</button><button type="button" data-lb-cins="E" aria-pressed="${s.cins==='E'}">Erkek</button></div>
    <div class="lb-secim" role="group" aria-label="Örnek kalitesi işaretleri">${ISARET.map(([id,ad,ac])=>`<button type="button" data-lb-isaret="${id}" aria-pressed="${s.isaret.includes(id)}" title="${esc(ac)}">${esc(ad)}</button>`).join('')}</div>
