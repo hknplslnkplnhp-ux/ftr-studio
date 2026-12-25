@@ -13,9 +13,9 @@ const SONK='ftr-son',sonlar=()=>{try{return JSON.parse(localStorage.getItem(SONK
 const sonEkle=id=>{const a=[id,...sonlar().filter(x=>x!==id&&T[x])].slice(0,5);try{localStorage.setItem(SONK,JSON.stringify(a))}catch{}};
 const sonCiz=()=>{const a=sonlar().filter(x=>T[x]);$('#son').innerHTML=a.length?`<h2>Son açılanlar</h2><div>${a.map(i=>`<a href="#/test/${i}" ${i===test?'aria-current="page"':''}>${esc(T[i].ad)}</a>`).join('')}</div>`:''};
 const vade=()=>vadesi().filter(i=>T[i]);const tekrarCiz=()=>{const n=vade().length,e=$('#m-tekrar');e.hidden=!n;e.textContent=n;e.title=n+' test tekrar bekliyor'};
-const sa=$('#sol-ara'),ara=$('#ara'),so=$('#ara-sonuc');
+const sa=$('#sol-ara'),ara=$('#ara');
 let solQ='',oncekiYol='#/pano';
-const araOdak=()=>document.activeElement===sa||document.activeElement===ara;
+const araOdak=()=>document.activeElement===sa;
 const agac=()=>{const a=$('#agac'),s=D(),ok=t=>s.ders[t.id]?.okundu,link=(t,alt)=>`<a href="#/test/${t.id}" data-t="${t.id}" ${t.id===test?'aria-current="page"':''}><span>${esc(t.ad)}${alt?`<small>${BOLGEAD[t.bolge]} · ${GRUP[t.grup]}</small>`:''}</span>${ok(t)?'<i title="Çalışıldı">✓</i>':''}</a>`;
  if(solQ){const nq=norm(solQ),eb=eslesenBolgeler(solQ),saf=safBolgeSorgusuMu(solQ),r=TESTLER.filter(t=>saf?eb.includes(t.bolge):eb.includes(t.bolge)||norm(t.ad+' '+t.diger.join(' ')+' '+GRUP[t.grup]+' '+BOLGEAD[t.bolge]).includes(nq));
   const arAktif=location.hash.startsWith('#/ara');
@@ -77,7 +77,7 @@ addEventListener('mm-odak',e=>{const d=e.detail;if(!d||!(location.hash.startsWit
 sag.addEventListener('click',e=>{const b=e.target.closest('[data-sag-mm-test],[data-mm-test]');if(b){e.preventDefault();dispatchEvent(new CustomEvent('mm-test-ac',{detail:b.dataset.sagMmTest||b.dataset.mmTest}))}});
 sag.addEventListener('input',e=>{if(e.target.matches('[data-mm-not]')){D().not[e.target.dataset.mmNot]=e.target.value;kaydet(true)}});
 async function yol(){const bu=++no,odakli=araOdak(),[r='pano',...a]=location.hash.replace(/^#\/?/,'').split('/').filter(Boolean).map(x=>{try{return decodeURIComponent(x)}catch{return x}});
- if(!odakli){if(r==='ara'){const sq=a.join('/');sa.value=ara.value=sq;solQ=sq.trim()}else if(sa.value||ara.value||solQ){sa.value=ara.value='';solQ=''}}
+ if(!odakli){if(r==='ara'){const sq=a.join('/');sa.value=sq;solQ=sq.trim()}else if(sa.value||solQ){sa.value='';solQ=''}}
  const studyo=r==='mindmap'||r==='senaryo';
  document.body.classList.toggle('sayfa-mindmap',studyo);
  if(studyo){if(mmSagOnce===null){mmSagOnce=D().panel.sagAc;if(D().panel.sagAc){D().panel.sagAc=false;panel()}}}
@@ -88,11 +88,11 @@ async function yol(){const bu=++no,odakli=araOdak(),[r='pano',...a]=location.has
  if(dar.matches&&!odakli)darAyar();if(yol.ilk&&!odakli)is.focus({preventScroll:true});yol.ilk=true}
 addEventListener('hashchange',yol);
 document.addEventListener('click',e=>{const kv=e.target.closest('[data-kavram]');if(kv){e.preventDefault();e.stopPropagation();return kavramAc(kv.dataset.kavram,kv)}const y=e.target.closest('[data-yapi]');if(y){e.preventDefault();e.stopPropagation();return yapiDetayAc(y.dataset.yapi,y)}if(e.target.closest('[data-pop-kapat]')||!e.target.closest('#pop')&&!e.target.closest('.atlas-kap'))popKapat();soruOlay(e);sesOlay(e);});
-document.addEventListener('change',sesOlay);document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(kavramAcikMi()){e.preventDefault();e.stopPropagation();return kavramKapat()}if(!$('#pop').hidden)return popKapat();if(dar.matches&&(gecici.solAc||gecici.sagAc)){gecici.solAc=gecici.sagAc=false;panel()}});
-// ---- arama (hem sol menü hem üst çubuk aynı tam-içerik arama sayfasını açar) ----
+document.addEventListener('change',sesOlay);document.addEventListener('keydown',e=>{if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;if(kavramAcikMi()){e.preventDefault();e.stopPropagation();return kavramKapat()}if(!$('#pop').hidden)return popKapat();if(dar.matches&&(gecici.solAc||gecici.sagAc)){gecici.solAc=gecici.sagAc=false;panel()}});
+// ---- sol arama: yalnız uygulamanın yerel içeriği ----
 function araYaz(kaynak){
  const ham=kaynak.value,q=ham.trim();
- if(kaynak!==sa)sa.value=ham;if(kaynak!==ara)ara.value=ham;so.hidden=true;
+ if(kaynak!==sa)sa.value=ham;
  solQ=q;agac();
  if(!q){const hedef=oncekiYol&&!oncekiYol.startsWith('#/ara')?oncekiYol:'#/pano';if(location.hash!==hedef){history.replaceState(null,'',hedef);yol()}return}
  if(!location.hash.startsWith('#/ara'))oncekiYol=location.hash||'#/pano';
@@ -105,11 +105,18 @@ function araTus(e){
  else if(e.key==='ArrowDown'&&e.target===sa){e.preventDefault();$('#agac a')?.focus()}
 }
 sa.oninput=()=>araYaz(sa);sa.onkeydown=araTus;
-ara.oninput=()=>araYaz(ara);ara.onkeydown=araTus;
+// Üst arama ayrı klinik kaynak paleti. Sol aramayı veya aktif sayfayı değiştirmez.
+const kaynakPaleti=()=>import('./kaynak-arama.js?v=69').then(m=>m.kaynakPaletiAc(ara)).catch(()=>bildir('Klinik arama açılamadı. Sayfayı yenile.'));
+ara.onclick=kaynakPaleti;
+document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='k'){e.preventDefault();kaynakPaleti();return}
+ if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!document.querySelector('dialog[open]')&&!e.target.closest?.('input,textarea,select,[contenteditable]')){e.preventDefault();kaynakPaleti()}
+});
 degisince(()=>{agac();tekrarCiz()});
 const ag=()=>$('#ag').hidden=navigator.onLine;addEventListener('online',ag);addEventListener('offline',ag);ag();
 acilisPano();temaKur();yaziUygula();document.addEventListener('input',e=>{if(e.target.matches('[data-a="yazi"]'))setTimeout(yaziUygula)});panel();darAyar();dar.addEventListener('change',darAyar);if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});yol();
 
 // Kaynak penceresi: yalnız önceden tanımlı klinik konu kodları, hasta verisi gönderilmez.
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-ks-open]');if(!b)return;e.preventDefault();import('./klinik-kaynak.js').then(m=>m.klinikPopup(b.dataset.ksOpen)).catch(()=>bildir('Klinik kaynak penceresi açılamadı.'))});
+
 
