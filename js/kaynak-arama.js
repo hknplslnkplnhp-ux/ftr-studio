@@ -21,6 +21,22 @@ function saveConfig(){
  prefs={url,token};try{localStorage.setItem('ftr-rag-endpoint',url);const kalici=$('#kp-hatirla',dialog).checked;(kalici?localStorage:sessionStorage).setItem('ftr-rag-token',token);(kalici?sessionStorage:localStorage).removeItem('ftr-rag-token')}catch{}
  connection(sifreGerek()?'Erişim şifresini yaz':sunucu()?'Kaydedildi · bağlantıyı test et':isStatic()?'NVIDIA için HTTPS sunucu gerekli':'Yerel RAG sunucusu');
 }
+// Pencere açılınca kendiliğinden bakar: NVIDIA bağlı mı? Sonuç düz Türkçe yazılır, gereksiz alanlar gizlenir.
+// Bu bilgisayarda anahtar sunucudadır (EVA dosyasından okunur): kullanıcının buraya bir şey yazması gerekmez.
+async function durumBak(){
+ const baslik=$('#kp-settings summary',dialog),alan=g=>{for(const q of['#kp-url','#kp-token','#kp-hatirla'])$(q,dialog).closest('label').style.display=g&&!(q==='#kp-url'&&isStatic())?'':'none';$('#kp-save',dialog).style.display=g?'':'none';$('#kp-not',dialog).style.display=g?'':'none'};
+ const yaz=(k,m,g)=>{baslik.textContent='NVIDIA bağlantısı: '+k;connection(m);alan(g)};
+ if(!hasBackend())return yaz('yok','NVIDIA için sunucu gerekli.',true);
+ if(sifreGerek())return yaz('şifre bekliyor','Bir kez erişim şifresini yaz ve Kaydet’e bas. Şifre bilgisayarındaki storage/rag-sifre.txt dosyasında.',true);
+ yaz('denetleniyor…','',false);
+ try{const r=await fetch(endpoint(sunucu(),location.origin)+'/health',{headers:yetki(),signal:AbortSignal.timeout(8000),cache:'no-store'});
+  if(r.status===404&&!isStatic()&&!prefs.url)return yaz('bağlı değil','Bu bilgisayardaki FTR Studio eski sürümle açık duruyor. Siyah sunucu penceresini kapat, FTR-STUDIO-Baslat.cmd ile yeniden aç; başka bir şey yazman gerekmez.',false);
+  if(!r.ok)throw 0;const j=await r.json();if(!j.ok)throw 0;
+  if(j.authRequired&&j.authorized===false)return yaz('şifre yanlış','Erişim şifresi yanlış ya da eksik. Doğrusunu yaz ve Kaydet’e bas.',true);
+  if(!(j.nvidiaConfigured||j.configured))return yaz('anahtar yok','Sunucu açık ama NVIDIA anahtarı bulunamadı. Anahtar EVA projesindeki .env.local dosyasında NVIDIA_API_KEY= satırı olarak durmalı; ekleyip FTR Studio’yu yeniden başlat. Anahtarı buraya yazma.',false);
+  yaz('bağlı ✓',isStatic()?'Hazır. Sorunu yukarıya yaz, “NVIDIA hızlı yanıt”ı seç.':'Hazır: anahtar bu bilgisayarda sunucuda duruyor, buraya bir şey yazman gerekmez. Sorunu yukarıya yaz, “NVIDIA hızlı yanıt”ı seç.',isStatic());
+ }catch{yaz('ulaşılamıyor',isStatic()?'Sunucuya ulaşılamadı. İnternetini kontrol et.':'Sunucuya ulaşılamadı. FTR Studio’yu yeniden başlat.',!!prefs.url||isStatic())}
+}
 async function health(){
  try{saveConfig();if(!hasBackend())throw Error('GitHub Pages üzerinde NVIDIA için bağlı HTTPS RAG sunucusu gerekir.');
  connection('Bağlantı sınanıyor…');const r=await fetch(endpoint(sunucu(),location.origin)+'/health',{headers:yetki(),signal:AbortSignal.timeout(8000),cache:'no-store'});
@@ -41,7 +57,7 @@ function draw(keepMode=false){
   const icon=make('span',a.kind==='app'?'◆':a.kind==='quick'?'⚡':a.kind==='ask'?'✦':a.kind==='signal'?'!':a.kind==='book'?'▤':a.kind==='live'?'⌕':'↗','kp-symbol');icon.setAttribute('aria-hidden','true');
   const label=make('span',null,'kp-label');label.append(make('strong',a.title),make('small',a.description));b.append(icon,label,make('span','↵','kp-enter'));b.onclick=()=>choose(i);list.append(b);
  });
- if(!rows.length)list.append(make('p','Eşleşme bulunamadı. Daha genel bir klinik terim yaz.','kp-empty'));
+ if(!rows.length)list.append(make('p',q.length<3&&(filter==='ai'||filter==='ftr')?'Sorunu yukarıya yaz (en az üç harf); seçenekler o zaman çıkar.':'Eşleşme bulunamadı. Daha genel bir klinik terim yaz.','kp-empty'));
  mark(false);
 }
 function mark(scroll=true){
@@ -113,7 +129,7 @@ function build(){
  <div class="kp-filters" role="group" aria-label="Kaynak türü"></div>
  <div class="kp-toolbar"><label>Yanıt biçimi <select id="kp-mode"></select></label><div class="kp-keys"><kbd>↑</kbd><kbd>↓</kbd> seç <kbd>↵</kbd> aç <kbd>Esc</kbd> kapat</div></div>
  <div class="kp-scroll"><div class="kp-examples" aria-label="Örnek aramalar"></div><div id="kp-results" role="listbox" aria-label="Klinik kaynak önerileri"></div><p id="kp-status" role="status" aria-live="polite"></p><section id="kp-output" hidden></section>
- <details id="kp-settings" class="kp-settings"><summary>NVIDIA bağlantı ayarları</summary><label>Sunucu adresi (boş bırakılabilir)<input type="url" id="kp-url" autocomplete="off" placeholder="https://kisisel-rag-sunucun"></label><label>Erişim şifresi<input type="password" id="kp-token" autocomplete="off" placeholder="NVIDIA anahtarı değil"></label><label class="kp-hatirla"><input type="checkbox" id="kp-hatirla" checked> Bu cihazda hatırla</label><p>NVIDIA anahtarı yalnız sunucuda durur. Ortak bilgisayarda “hatırla” işaretini kaldır.</p><div class="kp-settings-actions"><button id="kp-save" type="button">Kaydet</button><button id="kp-test" type="button">Bağlantıyı test et</button></div><p id="kp-connection" role="status"></p></details>
+ <details id="kp-settings" class="kp-settings"><summary>NVIDIA bağlantı ayarları</summary><label>Sunucu adresi (boş bırakılabilir)<input type="url" id="kp-url" autocomplete="off" placeholder="https://kisisel-rag-sunucun"></label><label>Erişim şifresi<input type="password" id="kp-token" autocomplete="off" placeholder="NVIDIA anahtarı değil"></label><label class="kp-hatirla"><input type="checkbox" id="kp-hatirla" checked> Bu cihazda hatırla</label><p id="kp-not">NVIDIA anahtarı yalnız sunucuda durur. Ortak bilgisayarda “hatırla” işaretini kaldır.</p><div class="kp-settings-actions"><button id="kp-save" type="button">Kaydet</button><button id="kp-test" type="button">Bağlantıyı test et</button></div><p id="kp-connection" role="status"></p></details>
  </div><footer class="kp-footer">Yalnız genel eğitim soruları. Hasta adı, kimlik, epikriz veya tanımlayıcı sağlık verisi yazma. Canlı arama yalnız seçim yaptığında gönderilir.</footer></div>`;
  document.body.append(dialog);
  for(const [id,label] of FILTERS){const b=make('button',label);b.type='button';b.dataset.filter=id;b.setAttribute('aria-pressed',String(id==='all'));b.onclick=()=>{filter=id;dialog.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw(true);$('#kp-query',dialog).focus()};$('.kp-filters',dialog).append(b)}
@@ -123,7 +139,7 @@ function build(){
  $('#kp-mode',dialog).onchange=()=>{modeManual=true};
  $('#kp-query',dialog).oninput=()=>draw();
  $('#kp-query',dialog).onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(rows.length){active=(active+(e.key==='ArrowDown'?1:rows.length-1))%rows.length;mark()}}else if(e.key==='Enter'){e.preventDefault();choose(active)}};
- $('#kp-save',dialog).onclick=()=>{try{saveConfig()}catch(e){connection(e.message)}};
+ $('#kp-save',dialog).onclick=()=>{try{saveConfig();durumBak()}catch(e){connection(e.message)}};
  $('#kp-test',dialog).onclick=health;
  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
  dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dialog.close()}});
@@ -133,6 +149,5 @@ export function kaynakPaletiAc(button,soru=''){
  trigger=button;if(!dialog)build();if(dialog.open&&!soru){$('#kp-query',dialog).focus();return}
  modeManual=false;filter='all';dialog.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.filter==='all')));
  $('#kp-query',dialog).value=soru;$('#kp-url',dialog).value=prefs.url;$('#kp-url',dialog).closest('label').style.display=isStatic()?'none':'';$('#kp-token',dialog).value=prefs.token;$('#kp-settings',dialog).open=false;
- connection(sifreGerek()?'Erişim şifresini yaz':hasBackend()?'RAG bağlantısı yapılandırılabilir':'NVIDIA için HTTPS sunucu gerekli');
- draw();dialog.showModal();$('#kp-query',dialog).focus();
+ draw();dialog.showModal();$('#kp-query',dialog).focus();durumBak();
 }
