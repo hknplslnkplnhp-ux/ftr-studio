@@ -53,7 +53,7 @@ export function paletteActions(query='',filter='all'){
  const q=String(query).trim(),bad=q.length>0&&queryPrivacy(q),rows=[],sig=konuSinyali(q),s=sig&&SINYAL[sig];
  const add=(...a)=>rows.push(action(...a));
  if((filter==='all'||filter==='guides')&&s)add('signal:'+sig,'Hızlı klinik başvuru',s.ad,'Önce güvenlik · ne düşünmeliyim · hedef kılavuz','signal',{key:sig});
- if(!bad&&q.length>=3&&(filter==='all'||filter==='ai'))add('ask','Kaynaklı yapay zekâ','NVIDIA’ya sor','Canlı bilimsel kaynaklardan Türkçe yanıt','ask');
+ if(!bad&&q.length>=3&&(filter==='all'||filter==='ai')){add('quick','Yapay zekâ','NVIDIA hızlı yanıt','Hemen yanıtlar · kaynak taraması yok','quick');add('ask','Yapay zekâ','NVIDIA kaynaklı yanıt','Bilimsel özetlerden atıflı yanıt · bir dakika kadar sürer','ask')}
  if(!bad&&q.length>=3&&(filter==='all'||filter==='ftr'))add('ftr','FTR Online','FTR Online’da ilgili başlıkları ara','Canlı katalog keşfi; belge metinleri değil','live',{scope:'ftr'});
  if(!bad&&q.length>=3&&(filter==='all'||filter==='guides'))add('papers','Kılavuz / literatür','Bilimsel kaynakları bul','Europe PMC açık erişimli özetler','live',{scope:'literature'});
  if(filter==='all'||filter==='books'){

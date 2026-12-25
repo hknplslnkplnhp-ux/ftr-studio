@@ -1,5 +1,5 @@
 import {FILTERS,MODES,EXAMPLES,paletteActions,suggestedMode,queryPrivacy,endpoint,safeSourceLink,directLiterature,ragYaniti,RAG_SUNUCU} from '../data/kaynak-arama.js';
-import {uygulamaAra,TURAD} from '../data/uygulama-ara.js';
+import {uygulamaAra,TURAD,baglamBul} from '../data/uygulama-ara.js';
 const $=(q,root)=>root.querySelector(q);
 const make=(tag,text,cls)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el};
 let dialog,trigger,rows=[],active=0,filter='all',abort=null,runId=0,modeManual=false;
@@ -38,7 +38,7 @@ function draw(keepMode=false){
  rows.forEach((a,i)=>{
   if(a.group!==group){group=a.group;list.append(make('p',group,'kp-group'))}
   const b=make('button',null,'kp-row');b.type='button';b.id='kp-opt-'+i;b.setAttribute('role','option');b.setAttribute('aria-selected','false');b.dataset.index=i;
-  const icon=make('span',a.kind==='app'?'◆':a.kind==='ask'?'✦':a.kind==='signal'?'!':a.kind==='book'?'▤':a.kind==='live'?'⌕':'↗','kp-symbol');icon.setAttribute('aria-hidden','true');
+  const icon=make('span',a.kind==='app'?'◆':a.kind==='quick'?'⚡':a.kind==='ask'?'✦':a.kind==='signal'?'!':a.kind==='book'?'▤':a.kind==='live'?'⌕':'↗','kp-symbol');icon.setAttribute('aria-hidden','true');
   const label=make('span',null,'kp-label');label.append(make('strong',a.title),make('small',a.description));b.append(icon,label,make('span','↵','kp-enter'));b.onclick=()=>choose(i);list.append(b);
  });
  if(!rows.length)list.append(make('p','Eşleşme bulunamadı. Daha genel bir klinik terim yaz.','kp-empty'));
@@ -80,8 +80,26 @@ async function live(a){
  }catch(e){if(id!==runId||!dialog.open)return;msg(e.name==='AbortError'?'İstek zaman aşımına uğradı.':e.goster?e.message:'Bağlantı hatası. Sunucu ayarını kontrol et veya PubMed bağlantısını aç.');if(e.ayar)$('#kp-settings',dialog).open=true}
  finally{clearTimeout(timer);if(id===runId)abort=null}
 }
+// Hızlı yanıt: kaynak taraması yok, metin geldikçe yazılır. Kaynaksız olduğu yanıtın üstünde ve altında yazar.
+async function hizli(){
+ const question=$('#kp-query',dialog).value.trim(),problem=queryPrivacy(question);if(problem){msg(problem);return}
+ resetRequest();const id=runId,c=new AbortController();abort=c;const timer=setTimeout(()=>c.abort(),60000),out=$('#kp-output',dialog);out.hidden=true;
+ if(!hasBackend()||sifreGerek()){clearTimeout(timer);abort=null;$('#kp-settings',dialog).open=true;msg(sifreGerek()?'Bir kez erişim şifresini yaz ve Kaydet’e bas.':'NVIDIA henüz bağlı değil. Bağlantı ayarlarından sunucuyu tanımla.');if(sifreGerek())$('#kp-token',dialog).focus();return}
+ const not=baglamBul(question);msg('NVIDIA yanıtlıyor…');
+ try{
+  const r=await fetch(endpoint(sunucu(),location.origin)+'/quick',{method:'POST',signal:c.signal,headers:{'content-type':'application/json',...yetki()},body:JSON.stringify({question,mode:$('#kp-mode',dialog).value,...(not.metin?{context:not.metin}:{})})});
+  if(!r.ok){let j={};try{j=await r.json()}catch{/* gövde JSON değil */}if(r.status===401)$('#kp-settings',dialog).open=true;throw Error(r.status===401?'Erişim şifresi yanlış ya da eksik. Bağlantı ayarlarından düzelt.':r.status===429?'Çok sık soruldu. Bir dakika sonra tekrar dene.':r.status===404?'Sunucu hızlı yanıtı henüz tanımıyor: bilgisayarda FTR Studio’yu kapatıp yeniden başlat.':j.error||'Sunucu yanıt vermedi ('+r.status+').')}
+  out.replaceChildren();const h=make('div',null,'kp-answer-head');h.append(make('h2','Hızlı yanıt'),make('small',not.ad.length?'NVIDIA · uygulamadaki ders notuyla: '+not.ad.join(', '):'NVIDIA · kaynak taraması yapılmadı','kp-muted'));const a=make('div',null,'kp-answer');out.append(h,a);out.hidden=false;
+  const rd=r.body.getReader(),coz=new TextDecoder();let ilk=true;
+  for(;;){const{done,value}=await rd.read();if(done)break;if(id!==runId||!dialog.open){rd.cancel().catch(()=>{});return}a.append(document.createTextNode(coz.decode(value,{stream:true})));if(ilk){ilk=false;msg('Yazıyor…');out.scrollIntoView({block:'start',behavior:'smooth'})}}
+  if(id!==runId||!dialog.open)return;msg('Yanıt tamam.');out.append(make('p','Kaynaksız model yanıtıdır; yanılabilir. Sayı, doz ve klinik karar için kılavuzdan doğrula.','kp-muted'));
+  const b=make('button','Aynı soruyu kaynaklarla yanıtla (atıflı, daha yavaş) →','kp-dogrula');b.type='button';b.onclick=()=>live({kind:'ask'});out.append(b);
+ }catch(e){if(id!==runId||!dialog.open)return;msg(e.name==='AbortError'||e.name==='TimeoutError'?'İstek zaman aşımına uğradı.':e instanceof TypeError?'Bağlantı hatası. İnternetini ve sunucu ayarını kontrol et.':e.message)}
+ finally{clearTimeout(timer);if(id===runId)abort=null}
+}
 function choose(i){
  const a=rows[i];if(!a)return;active=i;mark(false);
+ if(a.kind==='quick')return hizli();
  if(a.kind==='ask'||a.kind==='live')return live(a);
  if(a.kind==='signal'){dialog.close();import('./klinik-kaynak.js').then(m=>m.klinikPopup(a.key));return}
  if(a.kind==='book'||a.kind==='library'){const q=a.kind==='book'?a.title:$('#kp-query',dialog).value.trim();dialog.close();location.hash='#/kaynaklar'+(q?'/'+encodeURIComponent(q):'');return}

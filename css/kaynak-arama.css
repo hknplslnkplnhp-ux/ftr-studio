@@ -71,3 +71,5 @@
 .kp-head button{width:44px;height:44px}.kp-label small,.kp-footer{font-size:.75rem}
 .kp-dialog :focus-visible{outline-color:var(--isik)}
 @media(max-width:620px){.kp-filters button,.kp-examples button,.kp-settings button{min-height:44px}.kp-toolbar select{min-height:44px}}
+
+.kp-dogrula{margin:.4rem 0 .2rem;min-height:44px;padding:.5rem .85rem;border:1px solid var(--isik);border-radius:8px;background:transparent;color:var(--isik);font:inherit;font-weight:650;cursor:pointer}
