@@ -2,6 +2,22 @@
 
 Konu çalışma, klinik günlük ve ana menüden açılan kişisel tıbbi eğitim asistanı. Üç adım: İngilizce bilimsel arama ifadesi oluşturma, soruyla ilişkili açık erişimli Europe PMC özetlerini canlı alma, yalnız bu özetlere dayalı kaynak numaralı eğitim cevabı. FTR Online akademik/seminer/tanı katalogları da izin veren robots kuralları varsa canlı okunur; sadece ilgili başlık ve bağlantılar gösterilir. FTR Online'da tüm haklar saklıdır ve bazı belgeler üyelik/indirme kısıtlamasına tabidir; hiçbir PDF, sunum, kısıtlı sayfa veya tam metin kopyalanmaz. FTR başlıkları tıbbi kanıt olarak LLM'e gönderilmez. Yetkili erişim veya lisans olmadan tam belge indekslemesi yapılmaz.
 
+## Mevcut EVA Studio NVIDIA anahtarını güvenli kullanma (Node.js 22+)
+
+EVA Studio ve FTR Studio aynı bilgisayardaysa, güncel FTR Studio depo kökünden:
+
+```sh
+node rag/start-from-eva.mjs
+```
+
+Başlatıcı önce mevcut `NVIDIA_API_KEY` ortam değişkenini, yoksa bilinen EVA Studio proje dizinlerindeki `.env.local` ve `.env` dosyalarını okur (Windows kullanıcı klasöründeki `eva projects/eva-studio` ve `Documents/Codex/EVA-Studio-Voice/eva-studio`). Başka bir konumdaysa dosyanın yolunu parametre olarak ver:
+
+```powershell
+node rag/start-from-eva.mjs "C:\Users\hpala\eva projects\eva-studio\.env.local"
+```
+
+Anahtar değeri terminalde gösterilmez, FTR dosyasına yazılmaz, GitHub'a gönderilmez. Yalnız NVIDIA API'ye yetkilendirme için gönderilir ve bu çalıştırmanın işlem ortamında tutulur. Başlatıcı Groq/OpenRouter yedeklerini kapatır, gerçek NVIDIA bağlantısını küçük bir test sorusuyla sınar, yerel sunucuyu açar ve örnek genel eğitim sorusundan kaynaklı NVIDIA cevabı almayı dener. FTR Online katalog erişiminin durumu ayrıca raporlanır. Test başarılıysa http://127.0.0.1:8787 üzerinden çalışır; Ctrl+C ile durdur. Bunlar gerçek API çağrısıdır ve hesap kotasını kullanabilir. Telefon/iPad için aşağıdaki HTTPS sunucu yapılandırması ayrıca gerekir.
+
 ## NVIDIA ile kişisel yerel çalıştırma (Node.js 22+)
 
 1. NVIDIA Build üzerinden Nemotron 3.5 Lightning modelinin ücretsiz geliştirme uç noktası için kendi API anahtarını oluştur: https://build.nvidia.com/nvidia/nemotron-3.5-lightning-30b-a3b
@@ -43,6 +59,6 @@ Cevap: answer, sources (numaralı bilimsel özet künyeleri), ftr (okuma bağlan
 
 ## Test
 ```sh
-node --test rag/engine.test.mjs
+node --test rag/*.test.mjs
 ```
 Testler taklit edilmiş ağ yanıtı kullanır; API anahtarı veya ücretli çağrı gerektirmez.
