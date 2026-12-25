@@ -97,11 +97,11 @@ export function cizelgeOku(hucre){const yatak=[],kota={};const al=(c,r)=>String(
  // kota tablosu: "olması gereken" başlıklarının altındaki sayılar, hoca adı "Toplam Kontrolü" sütununda
  const bas=[...hucre].filter(([,v])=>sade(v).replace(/\s+/g,' ').includes('olmasi gereken')).map(([a])=>({c:COL(a.replace(/\d/g,'')),r:+a.replace(/\D/g,'')})).sort((x,y)=>x.c-y.c);
  const ad=[...hucre].find(([,v])=>sade(v).includes('toplam kontrol'));
- if(bas.length>=2&&ad){const c=COL(ad[0].replace(/\d/g,''));for(let r=bas[0].r+1;r<=sonSatir;r++){const h=hocaHarf(al(c,r));if(!h)continue;const o=+al(bas[0].c,r),n=+al(bas[1].c,r);if(Number.isFinite(o)&&Number.isFinite(n))kota[h]={ozel:o,normal:n}}}
+ if(bas.length>=2&&ad){const c=COL(ad[0].replace(/\d/g,''));for(let r=bas[0].r+1;r<=sonSatir;r++){const h=hocaHarf(al(c,r));if(!h)continue;const oz=al(bas[0].c,r),no=al(bas[1].c,r);if(!/^\d+$/.test(oz)||!/^\d+$/.test(no))continue;const o=+oz,n=+no;if(Number.isSafeInteger(o)&&Number.isSafeInteger(n))kota[h]={ozel:o,normal:n}}}
  return{yatak,kota}}
 /** Okunan çizelgeyi cihazdaki durumla birleştirir. Aynı yatakta aynı baş harf → tanı korunur; hasta başka yatağa geçtiyse tanısı peşinden gelir. */
 export function birlestir(d,okunan,simdi=Date.now()){if(!okunan.yatak.length)throw Error('Çizelgede “YATAK” hücresi bulunamadı. Doğru dosyayı seçtiğinden emin ol.');
- const eski=hepsi(d).filter(dolu),yeni={oda:{},yatak:{},kota:Object.keys(okunan.kota).length?okunan.kota:d.kota,bekleyen:(d.bekleyen||[]).filter(b=>!okunan.yatak.some(y=>y.h&&ayniHasta(y.h,b.h)&&(!b.hoca||b.hoca===y.hoca))),guncel:simdi},ozet={yeni:0,cikan:0,tasinan:0,ayni:0,tanisiz:0},kullanilan=new Set;
+ const eski=hepsi(d).filter(dolu),yeni={oda:{},yatak:{},kota:{...d.kota,...okunan.kota},bekleyen:(d.bekleyen||[]).filter(b=>!okunan.yatak.some(y=>y.h&&ayniHasta(y.h,b.h)&&(!b.hoca||b.hoca===y.hoca))),guncel:simdi},ozet={yeni:0,cikan:0,tasinan:0,ayni:0,tanisiz:0},kullanilan=new Set;
  for(const y of okunan.yatak){yeni.oda[y.oda]={ad:y.ad,tur:y.tur};const k=yatakKimlik(y.oda,y.no),b={...bosYatak(y.hoca||d.yatak[k]?.hoca||'',y.cins),h:y.h,rez:y.rez};
   if(y.h){const ayni=ayniHasta(d.yatak[k]?.h,y.h)?{...d.yatak[k],k}:null,tasinan=ayni?null:eski.find(e=>ayniHasta(e.h,y.h)&&e.hoca===y.hoca&&!kullanilan.has(e.k)&&!okunan.yatak.some(o=>yatakKimlik(o.oda,o.no)===e.k&&ayniHasta(o.h,e.h))),kaynak=ayni||tasinan;
    if(kaynak){kullanilan.add(kaynak.k);Object.assign(b,{tani:kaynak.tani,konu:kaynak.konu,not:kaynak.not,z:kaynak.z||simdi});ozet[ayni?'ayni':'tasinan']++}else{b.z=simdi;ozet.yeni++}
@@ -111,6 +111,9 @@ export function birlestir(d,okunan,simdi=Date.now()){if(!okunan.yatak.length)thr
 
 // ---- .xlsx okuma (zip + XML; bağımlılık yok). Dosya cihazdan çıkmaz. ----
 const coz=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16))).replace(/&amp;/g,'&');
+// OOXML üreticileri varsayılan ad alanı veya x: gibi farklı etiket önekleri kullanabilir.
+// Yalnız XML etiket adlarını normalize et; hasta metinlerini ve nitelikleri değiştirme.
+const etiketSade=x=>x.replace(/<(\/?)[A-Za-z_][\w.-]*:([A-Za-z_][\w.-]*)(?=[\s/>])/g,'<$1$2');
 const metinler=x=>[...x.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map(m=>coz(m[1])).join('');
 async function zipAc(buf){const b=new Uint8Array(buf),g=new DataView(b.buffer,b.byteOffset,b.byteLength);let e=b.length-22;while(e>=0&&g.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('Bu dosya Excel (.xlsx) değil.');
  const adet=g.getUint16(e+10,true),dosya={};let p=g.getUint32(e+16,true);const yazi=new TextDecoder;
@@ -119,8 +122,8 @@ async function zipAc(buf){const b=new Uint8Array(buf),g=new DataView(b.buffer,b.
  return async ad=>{const d=dosya[ad];if(!d)return null;const ham=b.subarray(d.bas,d.bas+d.boy);if(d.yontem===0)return yazi.decode(ham);if(d.yontem!==8)throw Error('Excel dosyası okunamadı (sıkıştırma türü desteklenmiyor).');
   return await new Response(new Blob([ham]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}}
 /** ArrayBuffer → Map('A1' → metin). İlk çalışma sayfası okunur. */
-export async function xlsxOku(buf){const oku=await zipAc(buf),ss=await oku('xl/sharedStrings.xml'),ortak=ss?[...ss.matchAll(/<si>([\s\S]*?)<\/si>|<si\/>/g)].map(m=>metinler(m[1]||'')):[];
+export async function xlsxOku(buf){const oku=await zipAc(buf),ss=await oku('xl/sharedStrings.xml'),ortak=ss?[...etiketSade(ss).matchAll(/<si\b[^>]*?\/>|<si\b[^>]*>([\s\S]*?)<\/si\s*>/g)].map(m=>metinler(m[1]||'')):[];
  let sayfa=null;for(let i=1;i<=20&&!sayfa;i++)sayfa=await oku(`xl/worksheets/sheet${i}.xml`);if(!sayfa)throw Error('Excel dosyasında sayfa bulunamadı.');
- const h=new Map;for(const m of sayfa.matchAll(/<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){const r=/\br="([A-Z]+\d+)"/.exec(m[1]);if(!r||m[2]==null)continue;const t=/\bt="(\w+)"/.exec(m[1])?.[1],v=/<v>([\s\S]*?)<\/v>/.exec(m[2])?.[1];
+ const h=new Map;for(const m of etiketSade(sayfa).matchAll(/<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){const r=/\br="([A-Z]+\d+)"/.exec(m[1]);if(!r||m[2]==null)continue;const t=/\bt="(\w+)"/.exec(m[1])?.[1],v=/<v>([\s\S]*?)<\/v>/.exec(m[2])?.[1];
   const deger=t==='s'?ortak[+v]:t==='inlineStr'?metinler(m[2]):v!=null?coz(v):'';if(deger!=null&&String(deger).trim()!=='')h.set(r[1],String(deger))}
  return h}
