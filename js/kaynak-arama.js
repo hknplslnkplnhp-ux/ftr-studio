@@ -1,6 +1,11 @@
 import {FILTERS,MODES,EXAMPLES,paletteActions,suggestedMode,queryPrivacy,endpoint,safeSourceLink,directLiterature,ragYaniti,RAG_SUNUCU} from '../data/kaynak-arama.js';
 import {uygulamaAra,TURAD,baglamBul} from '../data/uygulama-ara.js';
 const $=(q,root)=>root.querySelector(q);
+// Satır simgeleri: aynı çizgi kalınlığında, tek aileden (sabit metin; kullanıcı verisi içermez).
+const SIMGE={app:'M4 5h7v14H4zM13 5h7v14h-7z',quick:'M13 3 5 14h6l-1 7 8-11h-6z',ask:'M5 5h14v10H10l-5 4zM9 9h6M9 12h4',signal:'M12 4l9 16H3zM12 10v4M12 17v.5',book:'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',live:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',url:'M14 5h5v5M19 5l-8 8M11 7H6v11h11v-5'};
+const simge=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${SIMGE[k==='library'?'book':k]||SIMGE.url}"/></svg>`;
+// Hızlı yanıt düz metin gelir: ilk satır öz, "- " ile başlayanlar madde. Yalnız metin düğümü yazılır (HTML değil).
+function yanitYaz(el,metin){el.replaceChildren();let ul=null;for(const ham of String(metin).split('\n')){const t=ham.replace(/\*\*/g,'').trim();if(!t){ul=null;continue}const m=/^(?:[-•*]|\d+[.)])\s+(.*)$/.exec(t);if(m){if(!ul){ul=make('ul');el.append(ul)}ul.append(make('li',m[1]))}else{ul=null;el.append(make('p',t))}}}
 const make=(tag,text,cls)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el};
 let dialog,trigger,rows=[],active=0,filter='all',abort=null,runId=0,modeManual=false;
 let prefs={url:'',token:''};
@@ -48,13 +53,14 @@ function draw(keepMode=false){
  resetRequest();const q=$('#kp-query',dialog).value.trim(),list=$('#kp-results',dialog);
  $('#kp-output',dialog).hidden=true;msg('');
  if(!keepMode&&!modeManual)$('#kp-mode',dialog).value=suggestedMode(q);
+ dialog.classList.toggle('kp-yazili',q.length>0);
  rows=[...(filter==='all'||filter==='app'?uygulamaAra(q,filter==='app'?12:5).map(x=>({id:'app:'+x.tur+':'+(x.bag||x.yol),group:'Uygulamada',title:x.ad,description:x.tur==='kavram'?'Kavram · '+x.alt:x.alt,kind:'app',yol:x.yol,bag:x.bag})):[]),...paletteActions(q,filter)];active=0;list.replaceChildren();
  if(q.length>0&&queryPrivacy(q)&&q.length>=3)msg(queryPrivacy(q));
  let group;
  rows.forEach((a,i)=>{
   if(a.group!==group){group=a.group;list.append(make('p',group,'kp-group'))}
   const b=make('button',null,'kp-row');b.type='button';b.id='kp-opt-'+i;b.setAttribute('role','option');b.setAttribute('aria-selected','false');b.dataset.index=i;
-  const icon=make('span',a.kind==='app'?'◆':a.kind==='quick'?'⚡':a.kind==='ask'?'✦':a.kind==='signal'?'!':a.kind==='book'?'▤':a.kind==='live'?'⌕':'↗','kp-symbol');icon.setAttribute('aria-hidden','true');
+  const icon=make('span',null,'kp-symbol');icon.innerHTML=simge(a.kind);icon.setAttribute('aria-hidden','true');
   const label=make('span',null,'kp-label');label.append(make('strong',a.title),make('small',a.description));b.append(icon,label,make('span','↵','kp-enter'));b.onclick=()=>choose(i);list.append(b);
  });
  if(!rows.length)list.append(make('p',q.length<3&&(filter==='ai'||filter==='ftr')?'Sorunu yukarıya yaz (en az üç harf); seçenekler o zaman çıkar.':'Eşleşme bulunamadı. Daha genel bir klinik terim yaz.','kp-empty'));
@@ -105,10 +111,10 @@ async function hizli(){
  try{
   const r=await fetch(endpoint(sunucu(),location.origin)+'/quick',{method:'POST',signal:c.signal,headers:{'content-type':'application/json',...yetki()},body:JSON.stringify({question,mode:$('#kp-mode',dialog).value,...(not.metin?{context:not.metin}:{})})});
   if(!r.ok){let j={};try{j=await r.json()}catch{/* gövde JSON değil */}if(r.status===401)$('#kp-settings',dialog).open=true;throw Error(r.status===401?'Erişim şifresi yanlış ya da eksik. Bağlantı ayarlarından düzelt.':r.status===429?'Çok sık soruldu. Bir dakika sonra tekrar dene.':r.status===404?'Sunucu hızlı yanıtı henüz tanımıyor: bilgisayarda FTR Studio’yu kapatıp yeniden başlat.':j.error||'Sunucu yanıt vermedi ('+r.status+').')}
-  out.replaceChildren();const h=make('div',null,'kp-answer-head');h.append(make('h2','Hızlı yanıt'),make('small',not.ad.length?'NVIDIA · uygulamadaki ders notuyla: '+not.ad.join(', '):'NVIDIA · kaynak taraması yapılmadı','kp-muted'));const a=make('div',null,'kp-answer');out.append(h,a);out.hidden=false;
+  out.replaceChildren();const h=make('div',null,'kp-answer-head');h.append(make('h2','Hızlı yanıt'),make('small',not.ad.length?'NVIDIA · uygulamadaki ders notuyla: '+not.ad.join(', '):'NVIDIA · kaynak taraması yapılmadı','kp-muted'));const a=make('div',null,'kp-answer kp-hizli');out.append(h,a);out.hidden=false;let tum='',kare=0;
   const rd=r.body.getReader(),coz=new TextDecoder();let ilk=true;
-  for(;;){const{done,value}=await rd.read();if(done)break;if(id!==runId||!dialog.open){rd.cancel().catch(()=>{});return}a.append(document.createTextNode(coz.decode(value,{stream:true})));if(ilk){ilk=false;msg('Yazıyor…');out.scrollIntoView({block:'start',behavior:'smooth'})}}
-  if(id!==runId||!dialog.open)return;msg('Yanıt tamam.');out.append(make('p','Kaynaksız model yanıtıdır; yanılabilir. Sayı, doz ve klinik karar için kılavuzdan doğrula.','kp-muted'));
+  for(;;){const{done,value}=await rd.read();if(done)break;if(id!==runId||!dialog.open){rd.cancel().catch(()=>{});return}tum+=coz.decode(value,{stream:true});kare||=requestAnimationFrame(()=>{kare=0;if(id===runId)yanitYaz(a,tum)}); /* kare başına tek çizim */if(ilk){ilk=false;msg('Yazıyor…');out.scrollIntoView({block:'start',behavior:'smooth'})}}
+  cancelAnimationFrame(kare);if(id!==runId||!dialog.open)return;yanitYaz(a,tum);msg('Yanıt tamam.');out.append(make('p','Kaynaksız model yanıtıdır; yanılabilir. Sayı, doz ve klinik karar için kılavuzdan doğrula.','kp-muted'));
   const b=make('button','Aynı soruyu kaynaklarla yanıtla (atıflı, daha yavaş) →','kp-dogrula');b.type='button';b.onclick=()=>live({kind:'ask'});out.append(b);
  }catch(e){if(id!==runId||!dialog.open)return;msg(e.name==='AbortError'||e.name==='TimeoutError'?'İstek zaman aşımına uğradı.':e instanceof TypeError?'Bağlantı hatası. İnternetini ve sunucu ayarını kontrol et.':e.message)}
  finally{clearTimeout(timer);if(id===runId)abort=null}

@@ -46,3 +46,14 @@
 /* Telefon: pano bir başlangıç ekranıdır; kapıdaki hasta ve vücut paftası */
 #menu [data-r="anamnez"] span{letter-spacing:-.035em;overflow:visible}
 
+
+/* Son eklenenler (data/yenilikler.js): kart ızgarası değil, okunur bir liste; görülünce kapanır */
+.pn-yeni{background:var(--kagit);border:1px solid var(--cizgi);border-radius:14px;padding:1rem 1.1rem .6rem}
+.pn-yeni header{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:.35rem}.pn-yeni h2{margin:0;font-size:1.2rem}.pn-yeni h2 small{font-weight:500;font-size:.85rem;color:var(--yazi2);margin-left:.4rem}
+.pn-yeni header .dg,.pn-yn-ac{min-height:44px;cursor:pointer;font:inherit;font-weight:650}.pn-yn-ac{justify-self:start}.pn-yeni[hidden],.pn-yn-ac[hidden]{display:none}
+.pn-yeni ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));column-gap:1.6rem}
+.pn-yeni li>*{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:.6rem;align-items:start;width:100%;padding:.65rem 0;border:0;border-top:1px solid var(--cizgi);background:none;color:var(--yazi);font:inherit;text-align:left;text-decoration:none}
+.pn-yeni li>a,.pn-yeni li>button{cursor:pointer}.pn-yeni li b{grid-column:1;font-weight:750}.pn-yeni li span{grid-column:1;font-size:.92rem;line-height:1.45;color:var(--yazi2)}
+.pn-yeni li i{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;color:var(--hareket);font-weight:700;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.pn-yeni li>a:hover i,.pn-yeni li>button:hover i{transform:translateX(4px)}.pn-yeni li>a:hover b,.pn-yeni li>button:hover b{color:var(--hareket)}
+@media(prefers-reduced-motion:reduce){.pn-yeni li i{transition:none}}

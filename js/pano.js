@@ -2,7 +2,7 @@
 // altta vücut paftası: figürdeki 11 nokta ve yanındaki bölge kartları birbirini vurgular.
 // Ağır 3B yok; tek zamanlayıcı (hasta sözü daktilosu) dönen temizlik işleviyle durur.
 import {TESTLER,T,BOLGE,HAZIR,bolgeTest} from '../data/testler.js';import {MINDMAP} from '../data/mindmap.js';import {SENARYO_BOLGE} from '../data/senaryo-kayit.js';
-import {$,$$,esc,karis} from './ortak.js';import {D,vadesi} from './depo.js';import {siluet,YER} from './beden.js';import {MERKEZ} from './mindmap.js';
+import {$,$$,esc,karis} from './ortak.js';import {D,vadesi,kaydet} from './depo.js';import {YENILIK} from '../data/yenilikler.js';import {siluet,YER} from './beden.js';import {MERKEZ} from './mindmap.js';
 
 const KISA={bas:'Baş',servikal:'Boyun',omuz:'Omuz',dirsek:'Dirsek',el:'El',torakal:'Sırt',lomber:'Bel',si:'SİE',kalca:'Kalça',diz:'Diz',ayak:'Ayak'};
 // bölge → [YER adı, etiket y'si (çakışmasın diye elle)]
@@ -27,7 +27,13 @@ export function pano(k){const s=D(),v=vadesi().filter(i=>T[i]),ok=t=>s.ders[t.id
   <div class="pn-pg"><div class="pn-fig">${harita(du)}</div>
   <div class="pn-kart">${Object.entries(du).map(([b,d])=>`<article class="pn-b${d.v?' vade':''}" data-b="${b}"><a class="pn-b-ust" href="#/bolge/${b}"><svg class="pn-glif" viewBox="0 0 120 120" aria-hidden="true"><g transform="translate(60 60)">${halka(55,d.n/d.t,'pn-gh')}</g><g class="pn-gi">${MERKEZ[b]||''}</g></svg><span><b>${esc(d.ad)}</b><small>${d.n}/${d.t} test${d.v?` · <mark>${d.v} tekrar</mark>`:''}</small></span></a><p><a href="#/test/${d.sonraki}" title="${esc(T[d.sonraki].ad)}">3B ders</a>${MINDMAP[b]?`<a href="#/mindmap/${b}">Mindmap</a>`:''}${SENARYO_BOLGE.includes(b)?`<a href="#/senaryo/${b}">Şikâyetten teste</a>`:''}<a href="#/kiyas/${d.l[0].id}">Kıyas</a></p></article>`).join('')}</div></div>
  </section>
- <p class="pn-ilke">Tek bir test tanı koydurmaz: öykü, hareket açıklığı, güç, nörolojik muayene ve komşu bölgeler birlikte okunur.</p></div>`;
+ <p class="pn-ilke">Tek bir test tanı koydurmaz: öykü, hareket açıklığı, güç, nörolojik muayene ve komşu bölgeler birlikte okunur.</p>
+ <button type="button" class="dg ikincil pn-yn-ac" data-yn-ac hidden>${esc(YENILIK.baslik)} (${esc(YENILIK.tarih)}) →</button></div>`;
+ // Son eklenenler (data/yenilikler.js): görülene dek üstte durur; kapatılınca en alttaki düğmeden yeniden açılır. İkisi bir kez çizilir, hidden ile değişir.
+ $('.pn-ust',k).insertAdjacentHTML('afterend',`<section class="pn-yeni" aria-labelledby="pn-yb"><header><h2 id="pn-yb">${esc(YENILIK.baslik)} <small>${esc(YENILIK.tarih)}</small></h2><button type="button" class="dg ikincil" data-yn-kapat>Gördüm, kapat</button></header><ul>${YENILIK.madde.map(m=>{const ic=`<b>${esc(m.ad)}</b><span>${esc(m.ne)}</span>`,ok='<i aria-hidden="true">→</i>';return`<li>${m.yol?`<a href="${esc(m.yol)}">${ic}${ok}</a>`:m.palet?`<button type="button" data-yn-palet>${ic}${ok}</button>`:`<div>${ic}</div>`}</li>`}).join('')}</ul></section>`);
+ const yn=acik=>{$('.pn-yeni',k).hidden=!acik;$('[data-yn-ac]',k).hidden=acik};yn(s.yenilik!==YENILIK.id);
+ $('.pn',k).addEventListener('click',e=>{const d=e.target.closest?.('[data-yn-kapat],[data-yn-ac],[data-yn-palet]');if(!d)return;if('ynPalet'in d.dataset)return document.querySelector('#ara')?.click();
+  const ac='ynAc'in d.dataset;if(!ac){D().yenilik=YENILIK.id;kaydet()}yn(ac);if(ac)$('.pn-yeni',k).scrollIntoView({block:'start',behavior:sakin?'auto':'smooth'})});
  // figür ↔ kart eşlemesi
  const kok=$('.pn',k),sec=b=>{$$('[data-b].sec',kok).forEach(e=>e.classList.remove('sec'));if(b)$$(`[data-b="${b}"]`,kok).forEach(e=>e.classList.add('sec'))};
  const uzeri=e=>sec(e.target.closest?.('[data-b]')?.dataset.b);kok.addEventListener('pointerover',uzeri);kok.addEventListener('focusin',uzeri);

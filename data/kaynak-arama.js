@@ -1,12 +1,10 @@
 // Klinik arama için yerel karar ve kaynak eşleştirme. Bu modül ağ çağrısı yapmaz.
-import {KITAPLAR,KILAVUZ,SINYAL,kitapAra,konuSinyali,norm} from './klinik-kaynak.js';
+import {KITAPLAR,KILAVUZ,SINYAL,kitapAra,konuSinyali,norm,anlamli,kilavuzAra} from './klinik-kaynak.js';
 export const FILTERS=[['all','Tümü'],['app','Uygulamada'],['ai','NVIDIA'],['ftr','FTR Online'],['books','Kitaplar'],['guides','Kılavuz / makale']];
 export const MODES=[['quick','3 dk klinik özet'],['diagnosis','Tanı / ayırıcı tanı'],['treatment','Tedavi / rehabilitasyon'],['case','Mini vaka']];
 export const EXAMPLES=['Şeker 500','Wegener tanı ve ayırıcı tanı','Sinovit ve efüzyon farkı','Spastisite tedavisi'];
 const byId=Object.fromEntries(KITAPLAR.map(x=>[x.id,x]));
-const stop=new Set(['nedir','nasil','hangi','ne','ve','ile','icin','hastasi','hasta','hastaligi','hastaliginda','tedavisi','tanisi','ayirici','tani','tedavi','belirtileri','yapilir','olmali','hakkinda']);
-const terms=q=>norm(q).split(' ').filter(x=>x.length>2&&!stop.has(x));
-const guideMatch=(g,q)=>terms(q).some(x=>norm(g.ad+' '+g.bolum).includes(x));
+const terms=q=>anlamli(q);
 export function suggestedMode(q){const n=norm(q);if(/\bvaka\b|mini soru/.test(n))return 'case';if(/\btani\b|ayirici/.test(n))return 'diagnosis';if(/tedavi|rehabilitasyon|egzersiz/.test(n))return 'treatment';return 'quick'}
 // Kimlik süzgeci. Bu blok rag/engine.mjs ile data/kaynak-arama.js içinde AYNI durur (işçi paketi ../data'yı içe almaz); eşitliği test denetler.
 // Ad soyadı YAKALAYAMAZ: yalnız kaba bir ağdır. Laboratuvar değeri, yaş ve doz içeren genel soruyu engellemez.
@@ -62,7 +60,7 @@ export function paletteActions(query='',filter='all'){
   add('library','Kitaplar','Klinik kaynak kütüphanesini aç','37 kaynak · PDF bağlama ve sayfa işaretleri','library');
  }
  if(filter==='all'||filter==='guides'){
-  const guides=s?s.kilavuz.map(k=>KILAVUZ[k]):Object.values(KILAVUZ).filter(g=>g!==KILAVUZ.ftr&&(!q||guideMatch(g,q)));
+  const guides=q?kilavuzAra(q).map(k=>KILAVUZ[k]):Object.values(KILAVUZ).filter(g=>g!==KILAVUZ.ftr);
   for(const g of guides.slice(0,filter==='guides'?8:3))add('guide:'+g.url,'Kılavuz / literatür',g.ad,g.bolum,'url',{url:g.url});
   if(!bad&&q.length>=3)add('pubmed','Kılavuz / literatür','PubMed’de aç','Arama yeni sekmede açılır','url',{url:'https://pubmed.ncbi.nlm.nih.gov/?term='+encodeURIComponent(q)});
  }

@@ -17,7 +17,7 @@
 .kp-searchline>span{font-size:1.6rem;color:var(--isik)}
 .kp-searchline input{min-width:0;width:100%;padding:.65rem 0;border:0;outline:0;background:none;color:var(--acik);font-size:1.04rem}
 .kp-searchline input::placeholder{color:var(--acik2)}
-.kp-filters{display:flex;gap:.4rem;overflow:auto;scrollbar-width:thin;padding:.6rem 1.2rem .2rem}
+.kp-filters{display:flex;gap:.4rem;overflow:auto;scrollbar-width:none;padding:.6rem 1.2rem .2rem}
 .kp-filters button,.kp-examples button,.kp-settings button{border:1px solid var(--ortu3);border-radius:7px;padding:.36rem .58rem;color:var(--acik2);background:var(--ortu2);white-space:nowrap;font-size:.8rem}
 .kp-filters button[aria-pressed=true]{border-color:var(--isik);background:var(--isik);color:var(--isik-yazi);font-weight:650}
 .kp-toolbar{display:flex;justify-content:space-between;align-items:center;gap:.5rem;border-bottom:1px solid var(--ortu3);padding:.48rem 1.2rem .68rem;color:var(--acik2);font-size:.77rem}
@@ -30,7 +30,7 @@
 .kp-row{display:flex;gap:.65rem;align-items:center;text-align:left;width:100%;padding:.55rem .65rem;background:transparent;color:var(--acik);border:1px solid transparent;border-radius:8px;min-height:51px}
 .kp-row[aria-selected=true],.kp-row:hover{background:var(--ortu2);border-color:var(--ortu3)}
 .kp-row[aria-selected=true]{border-color:var(--isik)}
-.kp-symbol{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--ortu3);border-radius:7px;flex:none;color:var(--isik);font-size:1rem}
+.kp-symbol{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--ortu3);border-radius:7px;flex:none;color:var(--isik)}
 .kp-label{flex:1;min-width:0;display:flex;flex-direction:column;gap:.13rem;line-height:1.3}
 .kp-label strong{font-size:.93rem;font-weight:650;overflow-wrap:anywhere}
 .kp-label small{font-size:.74rem;color:var(--acik2)}
@@ -73,3 +73,10 @@
 @media(max-width:620px){.kp-filters button,.kp-examples button,.kp-settings button{min-height:44px}.kp-toolbar select{min-height:44px}}
 
 .kp-dogrula{margin:.4rem 0 .2rem;min-height:44px;padding:.5rem .85rem;border:1px solid var(--isik);border-radius:8px;background:transparent;color:var(--isik);font:inherit;font-weight:650;cursor:pointer}
+
+/* Cila (2026-12-25): üst bölümler dar ekranda ezilmesin; simgeler çizgi; hızlı yanıt öz + madde olarak dizilir */
+.kp-head,.kp-searchline,.kp-filters,.kp-toolbar,.kp-footer{flex:none}.kp-filters::-webkit-scrollbar,.kp-examples::-webkit-scrollbar{display:none}
+.kp-symbol svg{width:18px;height:18px;display:block}
+.kp-hizli{white-space:normal}.kp-hizli p{margin:0 0 .6rem}.kp-hizli p:first-child{font-weight:650;font-size:1.02rem}.kp-hizli ul{margin:0 0 .6rem;padding-left:1.15rem;display:grid;gap:.35rem}.kp-hizli>:last-child{margin-bottom:0}
+@media(max-width:620px){.kp-filters{padding-bottom:.45rem}}
+.kp-examples{scrollbar-width:none}.kp-yazili .kp-examples{display:none}

@@ -56,6 +56,9 @@ export const SINYAL={
  hiperkalemi:{ad:'Yüksek potasyum · hiperkalemi',grup:'dahiliye',pubmed:'hyperkalemia acute treatment hospital guideline',ara:'hiperkalemi potasyum ekg aritmi böbrek',once:'Potasyum ≥6,0 mmol/L ise hastanede 12 derivasyonlu EKG ile acil değerlendirme; ≥6,5 mmol/L, EKG değişikliği veya klinik bozulmada acil ekip ve monitörizasyon gerekir.',dusun:['Böbrek işlevi, potasyum yükselten ilaçlar, asidoz ve hücre hasarı.','Hemoliz/örnek hatası olasılığı; acil risk varsa değerlendirmeyi geciktirme.'],bak:['Vital bulgular, 12 derivasyonlu EKG ve gerektiğinde kardiyak monitörizasyon.','Kreatinin, asit-baz durumu, potasyumun yeniden doğrulanması ve önceki değerler.'],tedavi:'Kardiyak risk, potasyumun hücre içine kaydırılması/uzaklaştırılması ve nedenin düzeltilmesi uzman ekip ve acil protokolle birlikte yönetilir. Otomatik ilaç veya doz önerilmez.',kitap:['pocket','washington','thaler','cmdt'],kilavuz:['ukka','ukkaAlg']}
 };
 export const REHBER_TARIH='25.12.2026';
+// Aramada anlam taşımayan sözcükler (norm() çıktısıyla karşılaştırılır): uygulamadaki BÜTÜN aramalar bu tek kümeyi kullanır.
+// (public/rag/sources.mjs ayrı liste tutar: bulut sunucusu ../data içe aktaramaz, İngilizceyi de kapsar.)
+export const DOLGU=new Set('nedir nasil neden hangi ne ve ile veya ya da de mi bir bu icin hasta hastasi hastada hastalik hastaligi hastaliginda tedavi tedavisi tedavisinde tani tanisi tanisinda ayirici belirtileri bulgulari yapilir olmali olan olur hakkinda farki fark arasindaki yaklasim rehabilitasyon rehabilitasyonu nelerdir kisa ozet sonra sonrasi once oncesi'.split(' '));
 export const norm=s=>String(s??'').toLocaleLowerCase('tr').replace(/[ıİi̇]/g,'i').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/[^a-z0-9]+/g,' ').trim();
 const oncelik={cep:0,klinik:1,derin:2};
 export function kitapAra(q='',grup='',tur=''){
@@ -81,3 +84,7 @@ export function labSinyal(g={}){
  return r.sort((a,b)=>Number(b.acil)-Number(a.acil))
 }
 export const kitapUrl=k=>'https://books.google.com/books?q='+encodeURIComponent(k.ad+(k.yazar?' '+k.yazar:''));
+// Sorgunun anlam taşıyan sözcükleri. yedek: hepsi dolguysa süzülmemiş sözcükler döner (boş sonuç yerine tam eşleşme denensin).
+export const anlamli=(q,enAz=3,yedek=false)=>{const w=norm(q).split(' ').filter(x=>x.length>=enAz),o=w.filter(x=>!DOLGU.has(x));return o.length||!yedek?o:w};
+// Sorguyla eşleşen kılavuz anahtarları: klinik sinyal varsa onun kılavuzları, yoksa ad/bölüm eşleşmesi. Kaynak masası ve palet aynı işlevi kullanır.
+export function kilavuzAra(q){const s=konuSinyali(q);if(s)return SINYAL[s].kilavuz.filter(k=>KILAVUZ[k]);const t=anlamli(q);return Object.keys(KILAVUZ).filter(k=>k!=='ftr'&&t.some(x=>norm(KILAVUZ[k].ad+' '+KILAVUZ[k].bolum).includes(x)))}

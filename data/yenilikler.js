@@ -1,0 +1,10 @@
+// Pano'daki "Son eklenenler" kutusunun içeriği. Yeni bir tur eklenince id'yi değiştir: kutu herkese yeniden görünür.
+// yol: sayfa adresi · palet: true ise klinik arama penceresini açar. Metinler kullanıcıya dönük, kısa ve somut.
+export const YENILIK={id:'2026-12-25',baslik:'Son eklenenler',tarih:'25 Aralık',madde:[
+ {ad:'Hızlı yanıt',ne:'Aramaya sorunu yaz; NVIDIA bir saniyede yazmaya başlar. Uygulamadaki konu kartını ders notu olarak kullanır.',palet:true},
+ {ad:'Tek arama',ne:'Konu kartı, kavram, Yatış anlatımı, Lab değeri ve FTR Online’ın bin başlığı aynı kutuda.',palet:true},
+ {ad:'Lab: acil yol',ne:'Birden çok anormal değerde üstte atlama şeridi. Birim hatasını (albumin, magnezyum, binlik nokta) yakalar, emin değilken doz yazmaz.',yol:'#/tahlil'},
+ {ad:'Kavram bağlantıları',ne:'Okurken altı çizili kavrama dokun: kısa kartı ve komşu konuları açılır.',yol:'#/konu'},
+ {ad:'Cihazlar arası aktar',ne:'Servis listesini bilgisayardan telefona karekodla taşı. İnternete çıkmaz, ilerlemen yerinde kalır.',yol:'#/oda'},
+ {ad:'Kaynak masası',ne:'Yazdığın anda sonuç kutunun hemen altında: konu kartı, kılavuz, kitap.',yol:'#/kaynaklar'},
+ {ad:'Hızlı açılış',ne:'Telefonda önbellekten açılır. Yeni sürüm arkada kurulur, “Yeni sürüm hazır” deyince yenile.'}]};
