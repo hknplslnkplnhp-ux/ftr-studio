@@ -13,6 +13,8 @@ export function queryPrivacy(q){
  if(/\b\d{11}\b|\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b|\b(?:TC\s*kimlik|hasta\s*adı|protokol\s*no|epikriz\s*[:=])/i.test(s))return 'Hasta kimliği veya tanımlayıcı bilgileri kaldırıp genel eğitim sorusu yazın.';
  return '';
 }
+// Yayındaki sitenin bulut sunucusu (rag/worker.mjs). Adres gizli değildir; erişim şifresi buraya YAZILMAZ.
+export const RAG_SUNUCU='https://ftr-rag.calisma-b6d1b664.workers.dev';
 export function endpoint(base,origin){
  const raw=String(base||'').trim();const u=new URL(raw||origin);
  if(u.username||u.password||u.search||u.hash||u.protocol!=='https:'&&!(u.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(u.hostname)))throw Error('Geçerli HTTPS sunucu adresi veya yerel localhost kullanın.');

@@ -106,7 +106,7 @@ function araTus(e){
 }
 sa.oninput=()=>araYaz(sa);sa.onkeydown=araTus;
 // Üst arama ayrı klinik kaynak paleti. Sol aramayı veya aktif sayfayı değiştirmez.
-const kaynakPaleti=()=>import('./kaynak-arama.js?v=69').then(m=>m.kaynakPaletiAc(ara)).catch(()=>bildir('Klinik arama açılamadı. Sayfayı yenile.'));
+const kaynakPaleti=()=>import('./kaynak-arama.js?v=72').then(m=>m.kaynakPaletiAc(ara)).catch(()=>bildir('Klinik arama açılamadı. Sayfayı yenile.'));
 ara.onclick=kaynakPaleti;
 document.addEventListener('keydown',e=>{
  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='k'){e.preventDefault();kaynakPaleti();return}

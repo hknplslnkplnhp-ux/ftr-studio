@@ -52,6 +52,7 @@
 .kp-settings summary{cursor:pointer;color:var(--acik);font-weight:650}
 .kp-settings label{display:block;margin:.65rem 0;color:var(--acik2)}
 .kp-settings input{display:block;width:100%;background:var(--ortu2);border:1px solid var(--ortu3);border-radius:6px;padding:.45rem .55rem;color:var(--acik)}
+.kp-settings .kp-hatirla{display:flex;align-items:center;gap:.5rem;min-height:2.2rem}.kp-settings .kp-hatirla input{width:1.15rem;height:1.15rem;flex:none}
 .kp-settings p{margin:.55rem 0;font-size:.77rem;color:var(--acik2);max-width:none}
 .kp-settings-actions{display:flex;gap:.55rem;flex-wrap:wrap}
 .kp-footer{padding:.72rem 1.15rem;border-top:1px solid var(--ortu3);color:var(--acik2);font-size:.72rem;line-height:1.4}
