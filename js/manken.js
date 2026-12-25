@@ -75,10 +75,7 @@ class Figur{
 // Xbot kemik eksenlerinin işaretleri (render.html bacakDene() ile gözle doğrulanır)
 export const BACAK={rot:1,dorsi:-1,inv:-1};
 // omuz açıları -> kol yönü (sağ kol): fleks, abd ve skapular düzlem
-export const yon={
- fleks:d=>[0,-Math.cos(rad(d)),Math.sin(rad(d))],
- abd:d=>[-Math.sin(rad(d)),-Math.cos(rad(d)),0],
- skap:(d,p=35)=>[-Math.sin(rad(d))*Math.cos(rad(p)),-Math.cos(rad(d)),Math.sin(rad(d))*Math.sin(rad(p))]};
+export {yon} from './manken-yon.js'; // saf sabit ayrı dosyada (açılışta three.js yüklenmesin)
 // yatış yükseklikleri (kök hattı, m): sedye üstü .675
 export const YAT={yuz:.8,yan:.88};
 export class Sahne{

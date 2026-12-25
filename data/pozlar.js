@@ -1,6 +1,6 @@
 // Muayene pozları. Her kare statik görsele dönüştürülür (tools/kareler.mjs); ok koordinatları izdüşümle JSON'a yazılır.
 // Ok türleri: hareket = eklem hareketi, kuvvet = hekimin uyguladığı, caba = hastanın uyguladığı
-import {yon} from '../js/manken.js';import {servikalPoz} from './pozlar-servikal.js';import {POZ_ISLEV} from './pozlar-kayit.js';import {T} from './testler.js';
+import {yon} from '../js/manken-yon.js';import {servikalPoz} from './pozlar-servikal.js';import {POZ_ISLEV} from './pozlar-kayit.js';import {T} from './testler.js';
 const dikMi=k=>{const d=k.yer.map((v,i)=>v-k.bak[i]);return Math.abs(d[1])/Math.hypot(...d)};
 const TAMBEDEN=['torakal','lomber','si','kalca']; // bütün gövde kadraja alınır
 const {fleks,abd,skap}=yon,n3=a=>{const l=Math.hypot(...a);return a.map(x=>x/l)};
