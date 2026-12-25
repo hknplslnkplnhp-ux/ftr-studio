@@ -6,6 +6,7 @@ import {TEDAVI,TEDAVI_AB} from '../data/tahlil-tedavi.js';
 import {P,ayristir,yorumla,aralik,bicim,durum} from './tahlil-motor.js';
 import {$,$$,esc} from './ortak.js';
 import {cssYukle} from './daktilo.js';
+import {bagli,bagAc} from './bag.js';
 import {labBanners} from './klinik-kaynak.js';
 import {acilYol,supheli,SORU,KAYNAK} from '../data/acil-yol.js';
 
@@ -19,7 +20,7 @@ const konum=(v,lo,hi)=>Math.max(3,Math.min(97,25+50*(v-lo)/(hi-lo)));
 const cetvel=(v,lo,hi,yon)=>`<span class="lb-cetvel dolu${yon<0?' d':yon>0?' y':''}" aria-hidden="true"><i style="left:${konum(v,lo,hi).toFixed(1)}%"></i></span>`;
 const TON={acil:'Acil',uyari:'Dikkat',bilgi:'Bilgi'};
 // "Ne yapmalı?": amaç ve hedef, sırayla adımlar, dikkat edilecekler
-const yapHtml=t=>t?`<section class="lb-yap"><h4>Ne yapmalı?</h4><p class="lb-amac"><b>Amaç ve hedef</b>${esc(t.amac)}</p><ol>${t.adim.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><div class="lb-dikkat"><b>Nelere dikkat</b><ul>${t.dikkat.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></section>`:'';
+const yapHtml=t=>t?`<section class="lb-yap"><h4>Ne yapmalı?</h4><p class="lb-amac"><b>Amaç ve hedef</b>${bagli(t.amac)}</p><ol>${t.adim.map(x=>`<li>${bagli(x)}</li>`).join('')}</ol><div class="lb-dikkat"><b>Nelere dikkat</b><ul>${t.dikkat.map(x=>`<li>${bagli(x)}</li>`).join('')}</ul></div></section>`:'';
 
 // ---- asit-baz haritası: pCO₂ (x) – HCO₃ (y), eş-pH doğruları orijinden geçer: HCO₃ = 0,03 × pCO₂ × 10^(pH − 6,1) ----
 function abHarita(n){const X=x=>40+(x-10)*3.25,Y=y=>218-y*4,eg=ph=>0.03*10**(ph-6.1),ust=50,sag=90;
@@ -52,19 +53,19 @@ function abHtml(ab){if(!ab)return`<section class="lb-kart lb-ab bos"><header><sp
   ${ab.uyari.map(u=>`<p class="lb-not">${esc(u)}</p>`).join('')}
   <div class="lb-ab-iki"><div class="lb-ab-sol">${abHarita(ab.nokta)}<p class="lb-kucuk">Gölgeli bant normal pH (7,35–7,45), kutu normal pCO₂ ve HCO₃. Nokta hastanın yeri; doğrular eş-pH çizgileridir.</p></div>
   <ol class="lb-adim">${ab.adim.map(([ad,sonuc,ayr],i)=>`<li><i>${i+1}</i><div><span class="lb-ust">${esc(ad)}</span><b>${esc(sonuc)}</b><p>${esc(ayr)}</p></div></li>`).join('')}</ol></div>
-  ${ab.tani.map(t=>`<details class="lb-ab-tani"${ab.tani.length<3?' open':''}><summary><b>${esc(t.ad)}</b><small>nedenler ve sonraki adım</small></summary><div class="lb-iki"><div><h4>Olası nedenler</h4><ul>${t.neden.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h4>Sonraki adım</h4><ul>${t.bak.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>${yapHtml(TEDAVI_AB[t.id])}${t.ftr?`<p class="lb-ftr"><b>FTR’de</b>${esc(t.ftr)}</p>`:''}</details>`).join('')}
+  ${ab.tani.map(t=>`<details class="lb-ab-tani"${ab.tani.length<3?' open':''}><summary><b>${esc(t.ad)}</b><small>nedenler ve sonraki adım</small></summary><div class="lb-iki"><div><h4>Olası nedenler</h4><ul>${t.neden.map(x=>`<li>${bagli(x)}</li>`).join('')}</ul></div><div><h4>Sonraki adım</h4><ul>${t.bak.map(x=>`<li>${bagli(x)}</li>`).join('')}</ul></div></div>${yapHtml(TEDAVI_AB[t.id])}${t.ftr?`<p class="lb-ftr"><b>FTR’de</b>${bagli(t.ftr)}</p>`:''}</details>`).join('')}
  </section>`}
 
 // "Acil yol": girilen değere ve hekimin yanıtlarına göre sırayla ilk adımlar. Yanıtlar (kilo, keton…) saklanmaz.
 const soruHtml=(id,ek)=>{const q=SORU[id],v=ek[id];return q.tur==='sayi'?`<label class="ay-s"><span>${esc(q.ad)}</span><input type="text" inputmode="decimal" autocomplete="off" data-ay-sayi="${id}" value="${v!=null?String(v).replace('.',','):''}"></label>`:`<div class="ay-s" role="group" aria-label="${esc(q.ad)}"><span>${esc(q.ad)}</span><div class="ay-sec">${q.sec.map(([d,a])=>`<button type="button" data-ay-sec="${id}:${d}" aria-pressed="${v===d}">${esc(a)}</button>`).join('')}</div></div>`};
-function yolHtml(s){const yol=acilYol(s.g,s.ek,s.isaret),sp=supheli(s.g);if(!yol.length&&!sp.length)return'';
+function yolHtml(s){const yol=acilYol(s.g,s.ek,s.isaret,s.cins),sp=supheli(s.g);if(!yol.length&&!sp.length)return'';
  const soru=[...new Set(yol.flatMap(y=>y.soru))];
  return`<section class="lb-bolum ay"><h2>Acil yol <small>şimdi ne yapmalı, sırayla</small></h2>${sp.map(x=>`<p class="ay-sup" role="alert"><b>Önce doğrula.</b> ${esc(x)}</p>`).join('')}
  ${soru.length?`<div class="ay-sorular"><b>Yanıtla, adımlar sana göre değişsin</b><div>${soru.map(q=>soruHtml(q,s.ek)).join('')}</div><small>Bu yanıtlar kaydedilmez, sayfadan çıkınca silinir.</small></div>`:''}
  ${yol.map(y=>`<article class="ay-kart ${y.ton}" data-ay="${y.id}"><header><span>${esc(y.ad)}</span><h3>${esc(y.karar)}</h3>${y.hesap?`<p>${esc(y.hesap)}</p>`:''}</header>
-  <p class="ay-cagir">${esc(y.cagir)}</p>${y.eksik.length?`<p class="ay-eksik"><b>Eksik:</b> ${y.eksik.map(esc).join(', ')}</p>`:''}
-  <ol class="ay-adim">${y.adim.map(a=>`<li><span class="ay-z">${esc(a.z)}</span><div><b>${esc(a.b)}</b>${a.m.map(m=>`<p>${esc(m)}</p>`).join('')}${a.k?`<a href="${esc(KAYNAK[a.k][1])}" target="_blank" rel="noopener noreferrer">${esc(KAYNAK[a.k][0])} ↗</a>`:'<small>Genel yaklaşım, kılavuz alıntısı değil</small>'}</div></li>`).join('')}</ol>
-  <div class="lb-iki"><div><h4>Neleri düşün, nasıl ayır</h4><dl class="ay-dusun">${y.dusun.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div><div><h4>Sakın</h4><ul>${y.yanlis.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>
+  <p class="ay-cagir">${bagli(y.cagir)}</p>${y.eksik.length?`<p class="ay-eksik"><b>Eksik:</b> ${y.eksik.map(esc).join(', ')}</p>`:''}
+  <ol class="ay-adim">${y.adim.map(a=>`<li><span class="ay-z">${esc(a.z)}</span><div><b>${esc(a.b)}</b>${a.m.map(m=>`<p>${bagli(m)}</p>`).join('')}${a.k?`<a href="${esc(KAYNAK[a.k][1])}" target="_blank" rel="noopener noreferrer">${esc(KAYNAK[a.k][0])} ↗</a>`:'<small>Genel yaklaşım, kılavuz alıntısı değil</small>'}</div></li>`).join('')}</ol>
+  <div class="lb-iki"><div><h4>Neleri düşün, nasıl ayır</h4><dl class="ay-dusun">${y.dusun.map(([a,b])=>`<dt>${bagli(a)}</dt><dd>${bagli(b)}</dd>`).join('')}</dl></div><div><h4>Sakın</h4><ul>${y.yanlis.map(x=>`<li>${bagli(x)}</li>`).join('')}</ul></div></div>
   <div class="ay-dg"><button type="button" class="lb-dg" data-ay-sor="${esc(y.ad+': '+y.karar.split(':')[0]+', acil yaklaşım ve tedavi')}">Kaynaklarla NVIDIA’ya sor →</button>${y.sinyal?`<button type="button" class="lb-dg" data-ks-open="${y.sinyal}">Kılavuz ve kitaplar →</button>`:''}</div></article>`).join('')}
  ${yol.length?'<p class="lb-kucuk">Erişkin içindir; gebelik ve çocukta kullanma. İlacı vermeden önce dozu kurum protokolü ve sorumlu hekimle doğrula.</p>':''}</section>`}
 
@@ -72,20 +73,20 @@ function sonucHtml(y,s){const n=Object.keys(y.d).length;
  if(!n)return`<section class="lb-kart lb-bos"><span class="lb-ust">Nasıl çalışır</span><h3>Bir değer yaz, gerisini birlikte okuyalım</h3><ol><li><b>Tek değer:</b> derecesini, tek başına ne söyleyip ne söyleyemediğini, olası nedenleri ve FTR’deki anlamını veririm.</li><li><b>Eksik değer:</b> hangi sonucu eklersen yorumun netleşeceğini söylerim. Örnek: sodyumun yanına klor girersen asit-baz ipucu çıkar.</li><li><b>Birlikte okuma:</b> değerler arasındaki örüntüleri (kalsiyum + albumin + PTH, AST + CK, hemoglobin + MCV + ferritin) kendim kurarım.</li><li><b>Asit-baz:</b> pH, pCO₂ ve HCO₃ ile beş adımlı okuma ve harita.</li></ol><p class="lb-kucuk">Denemek için bir örnek seç:</p><div class="lb-cipler">${ORNEK.map(([ad],i)=>`<button type="button" class="lb-cip" data-lb-ornek="${i}">${esc(ad)}</button>`).join('')}</div></section>${abHtml(null)}`;
  const dis=y.bulgu.length,abGoster=y.ab||['na','cl','k'].some(i=>s.g[i]!=null);
  return`<div class="lb-ozet${y.acil.length?' acil':''}"><span><b>${n}</b> değer · <b>${dis}</b> aralık dışı</span>${y.acil.length?`<strong>Acil değerlendir: ${y.acil.map(esc).join(', ')}</strong>`:''}</div>
- ${yolHtml(s)}${acilYol(s.g,s.ek,s.isaret).some(x=>x.sinyal)?'':labBanners(s.g)}
+ ${yolHtml(s)}${acilYol(s.g,s.ek,s.isaret,s.cins).some(x=>x.sinyal)?'':labBanners(s.g)}
  ${abGoster?abHtml(y.ab):''}
- ${y.oruntu.length?`<section class="lb-bolum"><h2>Birlikte okuma <small>değerler arasındaki örüntüler</small></h2>${y.oruntu.map(o=>`<article class="lb-kart lb-oruntu ${o.ton}"><span class="lb-ton">${TON[o.ton]}</span><h3>${esc(o.baslik)}</h3>${o.metin.map(m=>`<p>${esc(m)}</p>`).join('')}</article>`).join('')}</section>`:''}
+ ${y.oruntu.length?`<section class="lb-bolum"><h2>Birlikte okuma <small>değerler arasındaki örüntüler</small></h2>${y.oruntu.map(o=>`<article class="lb-kart lb-oruntu ${o.ton}"><span class="lb-ton">${TON[o.ton]}</span><h3>${esc(o.baslik)}</h3>${o.metin.map(m=>`<p>${bagli(m)}</p>`).join('')}</article>`).join('')}</section>`:''}
  ${y.eksik.length?`<section class="lb-bolum lb-eksik"><h2>Bunu da girersen <small>yorum netleşir</small></h2><ul>${y.eksik.map(e=>`<li><button type="button" class="lb-cip" data-lb-git="${e.id}">+ ${esc(e.ad)}</button><span>${esc(e.neden)}</span></li>`).join('')}</ul></section>`:''}
  ${dis?`<section class="lb-bolum"><h2>Tek tek <small>her değer kendi başına</small></h2>${y.bulgu.map((b,i)=>{const t=b.taraf,p=b.p;return`<details class="lb-kart lb-bulgu${b.kritik?' acil':''}"${i<2?' open':''}><summary><span class="lb-b-ad"><b>${esc(t.ad)}</b>${b.derece?`<em>${esc(b.derece)}</em>`:''}</span><span class="lb-b-deger"><b>${bicim(b.v,p.ond??1)}</b> ${esc(p.birim)}<small>aralık ${refYazi(p,s.cins)}</small></span>${cetvel(b.v,b.lo,b.hi,b.yon)}</summary>
-   <p class="lb-tek"><b>Tek başına ne söyler?</b> ${esc(t.tek)}</p><p class="lb-kucuk"><a href="#/kaynaklar/${encodeURIComponent(t.ad)}">Bu bulgu için kaynak ara →</a></p>
+   <p class="lb-tek"><b>Tek başına ne söyler?</b> ${bagli(t.tek)}</p><p class="lb-kucuk"><a href="#/kaynaklar/${encodeURIComponent(t.ad)}">Bu bulgu için kaynak ara →</a></p>
    ${yapHtml(TEDAVI[p.id]?.[b.yon<0?'dusuk':'yuksek'])}
-   <div class="lb-iki"><div><h4>Olası nedenler</h4><ul>${t.neden.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h4>Başka nelere bak</h4><ul>${t.bak.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>
-   ${t.ftr?`<p class="lb-ftr"><b>FTR’de</b>${esc(t.ftr)}</p>`:''}${p.tipik?'<p class="lb-kucuk">Bu parametrenin aralığı tipik erişkin aralığıdır; kendi laboratuvarının aralığıyla karşılaştır.</p>':''}</details>`}).join('')}</section>`:'<section class="lb-kart"><h3>Girilen değerlerin hepsi aralıkta</h3><p>Normal bir sonuç da bilgidir: birlikte okuma ve eksik değer önerilerine bak.</p></section>'}
+   <div class="lb-iki"><div><h4>Olası nedenler</h4><ul>${t.neden.map(x=>`<li>${bagli(x)}</li>`).join('')}</ul></div><div><h4>Başka nelere bak</h4><ul>${t.bak.map(x=>`<li>${bagli(x)}</li>`).join('')}</ul></div></div>
+   ${t.ftr?`<p class="lb-ftr"><b>FTR’de</b>${bagli(t.ftr)}</p>`:''}${p.tipik?'<p class="lb-kucuk">Bu parametrenin aralığı tipik erişkin aralığıdır; kendi laboratuvarının aralığıyla karşılaştır.</p>':''}</details>`}).join('')}</section>`:'<section class="lb-kart"><h3>Girilen değerlerin hepsi aralıkta</h3><p>Normal bir sonuç da bilgidir: birlikte okuma ve eksik değer önerilerine bak.</p></section>'}
  ${y.hesap.length||y.ab?.hesap?.length?`<section class="lb-bolum"><h2>Hesaplananlar</h2><table class="lb-hesap"><tbody>${[...y.hesap,...(y.ab?.hesap||[])].map(([a,d])=>`<tr><th scope="row">${esc(a)}</th><td>${esc(d)}</td></tr>`).join('')}</tbody></table></section>`:''}
  ${y.normal.length?`<p class="lb-kucuk">Aralıkta: ${y.normal.map(i=>esc(P[i].ad)).join(', ')}.</p>`:''}
  <p class="lb-uyari-alt">Karar desteğidir, tanı koymaz. Dozlar erişkin için genel bilgidir; kurum protokolü, kilo ve böbrek işlevi ile doğrula. Eşikler yaygın sınıflamalardır; kliniği, öyküyü ve önceki değerleri görmez. İçerik hekim kontrolü bekliyor.</p>`}
 
-export async function tahlil(kap){cssYukle('css/tahlil.css','css/klinik-kaynak.css');const s=oku();s.ek={};let sekme='biyo';
+export async function tahlil(kap){cssYukle('css/tahlil.css','css/bag.css','css/klinik-kaynak.css');const s=oku();s.ek={};let sekme='biyo';
  const girdiHtml=p=>{const v=s.g[p.id];return`<label class="lb-g" data-lb-kutu="${p.id}"><span class="lb-g-ad">${esc(p.ad)}</span><input type="text" inputmode="decimal" autocomplete="off" data-lb="${p.id}" value="${v!=null?String(v).replace('.',','):''}" aria-label="${esc(p.ad)}${p.birim?' ('+esc(p.birim)+')':''}"><small><span data-lb-ref="${p.id}">${refYazi(p,s.cins)}</span>${p.birim?' '+esc(p.birim):''}</small><span class="lb-cetvel" aria-hidden="true"><i></i></span></label>`};
  kap.innerHTML=`<div class="lb">
   <header class="lb-hero"><div><span class="lb-etiket">Lab masası</span><h1>Değeri yaz, birlikte okuyalım</h1><p>Kliniğin laboratuvar ekranındaki parametreler. Tek değer ne söyler, hangi değerle netleşir, ayırıcı tanıda ne var, FTR’de neden önemli.</p></div>
@@ -113,6 +114,7 @@ export async function tahlil(kap){cssYukle('css/tahlil.css','css/klinik-kaynak.c
  const giris=e=>{const i=e.target.closest('[data-lb]');if(!i)return;const v=sayi(i.value);if(v==null)delete s.g[i.dataset.lb];else s.g[i.dataset.lb]=v;ciz()};
  const gonder=e=>{if(!e.target.matches('[data-lb-form]'))return;e.preventDefault();const a=$('#lb-hizli',kap),g=ayristir(a.value);if(Object.keys(g).length){doldur(g);a.value='';const ilk=P[Object.keys(g)[0]];if(ilk)sekmeAc(ilk.grup);ciz()}else{a.classList.add('yok');setTimeout(()=>a.classList.remove('yok'),600)}};
  const tik=e=>{const q=x=>e.target.closest(x);let b;
+  if(b=q('[data-bag]')){e.preventDefault();const yk=i=>$(`[data-ay="${i}"]`,kap);bagAc(b.dataset.bag,b,{g:s.g,ek:s.ek,ad:i=>P[i]?.ad,git,yolVar:i=>!!yk(i),yol:i=>yk(i)?.scrollIntoView({block:'start',behavior:'smooth'})});return}
   if(b=q('[data-lb-sekme]')){sekmeAc(b.dataset.lbSekme);if(!b.matches('[role=tab]'))git(PARAM.find(p=>p.grup===sekme).id);return}
   if(b=q('[data-lb-cins]')){s.cins=b.dataset.lbCins;$$('[data-lb-cins]',kap).forEach(x=>x.setAttribute('aria-pressed',x===b));for(const p of PARAM)if(!Array.isArray(p.ref))$(`[data-lb-ref="${p.id}"]`,kap).textContent=refYazi(p,s.cins);ciz();return}
   if(b=q('[data-lb-isaret]')){const id=b.dataset.lbIsaret,v=!s.isaret.includes(id);s.isaret=v?[...s.isaret,id]:s.isaret.filter(x=>x!==id);b.setAttribute('aria-pressed',v);ciz();return}

@@ -1,0 +1,28 @@
+/* Kavram bağlantı penceresi. Yazı tipi ve punto: Claudia (DINish Cn başlık, Heros metin, Plex Mono etiket). Renk: uygulamanın kendi renkleri. */
+@font-face{font-family:"Heros";src:url(../assets/fonts/heros-400.otf) format("opentype");font-weight:400;font-display:swap}
+@font-face{font-family:"Heros";src:url(../assets/fonts/heros-700.otf) format("opentype");font-weight:700;font-display:swap}
+@font-face{font-family:"DINish Cn";src:url(../assets/fonts/dinish-cn-900.woff2) format("woff2");font-weight:900;font-display:swap}
+@font-face{font-family:"Plex Mono";src:url(../assets/fonts/plexmono-500.woff2) format("woff2");font-weight:500;font-display:swap}
+.bg-ic{display:inline;margin:0;padding:0;border:0;background:none;font:inherit;color:inherit;letter-spacing:inherit;text-align:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--hareket);text-decoration-thickness:2px;text-underline-offset:3px;min-height:0}
+.bg-ic:hover{color:var(--hareket)}.bg-ic:focus-visible,.bg button:focus-visible{outline:2px solid var(--hareket);outline-offset:2px}
+.bg-acik{overflow:hidden}
+.bg{width:min(720px,calc(100vw - 24px));max-width:none;max-height:min(88dvh,920px);margin:auto;padding:0;border:1px solid var(--ortu);border-radius:12px;background:var(--kagit);color:var(--yazi);overflow:auto;overscroll-behavior:contain;font:400 16px/1.58 "Heros",Arial,sans-serif}
+.bg::backdrop{background:var(--ortu-ortu)}
+.bg button{font:inherit;color:inherit;cursor:pointer}
+.bg header{padding:0 28px 22px;background:var(--ortu);color:var(--acik)}
+.bg-ust{display:flex;justify-content:space-between;gap:16px;margin:0 -12px}
+.bg-ust>*,.bg h3,.bg-d small{font:500 11px/1.4 "Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase}
+.bg-ust button,.bg-ust span{padding:0 12px;min-height:48px;display:flex;align-items:center;border:0;background:none;color:var(--acik2);font:500 11px/1.4 "Plex Mono",monospace;text-align:left}.bg-ust button:hover{color:var(--acik)}
+.bg h2{margin:6px 0 12px;font:900 clamp(36px,6vw,54px)/.92 "DINish Cn","Arial Narrow",sans-serif;letter-spacing:-.004em;text-transform:uppercase;text-wrap:balance;color:inherit;outline:0}
+.bg-tek{margin:0;max-width:58ch;font-size:clamp(16px,1.3vw,19px);line-height:1.5;text-wrap:pretty}
+.bg header .bg-ic{text-decoration-color:currentColor}.bg header .bg-ic:hover{color:inherit;opacity:.8}
+.bg-govde{padding:4px 28px 24px}.bg section{padding:18px 0;border-bottom:1px solid var(--cizgi)}
+.bg h3{margin:0 0 8px;color:var(--yazi2)}.bg p{margin:0;text-wrap:pretty}.bg ul{margin:0;padding-left:1.1em}.bg li+li{margin-top:4px}
+.bg dl{margin:0;display:grid;grid-template-columns:minmax(130px,.4fr) 1fr;gap:6px 18px}.bg dt{font-weight:700}.bg dd{margin:0}
+.bg-degerler{display:flex;flex-wrap:wrap;gap:8px}.bg-d{display:grid;gap:2px;align-content:center;min-width:84px;min-height:52px;padding:7px 12px;border:1px solid var(--cizgi-koyu);border-radius:6px;background:var(--kagit-saf);text-align:left}
+.bg-d small{letter-spacing:.06em;text-transform:none;color:var(--yazi2)}.bg-d b{font:700 19px/1.1 "Heros",Arial,sans-serif}.bg-d.yok{border-style:dashed;background:none}.bg-d.yok b{font-size:15px;font-weight:400}button.bg-d:hover{border-color:var(--hareket)}
+.bg .bg-yol{margin-top:12px;min-height:44px;padding:8px 16px;border:0;border-radius:6px;background:var(--ortu);color:var(--acik);font-weight:700;text-align:left}
+.bg-komsu{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}.bg-komsu button{display:grid;gap:3px;align-content:start;padding:12px 14px;border:1px solid var(--cizgi-koyu);border-radius:6px;background:var(--kagit-saf);text-align:left}
+.bg-komsu button:hover{border-color:var(--hareket)}.bg-komsu b{font-size:17px;line-height:1.25}.bg-komsu span{font-size:14px;line-height:1.45;color:var(--yazi2)}
+.bg .bg-not{margin-top:16px;font-size:14px;line-height:1.5;color:var(--yazi2)}
+@media(max-width:560px){.bg{width:100vw;max-height:92dvh;margin:auto 0 0;border-radius:12px 12px 0 0}.bg header{padding:0 18px 18px}.bg-govde{padding:0 18px 24px}.bg dl{grid-template-columns:1fr;gap:0}.bg dd{margin-bottom:8px}}
