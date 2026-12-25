@@ -1,6 +1,6 @@
 // Oda: #/oda. Servis krokisi + "hocam sorarsa" yanıt çubuğu + yataktan konuya, anamneze ve testlere geçiş.
 // Hasta kaydı yalnız bu cihazda (D().oda; yedeğe girer, depoya ve yayına girmez). Soyadı anında baş harfe çevrilir.
-// Excel çizelgesi cihazda okunur (js/oda-motor.js xlsxOku), dosya hiçbir yere gönderilmez. Yatan hastalıklar Konu çalışma planını öne çeker.
+// Excel çizelgesi cihazda okunur (js/oda-motor.js xlsxCizelgeOku), dosya hiçbir yere gönderilmez. Yatan hastalıklar Konu çalışma planını öne çeker.
 import * as O from './oda-motor.js';import {HOCA,HOCARENK} from '../data/oda.js';import {KONU as TEMEL,KARSI} from '../data/konu.js';import * as M from './konu-motor.js';
 import {D,kaydet} from './depo.js';import {$,$$,esc,bildir} from './ortak.js';import {cssYukle} from './daktilo.js';import {BOLGEAD} from '../data/testler.js';import {fotoEkrani} from './oda-foto.js';
 
@@ -42,7 +42,7 @@ export function oda(k){cssYukle('css/konu.css','css/oda.css');let hoca='',soru='
    ${hazir.length?`<ul class="od-hazir">${hazir.map(x=>`<li><a href="#/konu/${x.t.id}${x.sn?'/'+x.sn:''}"><span class="od-hz-ad"><strong>${esc(x.t.ad)}</strong><small>${x.od.map(esc).join(', ')}${x.sn?' · sıradaki: '+M.SEVIYE[x.sn].ad:' · dört seviye tamam'}</small></span>${sonda(kd,x.t.id)}<b>${Math.round(x.u*100)}%</b></a></li>`).join('')}</ul>`:'<p class="kt-bos">Bir yatağa hastalık girdiğinde, kütüphanedeki konusu buraya düşer.</p>'}
    ${kartsiz.length?`<p class="od-kartsiz">Kartı olmayan tanılar: ${kartsiz.map(t=>`<button type="button" class="cip" data-istek="${esc(t)}">${esc(t)} · istek defterine ekle</button>`).join('')}</p>`:''}
    ${tanisiz.length?`<p class="od-kartsiz">${tanisiz.length} hastanın tanısı girilmemiş: ${tanisiz.slice(0,12).map(y=>`<button type="button" class="cip" data-yatak="${y.k}">${esc(y.odaAd)} · ${esc(y.h)}</button>`).join('')}</p>`:''}</section>
-  <section class="kt-bolum od-cizelge"><div class="kt-bolum-bas"><h2>Oda takip çizelgesi</h2><p>Kliniğin Excel dosyasını seç. Dosya bu cihazda okunur, hiçbir yere gönderilmez; soyadı anında baş harfe çevrilir ve tam soyadı saklanmaz. Girdiğin tanılar korunur, yatak değiştiren hastanın tanısı peşinden gelir.</p></div>
+  <section class="kt-bolum od-cizelge"><div class="kt-bolum-bas"><h2>Oda takip çizelgesi</h2><p>Kliniğin Excel dosyasını seç. Tüm çalışma sayfaları taranır. Dosya bu cihazda okunur, hiçbir yere gönderilmez; soyadı anında baş harfe çevrilir ve tam soyadı saklanmaz. Girdiğin tanılar korunur, yatak değiştiren hastanın tanısı peşinden gelir.</p></div>
    <div class="od-arac"><label class="dg od-dosya">Excel çizelgesini yükle<input type="file" accept=".xlsx" data-excel></label>${geriAl?'<button type="button" class="dg ikincil" data-gerial>Yüklemeyi geri al</button>':''}<button type="button" class="dg ikincil" data-bosalt>Bütün hastaları sil</button></div>
    <p class="kt-uyari">Kayıt yalnız bu cihazda durur (Ayarlar’daki yedeğe girer). Telefonla bilgisayar arasında taşımak için yedeği dışa aktarıp öbür cihazda içe aktar ya da çizelgeyi iki cihazda da yükle. Ad, oda ve tanı birlikte hastayı tanıtır: ekranını ve yedek dosyanı paylaşma.</p></section>
   <dialog class="od-pencere" id="od-pencere" aria-label="Yatak"></dialog><dialog class="od-pencere of-pencere" id="od-foto" aria-label="Fotoğraftan güncelle"></dialog></div>`;
@@ -91,9 +91,11 @@ export function oda(k){cssYukle('css/konu.css','css/oda.css');let hoca='',soru='
  k.onsubmit=e=>{const g=e.target.closest('.od-bekform');if(g){e.preventDefault();const y=O.bekleyenEkle(S(),{h:g.h.value,hoca:g.hoca.value,cins:g.cins.value,tani:g.tani.value});if(!y)return bildir('Bu hasta zaten listede ya da serviste.');kaydet();ciz();return bildir(`${y.h} bekleyenlere eklendi.`)}const f=e.target.closest('.od-form');if(!f)return;e.preventDefault();const d=S(),h=O.hastaAd(f.h.value);
   O.yatakYaz(d,f.dataset.kim,{h,tani:f.tani.value,konu:h?O.eslestir(f.tani.value,HEPSI()):'',hoca:f.hoca.value,cins:f.cins.value,not:f.not.value});kaydet();const kim=f.dataset.kim,bagli=d.yatak[kim].konu;
   ciz();if(bagli)pencere(kim);else bildir(h?'Kaydedildi.':'Yatak boş olarak kaydedildi.')};
- const excelYukle=async dosya=>{try{const d=S(),okunan=O.cizelgeOku(await O.xlsxOku(await dosya.arrayBuffer())),r=O.birlestir(d,okunan);
-   geriAl=JSON.parse(JSON.stringify(d));D().oda=r.durum;kaydet();const z=r.ozet;bildir(`Çizelge yüklendi: ${z.yeni} yeni hasta, ${z.cikan} çıkan${z.tasinan?', '+z.tasinan+' yatak değiştiren':''}. ${z.tanisiz} hastanın tanısı bekliyor.`);ciz()}
-  catch(x){console.error(x);bildir(x.message||'Dosya okunamadı.')}};
+ const excelYukle=async dosya=>{try{const okunan=await O.xlsxCizelgeOku(await dosya.arrayBuffer());if(!k.isConnected)return;const d=S(),eksik=O.eksikYataklar(d,okunan);
+   if(eksik.length&&!window.confirm('Excel '+okunan.yatak.length+' yatak içeriyor. Mevcut çizelgedeki '+eksik.length+' yatak yeni dosyada yok ve kaldırılacak. Devam edilsin mi?'))return bildir('Yükleme iptal edildi; kayıtlar değişmedi.');
+   const r=O.birlestir(d,okunan);
+   geriAl=JSON.parse(JSON.stringify(d));D().oda=r.durum;kaydet();const z=r.ozet;bildir(`Çizelge yüklendi: ${Object.keys(r.durum.oda).length} oda, ${okunan.yatak.length} yatak. ${z.yeni} yeni hasta, ${z.cikan} çıkan${z.tasinan?', '+z.tasinan+' yatak değiştiren':''}. ${z.tanisiz} hastanın tanısı bekliyor.`);ciz()}
+  catch(x){bildir(x.message||'Dosya okunamadı.')}};
  /** Tek kapı: Excel çizelgesi doğrudan işlenir, fotoğraflar onay penceresine gider. */
  const dosyaEkle=async liste=>{const l=[...liste],ex=l.filter(f=>/\.xls[xmb]?$/i.test(f.name)),g=l.filter(f=>!ex.includes(f));
   if(ex.length){if($('#od-foto',k).open)return bildir('Önce fotoğraf penceresini bitir ya da kapat, sonra Excel’i ekle.');if(ex.length>1)return bildir('Bir seferde tek Excel çizelgesi ekle.');if(!/\.xlsx$/i.test(ex[0].name))return bildir('Yalnız .xlsx okunur. Excel’de Farklı Kaydet ile .xlsx yap.');await excelYukle(ex[0])}
@@ -107,3 +109,4 @@ export function oda(k){cssYukle('css/konu.css','css/oda.css');let hoca='',soru='
  const yapistir=e=>{if(!k.isConnected||!$('.od',k))return document.removeEventListener('paste',yapistir);const l=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/')||/\.xls[xmb]?$/i.test(f.name));if(l.length){e.preventDefault();dosyaEkle(l)}};
  if(oda.yapistir)document.removeEventListener('paste',oda.yapistir);document.addEventListener('paste',oda.yapistir=yapistir);
  ciz()}
+
