@@ -119,11 +119,33 @@ async function zipAc(buf){const b=new Uint8Array(buf),g=new DataView(b.buffer,b.
  const adet=g.getUint16(e+10,true),dosya={};let p=g.getUint32(e+16,true);const yazi=new TextDecoder;
  for(let i=0;i<adet;i++){if(g.getUint32(p,true)!==0x02014b50)break;const yontem=g.getUint16(p+10,true),boy=g.getUint32(p+20,true),adB=g.getUint16(p+28,true),ekB=g.getUint16(p+30,true),yorB=g.getUint16(p+32,true),yerel=g.getUint32(p+42,true),ad=yazi.decode(b.subarray(p+46,p+46+adB));
   dosya[ad]={yontem,boy,bas:yerel+30+g.getUint16(yerel+26,true)+g.getUint16(yerel+28,true)};p+=46+adB+ekB+yorB}
- return async ad=>{const d=dosya[ad];if(!d)return null;const ham=b.subarray(d.bas,d.bas+d.boy);if(d.yontem===0)return yazi.decode(ham);if(d.yontem!==8)throw Error('Excel dosyası okunamadı (sıkıştırma türü desteklenmiyor).');
-  return await new Response(new Blob([ham]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}}
-/** ArrayBuffer → Map('A1' → metin). İlk çalışma sayfası okunur. */
-export async function xlsxOku(buf){const oku=await zipAc(buf),ss=await oku('xl/sharedStrings.xml'),ortak=ss?[...etiketSade(ss).matchAll(/<si\b[^>]*?\/>|<si\b[^>]*>([\s\S]*?)<\/si\s*>/g)].map(m=>metinler(m[1]||'')):[];
- let sayfa=null;for(let i=1;i<=20&&!sayfa;i++)sayfa=await oku(`xl/worksheets/sheet${i}.xml`);if(!sayfa)throw Error('Excel dosyasında sayfa bulunamadı.');
- const h=new Map;for(const m of etiketSade(sayfa).matchAll(/<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){const r=/\br="([A-Z]+\d+)"/.exec(m[1]);if(!r||m[2]==null)continue;const t=/\bt="(\w+)"/.exec(m[1])?.[1],v=/<v>([\s\S]*?)<\/v>/.exec(m[2])?.[1];
-  const deger=t==='s'?ortak[+v]:t==='inlineStr'?metinler(m[2]):v!=null?coz(v):'';if(deger!=null&&String(deger).trim()!=='')h.set(r[1],String(deger))}
+ const oku=async ad=>{const d=dosya[ad];if(!d)return null;const ham=b.subarray(d.bas,d.bas+d.boy);if(d.yontem===0)return yazi.decode(ham);if(d.yontem!==8)throw Error('Excel dosyası okunamadı (sıkıştırma türü desteklenmiyor).');
+  let ac;try{ac=new DecompressionStream('deflate-raw')}catch{throw Error('Tarayıcı bu Excel sıkıştırmasını desteklemiyor. FTR Studio uyumlu .xlsx dosyasını kullan veya tarayıcıyı güncelle.')}
+  return await new Response(new Blob([ham]).stream().pipeThrough(ac)).text()};oku.sayfalar=Object.keys(dosya).filter(x=>/^xl\/worksheets\/sheet\d+\.xml$/.test(x)).sort((a,b)=>Number(a.match(/sheet(\d+)/)[1])-Number(b.match(/sheet(\d+)/)[1]));return oku}
+/** Excel'in hücre haritasını XML önekinden, çift/tek tırnaktan ve harf biçiminden bağımsız oku. */
+const nitelik=(s,k)=>[...s.matchAll(/(?:^|\s)([A-Za-z][\w:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].find(m=>m[1]===k)?.slice(2).find(x=>x!==undefined);
+function sayfaHucre(sayfa,ortak){
+ const h=new Map;for(const m of etiketSade(sayfa).matchAll(/<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c\s*>)/g)){const r=nitelik(m[1],'r')?.toUpperCase();if(!r||!/^[A-Z]+\d+$/.test(r)||m[2]==null)continue;const t=nitelik(m[1],'t'),v=/<v(?:\s[^>]*)?>([\s\S]*?)<\/v\s*>/.exec(m[2])?.[1];
+  const deger=t==='s'&&v!=null?ortak[+v]:t==='inlineStr'?metinler(m[2]):v!=null?coz(v):'';if(deger!=null&&String(deger).trim()!=='')h.set(r,String(deger))}
  return h}
+async function xlsxSayfalari(buf){
+ if(buf.byteLength>20*1024*1024)throw Error('Excel dosyası 20 MB sınırını aşıyor.');
+ const oku=await zipAc(buf),ss=await oku('xl/sharedStrings.xml'),ortak=ss?[...etiketSade(ss).matchAll(/<si\b[^>]*?\/>|<si\b[^>]*>([\s\S]*?)<\/si\s*>/g)].map(m=>metinler(m[1]||'')):[];
+ if(!oku.sayfalar.length)throw Error('Excel dosyasında çalışma sayfası bulunamadı.');
+ return {oku,ortak}}
+/** Eski API: ilk sayfanın hücre haritası. */
+export async function xlsxOku(buf){const {oku,ortak}=await xlsxSayfalari(buf);return sayfaHucre(await oku(oku.sayfalar[0]),ortak)}
+/** Bütün sayfalarda yatak çizelgesi ara; tek ve en kapsamlı tabloyu seç. Hasta verisi yalnız cihazda kalır. */
+export async function xlsxCizelgeOku(buf){
+ const {oku,ortak}=await xlsxSayfalari(buf);let adaylar=[],etiket=0;
+ for(const p of oku.sayfalar){const h=sayfaHucre(await oku(p),ortak);etiket+=[...h.values()].filter(x=>/^yatak\s*\d+$/.test(sade(x))).length;
+  const c=cizelgeOku(h);if(!c.yatak.length)continue;
+  const kim=c.yatak.map(y=>yatakKimlik(y.oda,y.no));
+  if(new Set(kim).size!==kim.length)throw Error('Excel çizelgesinde yinelenen oda/yatak numarası var. Aynı yatak iki kez okunuyor; kayıtlar değiştirilmedi.');
+  adaylar.push({...c,sayfa:Number(p.match(/sheet(\d+)/)[1])})}
+ if(!adaylar.length)throw Error(etiket?'YATAK etiketleri bulundu ancak oda numaraları eşleştirilemedi. ODA 1 / ÖZEL ODA 1 ve YATAK 1 biçimini kontrol et.':'Excel sayfalarında YATAK 1, YATAK 2 gibi yatak hücresi bulunamadı. Oda takip çizelgesini seç.');
+ adaylar.sort((a,b)=>b.yatak.length-a.yatak.length);
+ const a=adaylar[0],ayni=adaylar.filter(x=>x.yatak.length===a.yatak.length);
+ if(ayni.length>1&&ayni.some(x=>JSON.stringify([x.yatak,x.kota])!==JSON.stringify([a.yatak,a.kota])))throw Error('Excel içinde birden fazla farklı oda takip çizelgesi bulundu. Yüklemek istediğin sayfayı ayrı .xlsx dosyası olarak kaydet.');
+ return a}
+export function eksikYataklar(d,okunan){const kim=new Set(okunan.yatak.map(y=>yatakKimlik(y.oda,y.no)));return Object.keys(d.yatak).filter(k=>!kim.has(k))}

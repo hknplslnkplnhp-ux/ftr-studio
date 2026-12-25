@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {xlsxOku,cizelgeOku,birlestir,bosOda} from '../js/oda-motor.js';
+import {xlsxOku,xlsxCizelgeOku,cizelgeOku,birlestir,bosOda,eksikYataklar} from '../js/oda-motor.js';
 
 // Small valid ZIP fixture containing only synthetic XML; never put hospital files in the repository.
 function crc32(b){let n=0xffffffff;for(const x of b){n^=x;for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0)}return (n^0xffffffff)>>>0}
@@ -47,4 +47,29 @@ test('partial quota table keeps previously known quotas',()=>{
  const current=bosOda(),parsed=cizelgeOku(new Map([['A4','ODA 1'],['B4','YATAK 1'],['D4','Örnek Hoca'],['E4','E'],['M3','Toplam Kontrolü'],['Q3','OLMASI GEREKEN'],['U3','OLMASI GEREKEN'],['M5','Örnek Hoca'],['Q5','1'],['U5','2'],['M6','Not: eksik']]));
  const result=birlestir(current,parsed).durum;
  assert.deepEqual(result.kota.M,current.kota.M);assert.deepEqual(result.kota['Ö'],{ozel:1,normal:2});
+});
+
+
+test('skip cover sheet and locate a non-first ward worksheet',async()=>{
+ const b=zip({'xl/worksheets/sheet1.xml':xml('',p=>inline(p,'A1','Kapak')),
+  'xl/worksheets/sheet7.xml':xml('x',bases)});
+ const p=await xlsxCizelgeOku(b);
+ assert.equal(p.sayfa,7);assert.equal(p.yatak.length,2);
+ assert.equal(eksikYataklar(bosOda(),p).length,27);
+});
+test('single quote attributes, lowercase cell references and namespace prefix',async()=>{
+ const b=zip({'xl/worksheets/sheet1.xml':xml('x',bases).replace(/r="([A-Z]+\d+)"/g,(_,r)=>"r='"+r.toLowerCase()+"'")});
+ assert.equal((await xlsxCizelgeOku(b)).yatak.length,2);
+});
+test('reject two different equally complete ward sheets',async()=>{
+ const a=xml('',bases),b=xml('',bases).replace('Örnek Hasta','Farklı Kişi');
+ await assert.rejects(xlsxCizelgeOku(zip({'xl/worksheets/sheet1.xml':a,'xl/worksheets/sheet2.xml':b})),/birden fazla farklı/);
+});
+test('reject repeated room-bed identity',async()=>{
+ const sh=xml('',p=>inline(p,'A4','ODA 1')+inline(p,'B4','YATAK 1')+inline(p,'B5','YATAK 1'));
+ await assert.rejects(xlsxCizelgeOku(zip({'xl/worksheets/sheet1.xml':sh})),/yinelenen/);
+});
+test('explain missing room separately from missing bed labels',async()=>{
+ await assert.rejects(xlsxCizelgeOku(zip({'xl/worksheets/sheet1.xml':xml('',p=>inline(p,'B4','YATAK 1'))})),/oda numaraları/);
+ await assert.rejects(xlsxCizelgeOku(zip({'xl/worksheets/sheet1.xml':xml('',p=>inline(p,'B4','Başlık'))})),/yatak hücresi bulunamadı/);
 });
