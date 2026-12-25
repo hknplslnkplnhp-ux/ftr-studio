@@ -1,6 +1,6 @@
 /* FTR STUDIO — Lab masası (js/tahlil.js) */
 .r-tahlil{max-width:1360px}
-.lb{display:grid;gap:1.1rem}
+.lb{display:grid;gap:1.1rem;container:lb/inline-size}
 .lb-ust{display:block;font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--yazi2)}
 .lb-kucuk{font-size:.8rem;line-height:1.45;color:var(--yazi2);margin:.5rem 0 0}
 
@@ -87,7 +87,7 @@
 .lb-bulgu.acil{border-color:var(--patoloji)}.lb-bulgu.acil .lb-b-ad em{background:var(--patoloji);color:#fff}
 .lb-bulgu>:not(summary){margin-inline:1.1rem}.lb-bulgu>:last-child{margin-bottom:1rem}
 .lb-tek{padding:.6rem .8rem;border-radius:9px;background:var(--levha);margin-top:0!important}
-.lb-iki{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.4rem 1.4rem;margin-top:.6rem}
+.lb-iki{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:.4rem 1.4rem;margin-top:.6rem}
 .lb-iki h4{margin:0 0 .25rem;font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--yazi2)}
 .lb-iki ul{margin:0;padding-left:1.05rem;display:grid;gap:.22rem;font-size:.92rem;line-height:1.45}
 .lb-ftr{margin-top:.8rem!important;padding:.65rem .8rem .7rem;border-radius:9px;background:var(--ortu);color:var(--acik);font-size:.92rem;line-height:1.55}
@@ -137,3 +137,28 @@
 @media(max-width:1180px){.lb-izgara{grid-template-columns:minmax(0,1fr)}.lb-giris{position:static;max-height:none}.lb-hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.lb-ab-iki{grid-template-columns:minmax(0,1fr)}.lb-panel{grid-template-columns:repeat(3,minmax(0,1fr))}.lb-temizle{margin-left:0}.lb-kart{padding:.85rem .9rem}.lb-bulgu{padding:0}.lb-bulgu summary{padding:.75rem .9rem}.lb-bulgu>:not(summary){margin-inline:.9rem}.lb-sekme button{font-size:.78rem}}
 @media(prefers-reduced-motion:reduce){.lb-ab-h,.lb-hizli input.yok{animation:none}}
+/* Acil yol */
+.ay-sup{margin:0 0 .7rem;padding:.75rem .9rem;border-radius:9px;background:#8f1d3f;color:#fff;line-height:1.5}
+.ay-sorular{margin-bottom:.8rem;padding:.8rem .9rem;border-radius:11px;background:var(--kagit-saf);border:1.5px dashed var(--yazi)}
+.ay-sorular>div{display:flex;flex-wrap:wrap;gap:.7rem 1.4rem;margin:.55rem 0 .4rem}
+.ay-s{display:grid;gap:.3rem;font-size:.88rem;align-content:start}
+.ay-s input{width:7.5rem;min-height:2.75rem;padding:.4rem .6rem;border:1.5px solid var(--yazi);border-radius:8px;background:var(--kagit-saf);color:var(--yazi);font-size:16px}
+.ay-s input[aria-invalid]{border-color:#c0264f}
+.ay-sec{display:flex;gap:.4rem}
+.ay-sec button{min-height:2.75rem;min-width:4.2rem;padding:0 .8rem;border:1.5px solid var(--yazi);border-radius:8px;background:var(--kagit-saf);color:var(--yazi);font-weight:600}
+.ay-sec button[aria-pressed=true]{background:var(--yazi);color:var(--kagit-saf)}
+.ay-kart{margin-bottom:1rem;border:1.5px solid var(--yazi);border-radius:12px;background:var(--kagit-saf);overflow:hidden}
+.ay-kart>:not(header){margin-left:1rem;margin-right:1rem}
+.ay-kart header{padding:.8rem 1rem;background:color-mix(in srgb,var(--isik) 30%,var(--kagit-saf))}
+.ay-kart.acil header{background:#a8245a;color:#fff}
+.ay-kart header h3{margin:.1rem 0 0;font-size:1.15rem;color:inherit}.ay-kart header p{margin:.25rem 0 0;font-size:.85rem;color:inherit}
+.ay-cagir{font-weight:650;line-height:1.45}.ay-eksik{font-size:.92rem}
+.ay-adim{list-style:none;padding:0;display:grid;gap:.9rem}
+.ay-adim li{display:grid;grid-template-columns:8.5rem 1fr;gap:.9rem;padding-top:.8rem;border-top:1px solid color-mix(in srgb,var(--yazi) 18%,transparent)}
+.ay-z{font-weight:700;font-size:.86rem;line-height:1.4}
+.ay-adim p{margin:.25rem 0;line-height:1.5}.ay-adim a,.ay-adim small{font-size:.8rem}
+.ay-dusun{margin:0;display:grid;gap:.15rem;line-height:1.45}.ay-dusun dt{font-weight:650}.ay-dusun dd{margin:0 0 .4rem;font-size:.92rem}
+.ay-dg{display:flex;flex-wrap:wrap;gap:.6rem;padding:.6rem 0 1rem}
+.ay{container:ay/inline-size}
+@container ay (max-width:520px){.ay-adim li{grid-template-columns:1fr;gap:.2rem}}
+@container lb (max-width:860px){.lb-izgara{grid-template-columns:minmax(0,1fr)}.lb-giris{position:static;max-height:none}}

@@ -109,10 +109,10 @@ function build(){
  dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dialog.close()}});
  dialog.addEventListener('close',()=>{resetRequest();$('#kp-query',dialog).value='';$('#kp-output',dialog).replaceChildren();trigger?.focus({preventScroll:true})});
 }
-export function kaynakPaletiAc(button){
- trigger=button;if(!dialog)build();if(dialog.open){$('#kp-query',dialog).focus();return}
+export function kaynakPaletiAc(button,soru=''){
+ trigger=button;if(!dialog)build();if(dialog.open&&!soru){$('#kp-query',dialog).focus();return}
  modeManual=false;filter='all';dialog.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.filter==='all')));
- $('#kp-query',dialog).value='';$('#kp-url',dialog).value=prefs.url;$('#kp-token',dialog).value=prefs.token;$('#kp-settings',dialog).open=false;
+ $('#kp-query',dialog).value=soru;$('#kp-url',dialog).value=prefs.url;$('#kp-token',dialog).value=prefs.token;$('#kp-settings',dialog).open=false;
  connection(sifreGerek()?'Erişim şifresini yaz':hasBackend()?'RAG bağlantısı yapılandırılabilir':'NVIDIA için HTTPS sunucu gerekli');
  draw();dialog.showModal();$('#kp-query',dialog).focus();
 }

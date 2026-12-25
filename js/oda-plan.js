@@ -1,7 +1,7 @@
 // Yer bul: yeni hastaya uygun yatak, yoksa en az hasta taşıyarak yer açma planları. Saf, DOM yok, ağ yok.
 // Kural: bir odada tek cinsiyet yatar. Odanın cinsiyetini boş yatağın etiketi değil, içinde yatan (ya da yeri ayrılmış) hasta belirler; tümüyle boş oda iki cinse de açıktır.
 // Yöntem: her odaya bir cinsiyet verilen BÜTÜN dağılımlar denenir. Bir dağılımda yalnız yanlış odada kalan hasta taşınır; bu yüzden bulunan en küçük sayı gerçekten en küçüktür.
-import {odalar} from './oda-motor.js?v=70';
+import {odalar,cinsDuzelt} from './oda-motor.js?v=73';
 const SAHIP=y=>!!(y.h||y.rez),AD={K:'kadın',E:'erkek'};
 export const cinsAd=c=>AD[c]||c;
 /** Odanın bugünkü durumu: K, E, '' (tümüyle boş) ya da X (karma). */
@@ -51,4 +51,4 @@ export function planUygula(d,p,simdi=Date.now()){const n=JSON.parse(JSON.stringi
  for(const m of p.hamle)n.yatak[m.hedef]={...d.yatak[m.k]};
  bosalan.forEach((k,i)=>{n.yatak[k]={hoca:pay[i]||d.yatak[k].hoca,cins:d.yatak[k].cins,h:'',tani:'',konu:'',not:'',rez:'',z:0}});
  for(const[k,y]of Object.entries(n.yatak)){const c=p.oda[k.split('-')[0]];if((c==='K'||c==='E')&&!y.h&&!y.rez)y.cins=c}
- n.guncel=simdi;return n}
+ cinsDuzelt(n);n.guncel=simdi;return n}

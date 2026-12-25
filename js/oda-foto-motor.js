@@ -1,6 +1,6 @@
 // Oda fotoğrafı motoru: saf, DOM yok. OCR kelimeleri (konumlu) → yatak satırları → kullanıcının onaylayacağı öneri → durum.
 // Gizlilik: soyadı burada hemen baş harfe iner (hastaAd); çıktıda tam soyadı bulunmaz. Okunamayan yatağa dokunulmaz.
-import {hastaAd,ayniHasta,hocaHarf,sade,yatakKimlik,dolu} from './oda-motor.js';import {HOCA} from '../data/oda.js';
+import {cinsDuzelt,hastaAd,ayniHasta,hocaHarf,sade,yatakKimlik,dolu} from './oda-motor.js';import {HOCA} from '../data/oda.js';
 const GUN=['pazartesi','sali','carsamba','persembe','cuma','cumartesi','pazar'],BILINEN=new Set(HOCA.map(x=>x[0]));
 const ort=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[s.length>>1]:0};
 const rakam=t=>/^[1-9]$/.test(t)?+t:/^[Iıil|!]$/.test(t)?1:0;
@@ -66,6 +66,6 @@ export function fotoOneri(d,fotolar){const oku={};let bilinmeyen=0;for(const f o
 /** Onaylanan satırları yeni bir durum nesnesine yazar; seçilmeyen yatak aynen kalır. eslesen: tanı → konu kimliği. */
 export function fotoUygula(d,satir,eslesen=()=>'',simdi=Date.now()){const n=JSON.parse(JSON.stringify(d)),ozet={yazilan:0,bosalan:0};
  for(const s of satir){const e=d.yatak[s.k];if(!s.sec||!e)continue;const h=hastaAd(s.h),kay=s.eski&&ayniHasta(d.yatak[s.eski]?.h,h)?d.yatak[s.eski]:h&&ayniHasta(e.h,h)?e:null,tani=h?String(s.tani||'').trim().slice(0,120):'';
-  n.yatak[s.k]={hoca:s.hoca||e.hoca,cins:s.cins==='E'||s.cins==='K'?s.cins:e.cins,h,tani,konu:!tani?'':kay&&kay.tani===tani?kay.konu:eslesen(tani)||'',not:h&&kay?kay.not:'',rez:h?'':String(s.rez||'').slice(0,40),z:h?(kay?.z||simdi):0};
+  n.yatak[s.k]={hoca:s.hoca||e.hoca,cins:s.cins==='E'||s.cins==='K'?s.cins:e.cins,h,tani,konu:!tani?'':kay&&kay.tani===tani?kay.konu:eslesen(tani)||'',not:h&&kay?kay.not:'',rez:h?'':String(s.rez||'').slice(0,40),z:h?(kay?.z||simdi):0,...(h&&kay?.ce?{ce:true,cins:kay.cins}:{})};
   ozet.yazilan++;if(!h&&e.h)ozet.bosalan++}
- if(ozet.yazilan)n.guncel=simdi;return{durum:n,ozet}}
+ if(ozet.yazilan){cinsDuzelt(n);n.guncel=simdi}return{durum:n,ozet}}

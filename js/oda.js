@@ -1,7 +1,7 @@
 // Oda: #/oda. Servis krokisi + "hocam sorarsa" yanıt çubuğu + yataktan konuya, anamneze ve testlere geçiş.
 // Hasta kaydı yalnız bu cihazda (D().oda; yedeğe yalnız kullanıcı isterse girer, depoya ve yayına girmez). Soyadı anında baş harfe çevrilir.
 // Excel çizelgesi cihazda okunur (js/oda-motor.js xlsxCizelgeOku), dosya hiçbir yere gönderilmez. Yatan hastalıklar Konu çalışma planını öne çeker.
-import * as O from './oda-motor.js?v=70';import * as P from './oda-plan.js?v=71';import {HOCA,HOCARENK} from '../data/oda.js';import {KONU as TEMEL,KARSI} from '../data/konu.js';import * as M from './konu-motor.js';
+import * as O from './oda-motor.js?v=73';import * as P from './oda-plan.js?v=73';import {isimCins} from '../data/isim-cins.js';import {HOCA,HOCARENK} from '../data/oda.js';import {KONU as TEMEL,KARSI} from '../data/konu.js';import * as M from './konu-motor.js';
 import {D,kaydet} from './depo.js';import {$,$$,esc,bildir} from './ortak.js';import {cssYukle} from './daktilo.js';import {BOLGEAD} from '../data/testler.js';import {fotoEkrani} from './oda-foto.js';
 
 const S=()=>{const d=D();if(!d.oda||!d.oda.__ok){d.oda=O.onarOda(d.oda);Object.defineProperty(d.oda,'__ok',{value:true,enumerable:false})}return d.oda};
@@ -109,8 +109,11 @@ export function oda(k){cssYukle('css/konu.css','css/oda.css');let hoca='',soru='
   if('taburcu'in b.dataset){O.taburcu(d,b.closest('form').dataset.kim);kaydet();$('#od-pencere',k).close();bildir('Yatak boşaltıldı.');return ciz()}
   if('gerial'in b.dataset&&geriAl){D().oda=geriAl;geriAl=null;kaydet();bildir('Son değişiklik geri alındı.');return ciz()}
   if('bosalt'in b.dataset){if(b.dataset.emin){for(const kim of Object.keys(d.yatak))O.taburcu(d,kim);d.bekleyen=[];kaydet();bildir('Bütün hasta kayıtları silindi.');return ciz()}b.dataset.emin=1;b.textContent='Emin misin? Silmek için yeniden dokun';return}};
+ // Ad yazılınca cinsiyet kendiliğinden seçilir; hekim elle seçtiyse dokunulmaz.
+ k.addEventListener('change',e=>{const f=e.target.closest('.od-form');if(f&&e.target.name==='cins')f.dataset.cinsEl='1'});
+ k.addEventListener('input',e=>{const f=e.target.closest('.od-form');if(!f||e.target.name!=='h'||f.dataset.cinsEl)return;const c=isimCins(e.target.value);if(c)f.cins.value=c});
  k.onsubmit=e=>{const yf=e.target.closest('.od-ybform');if(yf){e.preventDefault();Object.assign(yb,{K:+yf.K.value,E:+yf.E.value,tur:yf.tur.value,hoca:yf.hoca.value});yb.kilit.clear();if(!yb.K&&!yb.E)return bildir('En az bir hasta seç.');return ybHesapla()}const g=e.target.closest('.od-bekform');if(g){e.preventDefault();const y=O.bekleyenEkle(S(),{h:g.h.value,hoca:g.hoca.value,cins:g.cins.value,tani:g.tani.value});if(!y)return bildir('Bu hasta zaten listede ya da serviste.');kaydet();ciz();return bildir(`${y.h} bekleyenlere eklendi.`)}const f=e.target.closest('.od-form');if(!f)return;e.preventDefault();const d=S(),h=O.hastaAd(f.h.value);
-  O.yatakYaz(d,f.dataset.kim,{h,tani:f.tani.value,konu:h?O.eslestir(f.tani.value,HEPSI()):'',hoca:f.hoca.value,cins:f.cins.value,not:f.not.value});kaydet();const kim=f.dataset.kim,bagli=d.yatak[kim].konu;
+  O.yatakYaz(d,f.dataset.kim,{h,tani:f.tani.value,konu:h?O.eslestir(f.tani.value,HEPSI()):'',hoca:f.hoca.value,cins:f.cins.value,cinsEl:!!f.dataset.cinsEl,not:f.not.value});kaydet();const kim=f.dataset.kim,bagli=d.yatak[kim].konu;
   ciz();if(bagli)pencere(kim);else bildir(h?'Kaydedildi.':'Yatak boş olarak kaydedildi.')};
  const excelYukle=async dosya=>{try{const okunan=await O.xlsxCizelgeOku(await dosya.arrayBuffer());if(!k.isConnected)return;const d=S(),eksik=O.eksikYataklar(d,okunan);
    if(eksik.length&&!window.confirm('Excel '+okunan.yatak.length+' yatak içeriyor. Mevcut çizelgedeki '+eksik.length+' yatak yeni dosyada yok ve kaldırılacak. Devam edilsin mi?'))return bildir('Yükleme iptal edildi; kayıtlar değişmedi.');

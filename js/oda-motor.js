@@ -1,6 +1,6 @@
 // Oda (servis) motoru: saf, DOM yok. Yatak durumu, "hocam sorarsa" yanıtları, Excel çizelgesinin okunması, tanı → konu eşleşmesi.
 // Gizlilik kuralı bu dosyada uygulanır: çizelgeden okunan ad soyad hastaAd() ile hemen "Ad S." biçimine iner, soyadı hiçbir yapıya tam yazılmaz.
-import {DUZEN,KOTA,TAKMA} from '../data/oda.js';
+import {DUZEN,KOTA,TAKMA} from '../data/oda.js';import {isimCins} from '../data/isim-cins.js';
 const tr=s=>String(s??'').toLocaleLowerCase('tr').replace(/\s+/g,' ').trim();
 /** Arama için: küçük harf + Türkçe harflerin sadeleşmesi (ı→i, ö→o…). */
 export const sade=s=>tr(s).replace(/[ıİi̇]/g,'i').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/â/g,'a');
@@ -24,12 +24,19 @@ export function bosOda(){const yatak={},oda={};for(const[id,ad,tur,l]of DUZEN){o
 const duz=x=>!!x&&typeof x==='object'&&!Array.isArray(x),yazi=x=>typeof x==='string'?x:'';
 // telefon numarası gibi uzun rakam dizileri not alanına da yazılmaz
 const telsiz=s=>yazi(s).replace(/\+?\d[\d\s().-]{5,}\d/g,'').replace(/\s+/g,' ').trim();
-const bekleyenDuz=x=>({id:yazi(x.id)||'b'+Math.random().toString(36).slice(2,9),h:hastaAd(yazi(x.h).replace(/\d/g,'')),hoca:yazi(x.hoca).slice(0,2),cins:x.cins==='E'||x.cins==='K'?x.cins:'',tani:telsiz(x.tani).slice(0,120),not:telsiz(x.not).slice(0,300),z:Number.isFinite(x.z)?x.z:0});
+const bekleyenDuz=x=>({id:yazi(x.id)||'b'+Math.random().toString(36).slice(2,9),h:hastaAd(yazi(x.h).replace(/\d/g,'')),hoca:yazi(x.hoca).slice(0,2),cins:x.cins==='E'||x.cins==='K'?x.cins:isimCins(yazi(x.h)),tani:telsiz(x.tani).slice(0,120),not:telsiz(x.not).slice(0,300),z:Number.isFinite(x.z)?x.z:0});
 export function onarOda(j){const b=bosOda();if(!duz(j)||!duz(j.yatak)||!duz(j.oda)||!Object.keys(j.yatak).length)return duz(j)&&Array.isArray(j.bekleyen)?{...b,bekleyen:j.bekleyen.filter(duz).map(bekleyenDuz).filter(x=>x.h)}:b;const o={oda:{},yatak:{},kota:{},bekleyen:(Array.isArray(j.bekleyen)?j.bekleyen:[]).filter(duz).map(bekleyenDuz).filter(x=>x.h),guncel:Number.isFinite(j.guncel)?j.guncel:0};
  for(const[id,v]of Object.entries(j.oda))if(duz(v)&&/^[no]\d+$/.test(id))o.oda[id]={ad:yazi(v.ad)||id,tur:v.tur==='ozel'?'ozel':'normal'};
- for(const[k,v]of Object.entries(j.yatak)){const m=/^([no]\d+)-(\d+)$/.exec(k);if(!m||!o.oda[m[1]]||!duz(v))continue;o.yatak[k]={hoca:yazi(v.hoca).slice(0,2),cins:v.cins==='E'?'E':'K',h:hastaAd(yazi(v.h)),tani:yazi(v.tani).slice(0,120),konu:yazi(v.konu),not:yazi(v.not).slice(0,300),rez:yazi(v.rez).slice(0,40),z:Number.isFinite(v.z)?v.z:0}}
+ for(const[k,v]of Object.entries(j.yatak)){const m=/^([no]\d+)-(\d+)$/.exec(k);if(!m||!o.oda[m[1]]||!duz(v))continue;o.yatak[k]={hoca:yazi(v.hoca).slice(0,2),cins:v.cins==='E'?'E':'K',h:hastaAd(yazi(v.h)),tani:yazi(v.tani).slice(0,120),konu:yazi(v.konu),not:yazi(v.not).slice(0,300),rez:yazi(v.rez).slice(0,40),z:Number.isFinite(v.z)?v.z:0,...(v.ce===true&&v.h?{ce:true}:{})}}
  for(const[h,v]of Object.entries(duz(j.kota)?j.kota:{}))if(duz(v))o.kota[h]={ozel:+v.ozel||0,normal:+v.normal||0};
- return Object.keys(o.yatak).length?o:{...b,bekleyen:o.bekleyen}}
+ return Object.keys(o.yatak).length?cinsDuzelt(o):{...b,bekleyen:o.bekleyen}}
+/** Cinsiyeti hastadan türetir (yerinde değiştirir). Sıra: hekimin elle seçtiği (ce) → ilk ad → odadaki diğer hastalar → çizelgedeki etiket.
+ *  Odada yatan varsa boş ve ayrılmış yataklar onun cinsiyetine geçer; karma odada ve tümüyle boş odada etiketlere dokunulmaz. */
+export function cinsDuzelt(d){const oda={};for(const[k,y]of Object.entries(d.yatak))(oda[k.split('-')[0]]??=[]).push(y);
+ for(const l of Object.values(oda)){const h=l.filter(y=>y.h),belli=y=>y.ce?y.cins:isimCins(y.h),s=new Set(h.map(belli).filter(Boolean));
+  for(const y of h)y.cins=belli(y)||(s.size===1?[...s][0]:y.cins);
+  const c=new Set(h.map(y=>y.cins));if(c.size===1)for(const y of l)if(!y.h)y.cins=[...c][0]}
+ return d}
 const sayi=s=>+s.replace(/\D/g,'');
 /** Sıralı oda listesi: [{id,ad,tur,yatak:[{k,no,...yatak}]}], normal odalar önce. */
 export function odalar(d){return Object.entries(d.oda).map(([id,o])=>({id,...o,yatak:Object.entries(d.yatak).filter(([k])=>k.startsWith(id+'-')).map(([k,y])=>({k,no:+k.split('-')[1],...y})).sort((a,b)=>a.no-b.no)}))
@@ -72,9 +79,9 @@ export function eslestir(tani,KONU){const s=sade(tani);if(s.length<2)return'';co
 export function yatan(d){const o={};if(!duz(d)||!duz(d.yatak))return o;for(const y of hepsi(d))if(dolu(y)&&y.konu)(o[y.konu]??=[]).includes(y.odaAd)||o[y.konu].push(y.odaAd);return o}
 
 // ---- yatak işlemleri ----
-export function yatakYaz(d,k,{h,tani,konu,hoca,cins,not},simdi=Date.now()){const y=d.yatak[k];if(!y)return;const yeni=hastaAd(h);if(yeni!==y.h)y.z=yeni?simdi:0;
- Object.assign(y,{h:yeni,tani:yeni?String(tani||'').trim().slice(0,120):'',konu:yeni?konu||'':'',not:yeni?String(not||'').trim().slice(0,300):'',rez:yeni?'':y.rez});if(hoca)y.hoca=hoca;if(cins==='E'||cins==='K')y.cins=cins;d.guncel=simdi}
-export function taburcu(d,k,simdi=Date.now()){const y=d.yatak[k];if(y){Object.assign(y,{h:'',tani:'',konu:'',not:'',rez:'',z:0});d.guncel=simdi}}
+export function yatakYaz(d,k,{h,tani,konu,hoca,cins,cinsEl,not},simdi=Date.now()){const y=d.yatak[k];if(!y)return;const yeni=hastaAd(h);if(yeni!==y.h){y.z=yeni?simdi:0;delete y.ce}if(yeni&&cinsEl)y.ce=true;
+ Object.assign(y,{h:yeni,tani:yeni?String(tani||'').trim().slice(0,120):'',konu:yeni?konu||'':'',not:yeni?String(not||'').trim().slice(0,300):'',rez:yeni?'':y.rez});if(hoca)y.hoca=hoca;if(cins==='E'||cins==='K')y.cins=cins;cinsDuzelt(d);d.guncel=simdi}
+export function taburcu(d,k,simdi=Date.now()){const y=d.yatak[k];if(y){Object.assign(y,{h:'',tani:'',konu:'',not:'',rez:'',z:0});delete y.ce;cinsDuzelt(d);d.guncel=simdi}}
 
 // ---- yatış bekleyenler ----
 /** Bekleyen ekler; aynı ad + hoca zaten listedeyse ya da serviste yatıyorsa eklemez. Eklenen kaydı ya da null döndürür. */
@@ -83,7 +90,7 @@ export const bekleyenSil=(d,id)=>{d.bekleyen=d.bekleyen.filter(x=>x.id!==id)};
 /** Bekleyene uygun boş yataklar: cinsiyeti uyanlar, önce kendi hocasınınkiler. */
 export function uygunYatak(d,b){return hepsi(d).filter(y=>bos(y)&&(!b.cins||y.cins===b.cins)).sort((x,y)=>(y.hoca===b.hoca)-(x.hoca===b.hoca))}
 /** Bekleyeni boş yatağa yerleştirir (yatağın hocası, hastanın hocası olur). Yatak doluysa false. */
-export function yerlestir(d,id,k,eslesen=()=>'',simdi=Date.now()){const b=d.bekleyen.find(x=>x.id===id),y=d.yatak[k];if(!b||!y||dolu(y))return false;yatakYaz(d,k,{h:b.h,tani:b.tani,konu:b.tani?eslesen(b.tani):'',hoca:b.hoca||y.hoca,cins:b.cins||y.cins,not:b.not},simdi);bekleyenSil(d,id);return true}
+export function yerlestir(d,id,k,eslesen=()=>'',simdi=Date.now()){const b=d.bekleyen.find(x=>x.id===id),y=d.yatak[k];if(!b||!y||dolu(y))return false;yatakYaz(d,k,{h:b.h,tani:b.tani,konu:b.tani?eslesen(b.tani):'',hoca:b.hoca||y.hoca,cins:b.cins||y.cins,cinsEl:!!b.cins,not:b.not},simdi);bekleyenSil(d,id);return true}
 
 // ---- Excel çizelgesi ----
 const YATAK=/^yatak\s*(?:no)?[\s.:-]*(\d+)$/;
@@ -105,10 +112,10 @@ export function birlestir(d,okunan,simdi=Date.now()){if(!okunan.yatak.length)thr
  const eski=hepsi(d).filter(dolu),yeni={oda:{},yatak:{},kota:{...d.kota,...Object.fromEntries(Object.entries(okunan.kota).map(([h,v])=>[h,{ozel:0,normal:0,...d.kota[h],...v}]))},bekleyen:(d.bekleyen||[]).filter(b=>!okunan.yatak.some(y=>y.h&&ayniHasta(y.h,b.h)&&(!b.hoca||b.hoca===y.hoca))),guncel:simdi},ozet={yeni:0,cikan:0,tasinan:0,ayni:0,tanisiz:0},kullanilan=new Set;
  for(const y of okunan.yatak){yeni.oda[y.oda]={ad:y.ad,tur:y.tur};const k=yatakKimlik(y.oda,y.no),b={...bosYatak(y.hoca||d.yatak[k]?.hoca||'',y.cins),h:y.h,rez:y.rez};
   if(y.h){const ayni=ayniHasta(d.yatak[k]?.h,y.h)?{...d.yatak[k],k}:null,tasinan=ayni?null:eski.find(e=>ayniHasta(e.h,y.h)&&e.hoca===y.hoca&&!kullanilan.has(e.k)&&!okunan.yatak.some(o=>yatakKimlik(o.oda,o.no)===e.k&&ayniHasta(o.h,e.h))),kaynak=ayni||tasinan;
-   if(kaynak){kullanilan.add(kaynak.k);Object.assign(b,{tani:kaynak.tani,konu:kaynak.konu,not:kaynak.not,z:kaynak.z||simdi});ozet[ayni?'ayni':'tasinan']++}else{b.z=simdi;ozet.yeni++}
+   if(kaynak){kullanilan.add(kaynak.k);Object.assign(b,{tani:kaynak.tani,konu:kaynak.konu,not:kaynak.not,z:kaynak.z||simdi,...(kaynak.ce?{ce:true,cins:kaynak.cins}:{})});ozet[ayni?'ayni':'tasinan']++}else{b.z=simdi;ozet.yeni++}
    if(!b.tani)ozet.tanisiz++}
   yeni.yatak[k]=b}
- ozet.cikan=eski.filter(e=>!kullanilan.has(e.k)).length;return{durum:yeni,ozet}}
+ ozet.cikan=eski.filter(e=>!kullanilan.has(e.k)).length;return{durum:cinsDuzelt(yeni),ozet}}
 
 // ---- .xlsx okuma (zip + XML; bağımlılık yok). Dosya cihazdan çıkmaz. ----
 const coz=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16))).replace(/&amp;/g,'&');
