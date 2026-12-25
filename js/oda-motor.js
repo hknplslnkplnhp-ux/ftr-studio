@@ -1,12 +1,18 @@
 // Oda (servis) motoru: saf, DOM yok. Yatak durumu, "hocam sorarsa" yanıtları, Excel çizelgesinin okunması, tanı → konu eşleşmesi.
-// Gizlilik kuralı bu dosyada uygulanır: çizelgeden okunan ad soyad basHarf() ile hemen baş harfe iner, tam ad hiçbir yapıya yazılmaz.
+// Gizlilik kuralı bu dosyada uygulanır: çizelgeden okunan ad soyad hastaAd() ile hemen "Ad S." biçimine iner, soyadı hiçbir yapıya tam yazılmaz.
 import {DUZEN,KOTA,TAKMA} from '../data/oda.js';
 const tr=s=>String(s??'').toLocaleLowerCase('tr').replace(/\s+/g,' ').trim();
 /** Arama için: küçük harf + Türkçe harflerin sadeleşmesi (ı→i, ö→o…). */
 export const sade=s=>tr(s).replace(/[ıİi̇]/g,'i').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/â/g,'a');
 const GUNLER=['pazartesi','sali','carsamba','persembe','cuma','cumartesi','pazar'];
-/** "selim öztürk" → "S.Ö."  ·  "BERNA" → "B."  ·  zaten baş harfse dokunmaz. En çok üç harf. */
-export function basHarf(ad){const p=String(ad??'').replace(/[.,]/g,' ').split(/\s+/).filter(Boolean);if(!p.length)return'';return p.slice(0,3).map(x=>x[0].toLocaleUpperCase('tr')+'.').join('')}
+/** Görünen hasta adı: ilk ad tam, kalanı baş harf. "selim öztürk" → "Selim Ö."  ·  "BERNA" → "Berna"  ·  "ayşe nur yılmaz" → "Ayşe N.Y."
+ *  Soyadı hiçbir zaman tam kalmaz (üç sözcükte ortadaki ikinci ad mı soyadı mı bilinemez, o da harfe iner). Eski "S.Ö." kayıtları olduğu gibi durur. */
+const bh=x=>x[0].toLocaleUpperCase('tr')+'.';
+export function hastaAd(ad){const p=String(ad??'').replace(/[.,]/g,' ').split(/\s+/).filter(Boolean).slice(0,3);if(!p.length)return'';if(p[0].length===1)return p.map(bh).join('');
+ const ilk=p[0][0].toLocaleUpperCase('tr')+p[0].slice(1,20).toLocaleLowerCase('tr');return p.length>1?ilk+' '+p.slice(1).map(bh).join(''):ilk}
+const harfler=h=>String(h||'').replace(/[.]/g,' ').split(/\s+/).filter(Boolean).map(x=>x[0].toLocaleUpperCase('tr')).join('');
+/** Aynı hasta mı? Biri eski biçimdeyse ("S.Ö.") baş harfler karşılaştırılır; böylece eski kaydın tanısı yeni biçime geçerken kaybolmaz. */
+export const ayniHasta=(a,b)=>a===b||!!a&&!!b&&(/^(\p{L}\.)+$/u.test(a)||/^(\p{L}\.)+$/u.test(b))&&harfler(a)===harfler(b);
 /** Hoca adı → tek harf. "Ad Hoca" → adın ilk harfi; "Ad Soyad" (çizelgede soyadıyla yazılan hoca) → soyadın ilk harfi. Koda hiçbir hoca adı yazılmaz. */
 export function hocaHarf(ad){const p=String(ad??'').trim().split(/\s+/).filter(Boolean);if(!p.length)return'';const unvan=p.some(x=>sade(x)==='hoca'),k=p.filter(x=>sade(x)!=='hoca');if(!k.length)return'';return(unvan?k[0]:k.at(-1))[0].toLocaleUpperCase('tr')}
 
@@ -14,13 +20,16 @@ export function hocaHarf(ad){const p=String(ad??'').trim().split(/\s+/).filter(B
 export const yatakKimlik=(oda,no)=>oda+'-'+no;
 const bosYatak=(hoca,cins)=>({hoca,cins,h:'',tani:'',konu:'',not:'',rez:'',z:0});
 export function bosOda(){const yatak={},oda={};for(const[id,ad,tur,l]of DUZEN){oda[id]={ad,tur};l.forEach((x,i)=>yatak[yatakKimlik(id,i+1)]=bosYatak(x[0],x[1]))}
- return{oda,yatak,kota:Object.fromEntries(Object.entries(KOTA).map(([h,[o,n]])=>[h,{ozel:o,normal:n}])),guncel:0}}
+ return{oda,yatak,kota:Object.fromEntries(Object.entries(KOTA).map(([h,[o,n]])=>[h,{ozel:o,normal:n}])),bekleyen:[],guncel:0}}
 const duz=x=>!!x&&typeof x==='object'&&!Array.isArray(x),yazi=x=>typeof x==='string'?x:'';
-export function onarOda(j){const b=bosOda();if(!duz(j)||!duz(j.yatak)||!duz(j.oda)||!Object.keys(j.yatak).length)return b;const o={oda:{},yatak:{},kota:{},guncel:Number.isFinite(j.guncel)?j.guncel:0};
+// telefon numarası gibi uzun rakam dizileri not alanına da yazılmaz
+const telsiz=s=>yazi(s).replace(/\+?\d[\d\s().-]{5,}\d/g,'').replace(/\s+/g,' ').trim();
+const bekleyenDuz=x=>({id:yazi(x.id)||'b'+Math.random().toString(36).slice(2,9),h:hastaAd(yazi(x.h).replace(/\d/g,'')),hoca:yazi(x.hoca).slice(0,2),cins:x.cins==='E'||x.cins==='K'?x.cins:'',tani:telsiz(x.tani).slice(0,120),not:telsiz(x.not).slice(0,300),z:Number.isFinite(x.z)?x.z:0});
+export function onarOda(j){const b=bosOda();if(!duz(j)||!duz(j.yatak)||!duz(j.oda)||!Object.keys(j.yatak).length)return duz(j)&&Array.isArray(j.bekleyen)?{...b,bekleyen:j.bekleyen.filter(duz).map(bekleyenDuz).filter(x=>x.h)}:b;const o={oda:{},yatak:{},kota:{},bekleyen:(Array.isArray(j.bekleyen)?j.bekleyen:[]).filter(duz).map(bekleyenDuz).filter(x=>x.h),guncel:Number.isFinite(j.guncel)?j.guncel:0};
  for(const[id,v]of Object.entries(j.oda))if(duz(v)&&/^[no]\d+$/.test(id))o.oda[id]={ad:yazi(v.ad)||id,tur:v.tur==='ozel'?'ozel':'normal'};
- for(const[k,v]of Object.entries(j.yatak)){const m=/^([no]\d+)-(\d+)$/.exec(k);if(!m||!o.oda[m[1]]||!duz(v))continue;o.yatak[k]={hoca:yazi(v.hoca).slice(0,2),cins:v.cins==='E'?'E':'K',h:basHarf(yazi(v.h)),tani:yazi(v.tani).slice(0,120),konu:yazi(v.konu),not:yazi(v.not).slice(0,300),rez:yazi(v.rez).slice(0,40),z:Number.isFinite(v.z)?v.z:0}}
+ for(const[k,v]of Object.entries(j.yatak)){const m=/^([no]\d+)-(\d+)$/.exec(k);if(!m||!o.oda[m[1]]||!duz(v))continue;o.yatak[k]={hoca:yazi(v.hoca).slice(0,2),cins:v.cins==='E'?'E':'K',h:hastaAd(yazi(v.h)),tani:yazi(v.tani).slice(0,120),konu:yazi(v.konu),not:yazi(v.not).slice(0,300),rez:yazi(v.rez).slice(0,40),z:Number.isFinite(v.z)?v.z:0}}
  for(const[h,v]of Object.entries(duz(j.kota)?j.kota:{}))if(duz(v))o.kota[h]={ozel:+v.ozel||0,normal:+v.normal||0};
- return Object.keys(o.yatak).length?o:b}
+ return Object.keys(o.yatak).length?o:{...b,bekleyen:o.bekleyen}}
 const sayi=s=>+s.replace(/\D/g,'');
 /** Sıralı oda listesi: [{id,ad,tur,yatak:[{k,no,...yatak}]}], normal odalar önce. */
 export function odalar(d){return Object.entries(d.oda).map(([id,o])=>({id,...o,yatak:Object.entries(d.yatak).filter(([k])=>k.startsWith(id+'-')).map(([k,y])=>({k,no:+k.split('-')[1],...y})).sort((a,b)=>a.no-b.no)}))
@@ -63,9 +72,18 @@ export function eslestir(tani,KONU){const s=sade(tani);if(s.length<2)return'';co
 export function yatan(d){const o={};if(!duz(d)||!duz(d.yatak))return o;for(const y of hepsi(d))if(dolu(y)&&y.konu)(o[y.konu]??=[]).includes(y.odaAd)||o[y.konu].push(y.odaAd);return o}
 
 // ---- yatak işlemleri ----
-export function yatakYaz(d,k,{h,tani,konu,hoca,cins,not},simdi=Date.now()){const y=d.yatak[k];if(!y)return;const yeni=basHarf(h);if(yeni!==y.h)y.z=yeni?simdi:0;
+export function yatakYaz(d,k,{h,tani,konu,hoca,cins,not},simdi=Date.now()){const y=d.yatak[k];if(!y)return;const yeni=hastaAd(h);if(yeni!==y.h)y.z=yeni?simdi:0;
  Object.assign(y,{h:yeni,tani:yeni?String(tani||'').trim().slice(0,120):'',konu:yeni?konu||'':'',not:yeni?String(not||'').trim().slice(0,300):'',rez:yeni?'':y.rez});if(hoca)y.hoca=hoca;if(cins==='E'||cins==='K')y.cins=cins;d.guncel=simdi}
 export function taburcu(d,k,simdi=Date.now()){const y=d.yatak[k];if(y){Object.assign(y,{h:'',tani:'',konu:'',not:'',rez:'',z:0});d.guncel=simdi}}
+
+// ---- yatış bekleyenler ----
+/** Bekleyen ekler; aynı ad + hoca zaten listedeyse ya da serviste yatıyorsa eklemez. Eklenen kaydı ya da null döndürür. */
+export function bekleyenEkle(d,x,simdi=Date.now()){const y=bekleyenDuz({...x,id:'',z:simdi});if(!y.h)return null;const ayni=q=>ayniHasta(q.h,y.h)&&(!q.hoca||!y.hoca||q.hoca===y.hoca);if(d.bekleyen.some(ayni)||Object.values(d.yatak).some(q=>q.h&&ayni(q)))return null;d.bekleyen.push(y);d.guncel=simdi;return y}
+export const bekleyenSil=(d,id)=>{d.bekleyen=d.bekleyen.filter(x=>x.id!==id)};
+/** Bekleyene uygun boş yataklar: cinsiyeti uyanlar, önce kendi hocasınınkiler. */
+export function uygunYatak(d,b){return hepsi(d).filter(y=>bos(y)&&(!b.cins||y.cins===b.cins)).sort((x,y)=>(y.hoca===b.hoca)-(x.hoca===b.hoca))}
+/** Bekleyeni boş yatağa yerleştirir (yatağın hocası, hastanın hocası olur). Yatak doluysa false. */
+export function yerlestir(d,id,k,eslesen=()=>'',simdi=Date.now()){const b=d.bekleyen.find(x=>x.id===id),y=d.yatak[k];if(!b||!y||dolu(y))return false;yatakYaz(d,k,{h:b.h,tani:b.tani,konu:b.tani?eslesen(b.tani):'',hoca:b.hoca||y.hoca,cins:b.cins||y.cins,not:b.not},simdi);bekleyenSil(d,id);return true}
 
 // ---- Excel çizelgesi ----
 const COL=s=>[...s].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0),AD=n=>{let s='';for(;n>0;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s};
@@ -75,7 +93,7 @@ export function cizelgeOku(hucre){const yatak=[],kota={};const al=(c,r)=>String(
  for(const[a,v]of hucre){const m=/^yatak\s*(\d+)$/.exec(sade(v));if(!m)continue;const c=COL(a.replace(/\d/g,'')),r=+a.replace(/\D/g,'');let oda=null;
   for(let i=r;i>=1&&!oda;i--){const o=/(ozel\s*)?oda\s*(\d+)/.exec(sade(al(c-1,i)));if(o)oda={tur:o[1]?'ozel':'normal',n:+o[2]}}
   if(!oda)continue;const ham=al(c+1,r),gun=GUNLER.includes(sade(ham)),hoca=hocaHarf(al(c+2,r)),cins=sade(al(c+3,r))==='e'?'E':'K';
-  yatak.push({oda:(oda.tur==='ozel'?'o':'n')+oda.n,ad:(oda.tur==='ozel'?'Özel ':'Oda ')+oda.n,tur:oda.tur,no:+m[1],h:gun?'':basHarf(ham),rez:gun?tr(ham):'',hoca,cins})}
+  yatak.push({oda:(oda.tur==='ozel'?'o':'n')+oda.n,ad:(oda.tur==='ozel'?'Özel ':'Oda ')+oda.n,tur:oda.tur,no:+m[1],h:gun?'':hastaAd(ham),rez:gun?tr(ham):'',hoca,cins})}
  // kota tablosu: "olması gereken" başlıklarının altındaki sayılar, hoca adı "Toplam Kontrolü" sütununda
  const bas=[...hucre].filter(([,v])=>sade(v).replace(/\s+/g,' ').includes('olmasi gereken')).map(([a])=>({c:COL(a.replace(/\d/g,'')),r:+a.replace(/\D/g,'')})).sort((x,y)=>x.c-y.c);
  const ad=[...hucre].find(([,v])=>sade(v).includes('toplam kontrol'));
@@ -83,9 +101,9 @@ export function cizelgeOku(hucre){const yatak=[],kota={};const al=(c,r)=>String(
  return{yatak,kota}}
 /** Okunan çizelgeyi cihazdaki durumla birleştirir. Aynı yatakta aynı baş harf → tanı korunur; hasta başka yatağa geçtiyse tanısı peşinden gelir. */
 export function birlestir(d,okunan,simdi=Date.now()){if(!okunan.yatak.length)throw Error('Çizelgede “YATAK” hücresi bulunamadı. Doğru dosyayı seçtiğinden emin ol.');
- const eski=hepsi(d).filter(dolu),yeni={oda:{},yatak:{},kota:Object.keys(okunan.kota).length?okunan.kota:d.kota,guncel:simdi},ozet={yeni:0,cikan:0,tasinan:0,ayni:0,tanisiz:0},kullanilan=new Set;
+ const eski=hepsi(d).filter(dolu),yeni={oda:{},yatak:{},kota:Object.keys(okunan.kota).length?okunan.kota:d.kota,bekleyen:(d.bekleyen||[]).filter(b=>!okunan.yatak.some(y=>y.h&&ayniHasta(y.h,b.h)&&(!b.hoca||b.hoca===y.hoca))),guncel:simdi},ozet={yeni:0,cikan:0,tasinan:0,ayni:0,tanisiz:0},kullanilan=new Set;
  for(const y of okunan.yatak){yeni.oda[y.oda]={ad:y.ad,tur:y.tur};const k=yatakKimlik(y.oda,y.no),b={...bosYatak(y.hoca||d.yatak[k]?.hoca||'',y.cins),h:y.h,rez:y.rez};
-  if(y.h){const ayni=d.yatak[k]?.h===y.h?{...d.yatak[k],k}:null,tasinan=ayni?null:eski.find(e=>e.h===y.h&&e.hoca===y.hoca&&!kullanilan.has(e.k)&&!okunan.yatak.some(o=>yatakKimlik(o.oda,o.no)===e.k&&o.h===e.h)),kaynak=ayni||tasinan;
+  if(y.h){const ayni=ayniHasta(d.yatak[k]?.h,y.h)?{...d.yatak[k],k}:null,tasinan=ayni?null:eski.find(e=>ayniHasta(e.h,y.h)&&e.hoca===y.hoca&&!kullanilan.has(e.k)&&!okunan.yatak.some(o=>yatakKimlik(o.oda,o.no)===e.k&&ayniHasta(o.h,e.h))),kaynak=ayni||tasinan;
    if(kaynak){kullanilan.add(kaynak.k);Object.assign(b,{tani:kaynak.tani,konu:kaynak.konu,not:kaynak.not,z:kaynak.z||simdi});ozet[ayni?'ayni':'tasinan']++}else{b.z=simdi;ozet.yeni++}
    if(!b.tani)ozet.tanisiz++}
   yeni.yatak[k]=b}
