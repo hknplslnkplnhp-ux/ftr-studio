@@ -2,10 +2,10 @@
 
 Konu çalışma, klinik günlük ve ana menüden açılan kişisel tıbbi eğitim asistanı. Üç adım: İngilizce bilimsel arama ifadesi oluşturma, soruyla ilişkili açık erişimli Europe PMC özetlerini canlı alma, yalnız bu özetlere dayalı kaynak numaralı eğitim cevabı. FTR Online akademik/seminer/tanı katalogları da izin veren robots kuralları varsa canlı okunur; sadece ilgili başlık ve bağlantılar gösterilir. FTR Online'da tüm haklar saklıdır ve bazı belgeler üyelik/indirme kısıtlamasına tabidir; hiçbir PDF, sunum, kısıtlı sayfa veya tam metin kopyalanmaz. FTR başlıkları tıbbi kanıt olarak LLM'e gönderilmez. Yetkili erişim veya lisans olmadan tam belge indekslemesi yapılmaz.
 
-## Ücretsiz kişisel yerel çalıştırma (Node.js 22+)
+## NVIDIA ile kişisel yerel çalıştırma (Node.js 22+)
 
-1. Groq Console'dan kendi ücretsiz plan API anahtarını oluştur: https://console.groq.com/keys
-2. `rag/.env.example` dosyasını `rag/.env` olarak kopyala, GROQ_API_KEY değerini orada ayarla. İsteğe bağlı OpenRouter API anahtarını da ekle. Anahtarları hiçbir zaman GitHub'a veya tarayıcıya koyma.
+1. NVIDIA Build üzerinden Nemotron 3.5 Lightning modelinin ücretsiz geliştirme uç noktası için kendi API anahtarını oluştur: https://build.nvidia.com/nvidia/nemotron-3.5-lightning-30b-a3b
+2. `rag/.env.example` dosyasını `rag/.env` olarak kopyala, `NVIDIA_API_KEY` değerini orada ayarla. NVIDIA tek başına çalışır. İsteğe bağlı Groq ve OpenRouter yedekleri, ancak ilgili anahtarlar tanımlanırsa denenir. NVIDIA, Groq, OpenRouter sırasıyla denenir. Anahtarları hiçbir zaman GitHub'a veya tarayıcıya koyma. Varsayılan NVIDIA modeli `nvidia/nemotron-3.5-lightning-30b-a3b`; resmî API adresi `https://integrate.api.nvidia.com/v1/chat/completions`. Kısa eğitim cevapları ve arama ifadesi için modelin düşünme modu kapalıdır.
 3. Depo kökünden çalıştır:
 
 ```sh
@@ -20,12 +20,12 @@ GitHub Pages sadece statik dosyaları barındırır; LLM anahtarları burada sak
 
 - RAG_HOST=0.0.0.0
 - PORT=barındırmanın verdiği port
-- GROQ_API_KEY=kişisel ücretsiz plan anahtarı
+- NVIDIA_API_KEY=kişisel NVIDIA geliştirme API anahtarı
 - RAG_ACCESS_TOKEN=en az 24 karakter rastgele, kişisel erişim anahtarı
 - RAG_ALLOWED_ORIGINS=https://hknplslnkplnhp-ux.github.io (tam origin; path ekleme. Sunucu kendi origininden de kullanılacaksa onu da virgülle ekle.)
 - HTTPS sonlandırması barındırma/reverse proxy tarafından yapılmalı.
 
-Web uygulamasında AI Asistan > Bağlantı ayarları: kişisel HTTPS sunucu adresini ve RAG erişim anahtarını gir. Bu anahtar Groq anahtarı değildir. Ayarlar yalnız tarayıcı oturumunda tutulur; sağlayıcı anahtarları sunucuda kalır. Sunucu ayrı sağlayıcıya konuşur; kişisel bilgileri loglamaz. Uygulama ücreti olan modele otomatik geçmez; Groq hesabının ücretsiz plan/billing koşullarını ve değişken kotasını doğrulayın. OpenRouter yedeği yalnız openrouter/free kullanır.
+Web uygulamasında AI Asistan > Bağlantı ayarları: kişisel HTTPS sunucu adresini ve RAG erişim anahtarını gir. Bu anahtar NVIDIA veya diğer LLM sağlayıcılarının API anahtarı değildir. Ayarlar yalnız tarayıcı oturumunda tutulur; sağlayıcı anahtarları sunucuda kalır. Sunucu ayrı sağlayıcıya konuşur; kişisel bilgileri loglamaz. Uygulama NVIDIA Build geliştirme uç noktasını kullanır, ücretli partner uç noktalarına otomatik geçmez. Ücretsiz erişim, kullanım koşulları ve kota hesabınıza bağlıdır; sınırsız ücretsiz erişim garanti edilmez. İsteğe bağlı Groq yedeği için hesabınızın ücretsiz plan/billing koşullarını doğrulayın. OpenRouter yedeği yalnız openrouter/free kullanır.
 
 ## API
 POST /api/rag/ask — JSON `{"question":"Wegener nörolojik tutulum","mode":"diagnosis","onlySearch":false}`.
@@ -37,7 +37,7 @@ Cevap: answer, sources (numaralı bilimsel özet künyeleri), ftr (okuma bağlan
 - Sadece eğitim; hasta kimliği, epikriz ve tanımlayıcı sağlık verisi göndermeyin. Basit kimlik kontrolü anonimleştirme garantisi değildir.
 - FTR Online robots okunamazsa veya izin vermezse otomatik sorgu yapılmaz; kullanıcı linki kendisi açabilir.
 - Europe PMC sorgusu OPEN_ACCESS:Y ile sınırlandırılır, yalnız özet kullanılır; tam metin arşivi oluşturulmaz. Özetlerin ve kılavuzların güncelliği klinisyen tarafından kontrol edilir.
-- İstek sınırı: dakikada 10 istek, aynı anda 2 işlem. Uzak bağlantıda token ve CORS origin listesi gereklidir. Sağlayıcı hata verdiğinde yalnız yapılandırılmış ücretsiz model yedeği denenir.
+- İstek sınırı: dakikada 10 istek, aynı anda 2 işlem. Uzak bağlantıda token ve CORS origin listesi gereklidir. Sağlayıcı hata verdiğinde yalnız anahtarı açıkça yapılandırılmış yedekler denenir. Sadece NVIDIA kullanmak için diğer anahtarları boş bırakın.
 - Model cevapları veya kaynak metinleri kalıcı dizine kaydedilmez; yanıt ekranda düz metin olarak gösterilir.
 - Tıbbi gerçeklik değerlendirmesi ve uçtan uca canlı API testi, gerçek anahtar ve çalışan ağ ile ayrıca yapılmalıdır.
 
