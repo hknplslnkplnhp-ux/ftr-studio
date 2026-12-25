@@ -1,7 +1,7 @@
 // Oda: #/oda. Servis krokisi + "hocam sorarsa" yanıt çubuğu + yataktan konuya, anamneze ve testlere geçiş.
 // Hasta kaydı yalnız bu cihazda (D().oda; yedeğe girer, depoya ve yayına girmez). Soyadı anında baş harfe çevrilir.
 // Excel çizelgesi cihazda okunur (js/oda-motor.js xlsxCizelgeOku), dosya hiçbir yere gönderilmez. Yatan hastalıklar Konu çalışma planını öne çeker.
-import * as O from './oda-motor.js';import {HOCA,HOCARENK} from '../data/oda.js';import {KONU as TEMEL,KARSI} from '../data/konu.js';import * as M from './konu-motor.js';
+import * as O from './oda-motor.js?v=68';import {HOCA,HOCARENK} from '../data/oda.js';import {KONU as TEMEL,KARSI} from '../data/konu.js';import * as M from './konu-motor.js';
 import {D,kaydet} from './depo.js';import {$,$$,esc,bildir} from './ortak.js';import {cssYukle} from './daktilo.js';import {BOLGEAD} from '../data/testler.js';import {fotoEkrani} from './oda-foto.js';
 
 const S=()=>{const d=D();if(!d.oda||!d.oda.__ok){d.oda=O.onarOda(d.oda);Object.defineProperty(d.oda,'__ok',{value:true,enumerable:false})}return d.oda};
@@ -109,4 +109,5 @@ export function oda(k){cssYukle('css/konu.css','css/oda.css');let hoca='',soru='
  const yapistir=e=>{if(!k.isConnected||!$('.od',k))return document.removeEventListener('paste',yapistir);const l=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/')||/\.xls[xmb]?$/i.test(f.name));if(l.length){e.preventDefault();dosyaEkle(l)}};
  if(oda.yapistir)document.removeEventListener('paste',oda.yapistir);document.addEventListener('paste',oda.yapistir=yapistir);
  ciz()}
+
 
