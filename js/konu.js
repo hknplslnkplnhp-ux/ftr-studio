@@ -9,7 +9,7 @@
 // Veri data/konu*.js, kurallar js/konu-motor.js (saf). Durum depo içinde D().konu: yedeğe girer. Hasta kimliği saklanmaz.
 import {MODUL,MODULAD,KONU as TEMEL,SIKAYET,KARSI,KARSIAD} from '../data/konu.js';
 import * as M from './konu-motor.js';import {D,kaydet,odul} from './depo.js';import {$,$$,esc,bildir,karis} from './ortak.js';
-import {yatan} from './oda-motor.js';import {cssYukle} from './daktilo.js';import {norm} from '../data/arama-motor.js';import {BOLGEAD} from '../data/testler.js';
+import {bagDom} from './bag.js';import {yatan} from './oda-motor.js';import {cssYukle} from './daktilo.js';import {norm} from '../data/arama-motor.js';import {BOLGEAD} from '../data/testler.js';
 
 const MID=MODUL.map(m=>m.id);
 const S=()=>{const d=D();if(!d.konu||!d.konu.__onarildi){d.konu=M.onarDurum(d.konu);Object.defineProperty(d.konu,'__onarildi',{value:true,enumerable:false})}
@@ -106,6 +106,7 @@ function konuSayfa(k,id,svIstek){const H=HEPSI(),t=H[id];if(!t){k.innerHTML=`<di
   <div class="kt-gordum acik"><span>Bu hastalığı bugün gördüm:</span>${M.YER.map(y=>`<button type="button" data-gordum="${id}" data-yer="${y}">${y}</button>`).join('')}</div>
   <form class="kt-hoca" data-hoca="${id}"><label>Hocam bu konuda sordu<input name="s" required maxlength="300" placeholder="Soruyu yaz"></label><label>Yanıtı (istersen)<input name="c" maxlength="400" placeholder="Öğrendiğin yanıt"></label><button class="dg ikincil">Soru bankama ekle</button></form></section>
  <p class="kt-uyari">${t.durum==='taslak'?'Bu kart yapay zekâ taslağıdır, doğrulanmadı. Hasta kararında kullanma.':'Genel klinik bilgi; hekim kontrolü bekliyor.'} Güncelleme: ${esc(t.guncel||'–')}</p></div>`;
+ bagDom(k,'.kt-cep,.kt-bayrak,.kt-kat,.kt-ftr',id);
  const katKontrol=sv=>{const kat=$(`.kt-kat[data-sv="${sv}"]`,k),hepsi=$$('.kt-soru',kat);if(!hepsi.length||!hepsi.every(x=>x.dataset.bitti==='d'))return;const d=S();if(!d.k[id]?.tm?.[sv]){M.seviyeTamam(d,id,sv);odul(`konusv:${id}:${sv}`,15);kaydet()}
   kat.classList.add('tamam');$('.kt-kdurum',k).innerHTML=`${sonda(d,id,true)}<span>${M.sonraki(d,id)?`Sıradaki: <b>${M.SEVIYE[M.sonraki(d,id)].uzun}</b>`:'Dört seviye tamam.'}</span>`;
   const p=M.plan(HEPSI(),d,d.sure,Date.now(),KARSI).is[0],sonra=$('.kt-sonra',kat),bu=sv<4?`<button type="button" class="dg" data-ac="${sv+1}">${M.SEVIYE[sv+1].uzun} (${M.SEVIYE[sv+1].dk} dk)</button>`:'';

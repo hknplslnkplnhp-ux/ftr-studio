@@ -4,7 +4,7 @@
 //  #/yatis/yeni/<tanı>  kartı olmayan tanı: Claude istemi + taslak içe aktarma
 // Tasarım dili Auslander "Claudia" stilinden (stil-claudia.css): siyah zemin, tek kil rengi vurgu, DINish Cn (başlık) · Heros (metin) · Plex Mono (etiket).
 // Hasta notları (oda, yatak, hoca harfi, baş harf) yalnız cihazdaki Oda kaydından okunur.
-import * as Y from './yatis-motor.js';import * as O from './oda-motor.js';import * as M from './konu-motor.js';import {VAR,yukle} from '../data/yatis.js';import {KONU as TEMEL,KARSI} from '../data/konu.js';
+import {bagDom} from './bag.js';import * as Y from './yatis-motor.js';import * as O from './oda-motor.js';import * as M from './konu-motor.js';import {VAR,yukle} from '../data/yatis.js';import {KONU as TEMEL,KARSI} from '../data/konu.js';
 import {MUFREDAT,ATLANMAZ,ONCELIK,SINIFAD,bul} from '../data/mufredat.js';import {D,kaydet,odul} from './depo.js';import {$,$$,esc,bildir} from './ortak.js';import {cssYukle} from './daktilo.js';import {BOLGEAD} from '../data/testler.js';
 
 const S=()=>{const d=D();if(!d.yatis||!d.yatis.__ok){d.yatis=Y.onarDurum(d.yatis);Object.defineProperty(d.yatis,'__ok',{value:true,enumerable:false})}return d.yatis};
@@ -95,6 +95,7 @@ async function oku(k,id){const a=await getir(id);if(!a){k.innerHTML=`<div class=
   <div class="yt-akis">${a.bolum.map((s,i)=>`<section class="yt-b" data-b="${s.id}"><header class="yt-bh"><span class="yt-mono yt-no">${iki(i+1)}</span><h2 tabindex="-1">${Y.BOLUM[s.id]}</h2><p class="yt-soru">${B(s.soru)}</p></header><div class="yt-bloklar">${s.blok.map(b=>CIZ[b.t](b)).join('')}</div><i class="yt-son" data-son="${s.id}"></i></section>`).join('')}
    <section class="yt-b yt-notum"><header class="yt-bh"><span class="yt-mono yt-no">✎</span><h2>Benim notum</h2><p class="yt-soru">Bu hastada gördüğün, hocanın söylediği, kitapta bulamadığın. Hasta adı yazma.</p></header><textarea rows="5" data-not="yt:${esc(id)}" placeholder="Kendi cümlelerinle yaz…">${esc(D().not['yt:'+id]||'')}</textarea></section>
    <footer class="yt-kaynak"><h3 class="yt-mono">Dayanak</h3><ul>${a.kaynak.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="yt-mono">${tu==='taslak'?'Yapay zekâ taslağı · doğrulanmadı · hasta kararında kullanma':'Genel klinik bilgi · hekim kontrolü bekliyor · ilaç dozu ve sayısal eşik içermez'}</p></footer></div></div></article>`;
+ bagDom(k,'.yt-b',id);
  const dur=canlandir(k);
  const oran=()=>{const n=okunan().filter(x=>a.bolum.some(s=>s.id===x)).length;$('#yt-oran',k).textContent=`${n} / ${a.bolum.length} bölüm okundu`;$$('[data-git]',k).forEach(x=>x.classList.toggle('ok',okunan().includes(x.dataset.git)))};oran();
  // bölümün sonuna gelince okundu sayılır
