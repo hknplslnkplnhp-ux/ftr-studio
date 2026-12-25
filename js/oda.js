@@ -28,7 +28,7 @@ export function oda(k){cssYukle('css/konu.css','css/oda.css');let hoca='',soru='
   <header class="od-sahne">
    <div class="od-bas"><h1>Servis</h1><p class="od-say"><b>${dl.dolu}</b> / ${dl.toplam} yatak dolu. Boş: <b>${dl.bosK}</b> kadın, <b>${dl.bosE}</b> erkek${dl.rez?`, ${dl.rez} ayrılmış`:''}.</p>
     <p class="od-guncel">${d.guncel?'Son güncelleme: '+new Date(d.guncel).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'Henüz hasta girilmedi. Fotoğraf ekle, çizelgeyi yükle ya da bir yatağa dokun.'}</p>
-    <div class="od-foto"><label class="dg od-dosya">Fotoğraf ekle<input type="file" accept="image/*" multiple data-foto></label>${geriAl?'<button type="button" class="dg ikincil" data-gerial>Son yüklemeyi geri al</button>':''}<small>Birkaç tane seçebilir, sürükleyip bırakabilir ya da Ctrl+V ile yapıştırabilirsin.</small></div></div>
+    <div class="od-foto"><label class="dg od-dosya">Fotoğraf ekle<input type="file" accept="image/*" multiple data-foto></label><button type="button" class="dg ikincil" data-yapistir>Yapıştır</button>${geriAl?'<button type="button" class="dg ikincil" data-gerial>Son yüklemeyi geri al</button>':''}<small>Birkaç tane seçebilir, sürükleyip bırakabilir ya da kopyaladığın görüntüyü Yapıştır düğmesi veya Ctrl+V ile ekleyebilirsin.</small></div></div>
    <div class="od-sor"><h2>Hocam sorarsa</h2>
     <div class="od-hocalar" role="group" aria-label="Hoca seç">${oz.map(x=>`<button type="button" data-hoca="${esc(x.h)}" aria-pressed="${hoca===x.h}" style="--hr:${renk(x.h)}"><b>${esc(x.h)}</b><small>${x.dolu}/${x.toplam}</small></button>`).join('')}</div>
     <div class="od-sorular" role="group" aria-label="Soru seç"><button type="button" data-soru="K" aria-pressed="${soru==='K'}">Kadın yerim var mı?</button><button type="button" data-soru="E" aria-pressed="${soru==='E'}">Erkek yerim var mı?</button><button type="button" data-soru="hasta" aria-pressed="${soru==='hasta'}">Hastalarım kim?</button><button type="button" data-soru="ozel" aria-pressed="${soru==='ozel'}">Özelde kim yatıyor?</button><button type="button" data-soru="normal" aria-pressed="${soru==='normal'}">Normalde kim yatıyor?</button></div>
@@ -83,6 +83,7 @@ export function oda(k){cssYukle('css/konu.css','css/oda.css');let hoca='',soru='
   if(b.dataset.bekac){acik=b.dataset.bekac;return ciz()}
   if(b.dataset.yerles){const[id,kim]=b.dataset.yerles.split('|');acik='';if(O.yerlestir(d,id,kim,t=>O.eslestir(t,HEPSI()))){kaydet();bildir('Yatağa yerleştirildi.')}ciz();return goster(kim)}
   if(b.dataset.beksil){O.bekleyenSil(d,b.dataset.beksil);kaydet();bildir('Listeden çıkarıldı.');return ciz()}
+  if('yapistir'in b.dataset)return foto.panodan();
   if('kapat'in b.dataset)return $('#od-pencere',k).close();
   if('taburcu'in b.dataset){O.taburcu(d,b.closest('form').dataset.kim);kaydet();$('#od-pencere',k).close();bildir('Yatak boşaltıldı.');return ciz()}
   if('gerial'in b.dataset&&geriAl){D().oda=geriAl;geriAl=null;kaydet();bildir('Yükleme geri alındı.');return ciz()}

@@ -16,7 +16,7 @@ export function fotoEkrani(p,ver){let foto=[],secili=0,satir=[],elle=new Map,hep
  const say=()=>{const n=satir.filter(s=>s.sec).length,m=bek.filter(x=>x.sec&&x.h).length,b=$('[data-of-uygula]',p);if(b){b.textContent=[n&&`${n} yatağı uygula`,m&&`${m} bekleyen ekle`].filter(Boolean).join(' + ')||'Hiçbir satır seçilmedi';b.disabled=!(n||m)||calisiyor}};
  const ciz=()=>{const d=ver.durum(),f=foto[secili],okundu=foto.some(x=>x.yatak?.length),bekle=satir.filter(s=>(s.durum==='bosalan'||s.durum==='celiski')).length,liste=$('.of-liste',p)?.scrollTop||0;
   p.innerHTML=`<header class="od-pbas"><h2>Fotoğraftan güncelle</h2><button type="button" class="kt-sil" data-of-kapat aria-label="Kapat">×</button></header>
-  <div class="of-govde"><div class="of-foto"><div class="of-seritler">${foto.map((x,i)=>`<span class="of-kucuk"><button type="button" data-of-foto="${i}" aria-pressed="${i===secili}"><img src="${x.url}" alt="Fotoğraf ${i+1}"><small>${x.durum==='bekliyor'?'okunuyor…':x.durum==='el'?'el yazısı…':x.bek?.length&&!x.yatak?.length?x.bek.length+' bekleyen':x.yatak?.length?x.yatak.length+' yatak':'elle gir'}</small></button><button type="button" class="of-at" data-of-at="${i}" aria-label="Fotoğraf ${i+1} kaldır">×</button></span>`).join('')}<label class="cip od-dosya">+ Fotoğraf<input type="file" accept="image/*" multiple data-of-ek></label></div>
+  <div class="of-govde"><div class="of-foto"><div class="of-seritler">${foto.map((x,i)=>`<span class="of-kucuk"><button type="button" data-of-foto="${i}" aria-pressed="${i===secili}"><img src="${x.url}" alt="Fotoğraf ${i+1}"><small>${x.durum==='bekliyor'?'okunuyor…':x.durum==='el'?'el yazısı…':x.bek?.length&&!x.yatak?.length?x.bek.length+' bekleyen':x.yatak?.length?x.yatak.length+' yatak':'elle gir'}</small></button><button type="button" class="of-at" data-of-at="${i}" aria-label="Fotoğraf ${i+1} kaldır">×</button></span>`).join('')}<label class="cip od-dosya">+ Fotoğraf<input type="file" accept="image/*" multiple data-of-ek></label><button type="button" class="cip" data-of-yapistir>Yapıştır</button></div>
    ${f?`<div class="of-buyuk ${yakin?'yakin':''}"><button type="button" data-of-yakin aria-label="${yakin?'Uzaklaştır':'Yakınlaştır'}"><img src="${f.url}" alt="Seçili fotoğraf"></button></div>${f.msg?`<p class="kt-uyari">${esc(f.msg)}</p>`:''}`:''}</div>
   <div class="of-sag"><p class="of-ozet" role="status">${calisiyor?'Fotoğraflar okunuyor… El yazısı biraz sürer, ilk seferde model de açılır.':okundu?`Okunanları fotoğrafla karşılaştır, yanlışı düzelt.${bekle?` <b>${bekle} yatak senin kararını bekliyor</b>; işaretlemezsen değişmez.`:''}${bilinmeyen?` ${bilinmeyen} satır krokide olmayan bir yatağa ait, atlandı.`:''}`:'Fotoğrafa bakarak yatakları doldur. Yazdığın yatak kendiliğinden işaretlenir.'}</p>
    ${okundu?`<label class="of-hepsi"><input type="checkbox" data-of-hepsi ${hepsi?'checked':''}> Okunmayan yatakları da göster</label>`:''}
@@ -37,12 +37,17 @@ export function fotoEkrani(p,ver){let foto=[],secili=0,satir=[],elle=new Map,hep
   const yeni=[];for(const f of l.slice(0,yer)){try{(await createImageBitmap(f)).close();yeni.push({dosya:f,url:URL.createObjectURL(f),durum:'bekliyor'})}catch{bildir(`${f.name} açılamadı. HEIC ise JPG olarak kaydet.`)}}
   if(!yeni.length)return;if(!foto.length)secili=0;foto.push(...yeni);hesapla();if(!p.open)p.showModal();if(calisiyor)return ciz();calisiyor=true;ciz();const o=oturum;
   for(let f;(f=foto.find(x=>x.durum==='bekliyor'));){await oku(f);if(o!==oturum)return;hesapla();ciz()}calisiyor=false;ciz()};
+ /** Yapıştır düğmesi: panodaki görüntü(ler). Gezginden kopyalanan dosyayı tarayıcı düğmeye vermez, Ctrl+V verir. */
+ const panodan=async()=>{if(!navigator.clipboard?.read)return bildir('Bu tarayıcıda düğme çalışmıyor; Ctrl+V ile yapıştır.');let l;try{l=await navigator.clipboard.read()}catch(x){return bildir(x.name==='NotAllowedError'?'Pano izni verilmedi. İzin ver ya da Ctrl+V ile yapıştır.':'Pano okunamadı; Ctrl+V ile dene.')}
+  const d=[];for(const o of l){const t=o.types.find(t=>t.startsWith('image/'));if(t)d.push(new File([await o.getType(t)],'pano.'+t.split('/')[1],{type:t}))}
+  if(!d.length)return bildir('Panoda fotoğraf yok. Önce görüntüyü kopyala; dosya kopyaladıysan Ctrl+V kullan.');return ekle(d)};
  const temizle=()=>{oturum++;calisiyor=false;foto.forEach(f=>URL.revokeObjectURL(f.url));foto=[];satir=[];bek=[];elle=new Map;secili=0;hepsi=yakin=false;p.innerHTML=''};
  // kapanış olayı gecikmeli gelir; bu arada yeni fotoğraf eklendiyse ona dokunma
  const kapat=()=>{p.close();temizle()};p.addEventListener('close',()=>{if(!p.open&&foto.length)temizle()});
  p.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const v=b.dataset;
   if('ofKapat'in v)return kapat();if('ofYakin'in v){yakin=!yakin;return ciz()}
   if('ofElsec'in v){for(const s of satir)if(s.el&&s.durum==='yeni'){s.sec=true;elle.set(s.k,s)}return ciz()}
+  if('ofYapistir'in v)return panodan();
   if(v.ofFoto!=null){secili=+v.ofFoto;return ciz()}
   if(v.ofAt!=null){const[f]=foto.splice(+v.ofAt,1);URL.revokeObjectURL(f.url);if(!foto.length)return kapat();secili=Math.min(secili,foto.length-1);hesapla();return ciz()}
   if('ofUygula'in v){const r=F.fotoUygula(ver.durum(),satir,ver.eslestir);r.ozet.bekleyen=bek.filter(b=>b.sec&&bekleyenEkle(r.durum,b)).length;kapat();ver.uygula(r.durum,r.ozet)}});
@@ -50,4 +55,4 @@ export function fotoEkrani(p,ver){let foto=[],secili=0,satir=[],elle=new Map,hep
    s.sec=true;s.durum='elle';kut.className='of-satir elle';$('[name=sec]',kut).checked=true;$('.of-durum',kut).textContent=DURUM.elle}elle.set(s.k,s);say()};
  p.addEventListener('input',e=>{if(e.target.matches('.of-bsatir input:not([type=checkbox]),.of-satir input:not([type=checkbox])'))degis(e)});
  p.addEventListener('change',e=>{e.stopPropagation();const t=e.target;if('ofEk'in t.dataset){const l=[...t.files];t.value='';return ekle(l)}if('ofHepsi'in t.dataset){hepsi=t.checked;return ciz()}degis(e)});
- return{ekle}}
+ return{ekle,panodan}}
