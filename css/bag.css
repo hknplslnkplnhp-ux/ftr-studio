@@ -27,3 +27,6 @@
 .bg .bg-not{margin-top:16px;font-size:14px;line-height:1.5;color:var(--yazi2)}
 @media(max-width:560px){.bg{width:100vw;max-height:92dvh;margin:auto 0 0;border-radius:12px 12px 0 0}.bg header{padding:0 18px 18px}.bg-govde{padding:0 18px 24px}.bg dl{grid-template-columns:1fr;gap:0}.bg dd{margin-bottom:8px}}
 .bg .bg-sayfa{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:inherit;font-weight:700;text-underline-offset:4px}
+
+/* Koyu zeminde alt çizgi ve odak halkası görünür kalsın (mor 2,7:1 kalıyordu) */
+.lb-ftr .bg-ic,.lb-hero .bg-ic{text-decoration-color:currentColor}.bg header :focus-visible,.lb-ftr .bg-ic:focus-visible{outline-color:var(--isik)}

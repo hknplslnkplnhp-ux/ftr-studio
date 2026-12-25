@@ -6,6 +6,8 @@
 
 export const GRUP=[['biyo','Biyokimya'],['hemo','Hemogram'],['hormon','Hormon'],['gaz','Kan gazı']];
 
+// es: metinde aranan adlar. carp: {ad: çarpan}, başka büyüklüğün adıyla yazılan değeri çevirir (BUN × 2,14 = üre). "co2" bilerek yok: panelde total CO₂ (bikarbonat), kan gazında pCO₂ demektir.
+// kritik: [alt, üst]; alt sınırın altı ve üst sınır ve üstü "Acil değerlendir" satırına girer. Magnezyum ve laktat sınırları Acil yol'daki "ağır" eşikleriyle aynıdır.
 // derece: [[sınır, etiket], ...] en hafiften en ağıra; düşük tarafta "değer < sınır", yüksek tarafta "değer > sınır" ise o etiket geçerli.
 export const PARAM=[
  // ---------------- BİYOKİMYA ----------------
@@ -14,7 +16,7 @@ export const PARAM=[
    neden:['İnsülin ya da sülfonilüre (özellikle böbrek işlevi bozulunca)','Az beslenme, uzun açlık, alkol','Sepsis, karaciğer yetmezliği, adrenal yetmezlik','Tüpün geç çalışılması (hücreler glukozu tüketir)'],
    bak:['Parmak ucu ile hemen doğrula','İlaç listesi ve son öğün','Kreatinin/eGFR (ilaç birikimi)','Yineliyorsa kortizol'],
    ftr:'Egzersiz seansı öncesi ve sonrasında düşebilir; insülin kullanan hastada seans saatini öğüne göre ayarla. Otonom nöropatide ya da beta bloker altında uyarıcı belirtiler silik olabilir.'},
-  yuksek:{ad:'Hiperglisemi',derece:[[106,'açlıkta bozulmuş açlık glukozu aralığı'],[125,'diyabet aralığı (açlıkta, yineleyen)'],[250,'belirgin']],tek:'Aç mı tok mu bilinmeden sınıflanamaz; tek değer tanı koydurmaz.',
+  yuksek:{ad:'Hiperglisemi',derece:[[106,'açlıkta bozulmuş açlık glukozu aralığı'],[126,'diyabet aralığı (açlıkta, yineleyen)'],[250,'belirgin']],tek:'Aç mı tok mu bilinmeden sınıflanamaz; tek değer tanı koydurmaz.',
    neden:['Diyabet ya da bozulmuş açlık glukozu','Kortikosteroid (sistemik ya da eklem içi/epidural enjeksiyon sonrası günler)','Akut stres, enfeksiyon, ağrı','Tokluk örneği'],
    bak:['Açlık durumu','HbA1c','Çok yüksekse keton, kan gazı, ozmolarite','Sodyum (glukoza göre düzeltilmiş)'],
    ftr:'Steroid enjeksiyonundan sonra diyabetik hastada glukoz birkaç gün yükselebilir; hastayı önceden uyar. Kötü glisemik kontrol yara ve bası yarası iyileşmesini, nöropatiyi ve enfeksiyon riskini etkiler.'}},
@@ -23,7 +25,7 @@ export const PARAM=[
    neden:['Bakteriyel enfeksiyon (idrar yolu, akciğer, yumuşak doku, kemik-eklem)','Romatizmal alevlenme, kristal artriti','Doku hasarı: cerrahi, travma, derin ven trombozu, bası yarası','Obezite ve sigara ile hafif süreğen yükseklik'],
    bak:['Lökosit ve nötrofil','Prokalsitonin','Sedimentasyon','Odak taraması: idrar, akciğer, cilt, eklem, omurga'],
    ftr:'Omurilik yaralanmalı hastada ateşsiz CRP yüksekliğinde idrar yolu, bası yarası altı osteomiyelit, derin ven trombozu ve heterotopik ossifikasyonu sırayla düşün. Yeni başlayan gece ağrılı bel ağrısı + CRP yüksekliği spondilodiskit için uyarıdır. Polimiyaljia romatikada CRP ve sedimentasyon birlikte yüksektir.'}},
- {id:'ure',ad:'Üre',grup:'biyo',birim:'mg/dL',ref:[17,43],es:['urea','bun'],
+ {id:'ure',ad:'Üre',grup:'biyo',birim:'mg/dL',ref:[17,43],es:['urea'],carp:{bun:2.14},
   dusuk:{ad:'Üre düşüklüğü',tek:'Çoğu kez klinik önemi azdır.',neden:['Az protein alımı, malnütrisyon','Karaciğer sentez yetersizliği','Gebelik, aşırı hidrasyon'],bak:['Albumin','Beslenme öyküsü'],ftr:'Düşük üre + düşük albumin + düşük kreatinin birlikteliği yetersiz beslenme ve kas kaybını düşündürür.'},
   yuksek:{ad:'Üre yüksekliği',derece:[[43,'hafif'],[100,'belirgin']],tek:'Kreatinin olmadan yorumlanamaz: böbrek dışı nedenlerle de yükselir.',
    neden:['Hacim azlığı (prerenal)','Böbrek hasarı ya da süreğen böbrek hastalığı','Üst sindirim sistemi kanaması','Kortikosteroid, yüksek protein, katabolik durum'],
@@ -117,7 +119,7 @@ export const PARAM=[
    bak:['Kalsiyum, PTH, D vitamini','Magnezyum, potasyum','Beslenmeye yeni başlandı mı?','ALP'],
    ftr:'Uzun süre az beslenmiş hastada beslenme başlanınca fosfor, potasyum ve magnezyum birlikte düşer (yeniden beslenme). Demir karboksimaltoz sonrası haftalarca süren hipofosfatemi kemik ağrısı ve osteomalaziye yol açabilir. Düşük fosfor + yüksek ALP + kemik ağrısı: osteomalazi.'},
   yuksek:{ad:'Hiperfosfatemi',tek:'En sık neden böbrek yetersizliğidir.',neden:['Böbrek yetersizliği','Hücre yıkımı: rabdomiyoliz, tümör lizis','Hipoparatiroidi','Fosfatlı lavman, D vitamini fazlalığı','Örnek hemolizi'],bak:['Kreatinin','Kalsiyum, PTH','CK'],ftr:'Nörojen bağırsak programında fosfatlı lavmanın sık kullanımı böbrek işlevi bozuk hastada fosforu yükseltip kalsiyumu düşürebilir.'}},
- {id:'mg',ad:'Magnezyum',grup:'biyo',birim:'mg/dL',ref:[1.8,2.6],es:['magnezyum','magnesium','mg'],ond:2,
+ {id:'mg',ad:'Magnezyum',grup:'biyo',birim:'mg/dL',ref:[1.8,2.6],es:['magnezyum','magnesium','mg'],ond:2,kritik:[1.2,6],
   dusuk:{ad:'Hipomagnezemi',derece:[[1.8,'hafif'],[1.2,'ağır']],tek:'Serum düzeyi vücut deposunu iyi yansıtmaz; normal olsa da eksiklik olabilir.',
    neden:['Proton pompa inhibitörü (uzun süre)','Diüretik','İshal, malabsorbsiyon, alkol','Kötü kontrollü diyabet','Aminoglikozid, sisplatin, amfoterisin'],
    bak:['Potasyum ve kalsiyum (dirençli düşüklük)','EKG','İlaç listesi'],
@@ -231,9 +233,9 @@ export const PARAM=[
    bak:['CRP','Transferrin satürasyonu','ALT, GGT'],ftr:'Yangı varlığında ferritin 100’ün altındaysa demir eksikliği yine de olasıdır.'}},
  // ---------------- KAN GAZI ----------------
  {id:'ph',ad:'pH',grup:'gaz',birim:'',ref:[7.35,7.45],es:['ph'],ond:2,tipik:true,kritik:[7.2,7.6]},
- {id:'pco2',ad:'pCO₂',grup:'gaz',birim:'mmHg',ref:[35,45],es:['pco2','paco2','co2'],ond:0,tipik:true},
+ {id:'pco2',ad:'pCO₂',grup:'gaz',birim:'mmHg',ref:[35,45],es:['pco2','paco2'],ond:0,tipik:true},
  {id:'hco3',ad:'HCO₃⁻',grup:'gaz',birim:'mmol/L',ref:[22,26],es:['hco3','bikarbonat','bicarbonate','bic'],ond:1,tipik:true},
- {id:'lak',ad:'Laktat',grup:'gaz',birim:'mmol/L',ref:[0.5,2],es:['laktat','lactate','lak','lac'],ond:1,tipik:true,
+ {id:'lak',ad:'Laktat',grup:'gaz',birim:'mmol/L',ref:[0.5,2],es:['laktat','lactate','lak','lac'],ond:1,tipik:true,kritik:[null,4],
   yuksek:{ad:'Laktat yüksekliği',derece:[[2,'hafif'],[4,'belirgin']],tek:'Doku hipoperfüzyonu (tip A) ya da metabolik neden (tip B).',neden:['Sepsis, şok, hipoksi','Nöbet, yoğun egzersiz (geçici)','Metformin (böbrek yetersizliğinde), linezolid','Karaciğer yetersizliği, tiamin eksikliği','Uzun turnike'],bak:['Hemodinami','Kan gazı ve anyon açığı','Kreatinin, karaciğer testleri','İlaçlar'],ftr:'Egzersiz seansından ya da nöbetten hemen sonra alınan örnekte geçici yükselir.'}}
 ];
 

@@ -6,3 +6,5 @@ export const sadeAd=s=>String(s??'').trim().split(/[\s.]+/)[0].toLocaleLowerCase
 const kume=s=>new Set(s.split(/\s+/).map(sadeAd)),c=kume(CIFT),e=kume(E),k=kume(K);
 /** 'E' | 'K' | '' (bilinmiyor ya da iki cinste de kullanılıyor). Yalnız ilk ada bakar. */
 export function isimCins(ad){const a=sadeAd(ad);if(a.length<2||c.has(a)||(e.has(a)&&k.has(a)))return'';return e.has(a)?'E':k.has(a)?'K':''}
+/** Listede geçen bir ilk ad mı (cinsiyeti belirsiz olanlar dahil)? Tek sözcüklü hücrenin ad mı soyadı mı olduğunu ayırmak için. */
+export const bilinenAd=ad=>{const a=sadeAd(ad);return e.has(a)||k.has(a)||c.has(a)};

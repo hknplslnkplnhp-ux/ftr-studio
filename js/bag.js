@@ -5,10 +5,11 @@ export const bagli=(metin,haric)=>parcala(metin,haric).map(p=>p.id?`<button type
 let d,iz=[],bag={},don;
 const bicim=v=>String(v).replace('.',',');
 function kur(){if(d?.isConnected)return;d=document.createElement('dialog');d.className='bg';d.setAttribute('aria-labelledby','bg-ad');document.body.append(d);
- d.addEventListener('click',e=>{if(e.target===d){d.close();return}const b=e.target.closest('button');if(!b)return;e.stopPropagation();
-  if(b.dataset.bag){iz.push(b.dataset.bag);ciz()}else if('bgGeri'in b.dataset){iz.pop();ciz()}else if('bgKapat'in b.dataset)d.close();
+ d.addEventListener('click',e=>{if(e.target===d||e.target.closest('a.bg-sayfa')){d.close();return}const b=e.target.closest('button');if(!b)return;e.stopPropagation();
+  if(b.dataset.bag){if(b.dataset.bag===iz.at(-2))iz.pop();else iz.push(b.dataset.bag);ciz()}else if('bgGeri'in b.dataset){iz.pop();ciz()}else if('bgKapat'in b.dataset)d.close();
   else if(b.dataset.bgGit){const g=bag.git,i=b.dataset.bgGit;don=null;d.close();g?.(i)}else if(b.dataset.bgYol){const y=bag.yol,i=b.dataset.bgYol;don=null;d.close();y?.(i)}});
  d.addEventListener('close',()=>{document.documentElement.classList.remove('bg-acik');if(don?.isConnected)don.focus({preventScroll:true});don=null});
+ d.addEventListener('cancel',e=>{if(iz.length>1){e.preventDefault();iz.pop();ciz()}}); // Esc ve Android geri: önce bir önceki karta döner
  addEventListener('hashchange',()=>d.open&&d.close())}
 function ciz(){const id=iz.at(-1),k=BAG[id],onceki=BAG[iz.at(-2)],g=bag.g||{},ek=bag.ek||{},L=a=>`<ul>${a.map(x=>`<li>${bagli(x,id)}</li>`).join('')}</ul>`,B=(ad,ic)=>`<section><h3>${ad}</h3>${ic}</section>`;
  const dg=bag.g?k.deger.map(i=>{const v=i==='keton'?ek.keton:g[i],ad=i==='keton'?'Keton':bag.ad?.(i);return ad?v!=null?`<span class="bg-d"><small>${esc(ad)}</small><b>${esc(bicim(v))}</b></span>`:i==='keton'?`<span class="bg-d yok"><small>Keton</small><b>yok</b></span>`:`<button type="button" class="bg-d yok" data-bg-git="${i}" title="${esc(ad)} değerini gir"><small>${esc(ad)}</small><b>+ gir</b></button>`:''}).join(''):'';

@@ -5,6 +5,8 @@
 // anatomik yapılar ve nöroloji kayıtlarının tamamını tek sayfada toplar.
 import {araTopla,UYGULAMA_MODULLERI,BOLGE,BOLGEAD,HAZIR,bolgeTest,GRUP,METAFOR} from '../data/arama-motor.js';
 import {T} from '../data/testler.js';
+import {uygulamaAra,TURAD} from '../data/uygulama-ara.js';
+import './bag.js'; // [data-bag] tıklaması kavram penceresini açar
 import {MINDMAP} from '../data/mindmap.js';
 import {SENARYO_BOLGE} from '../data/senaryo-kayit.js';
 import {VAKALAR} from '../data/vakalar.js';
@@ -171,6 +173,9 @@ export async function arama(kap,hamSorgu=''){
  const R=await araTopla(q);
  if(bu!==istekNo)return;
  const s=D();
+ // Konu kartı, kavram penceresi, Yatış anlatımı ve Lab değerleri (data/uygulama-ara.js)
+ const U=uygulamaAra(q);R.toplam+=U.length;
+ const uygKarti=x=>`<article class="ar-kart"><span class="ar-etiket">${esc(TURAD[x.tur])}</span><h3>${x.bag?`<button type="button" class="ar-bag" data-bag="${esc(x.bag)}" aria-haspopup="dialog">${esc(x.ad)}</button>`:`<a href="${esc(x.yol)}">${esc(x.ad)}</a>`}</h3><p>${esc(x.alt)}</p></article>`;
 
  if(!R.toplam){
   kap.innerHTML=`<div class="ar-sayfa">
@@ -187,6 +192,7 @@ export async function arama(kap,hamSorgu=''){
  const modSayi=R.bolgeler.length+R.uygulama.length;
  const vidSayi=R.videolar.length+R.ekVideolar.length;
  const KATEGORILER=[
+  ['uyg','Konu, Kavram & Lab',U.length],
   ['modul','Bölge & Modüller',modSayi],
   ['kavram','Klinik Kavram & Patoloji',R.kavramlar.length],
   ['test','Muayene Testleri',R.testler.length],
@@ -211,6 +217,11 @@ export async function arama(kap,hamSorgu=''){
    <button type="button" class="cip" data-ar-kat="hepsi" aria-pressed="true">Tümü (${R.toplam})</button>
    ${KATEGORILER.map(([k,ad,n])=>`<button type="button" class="cip" data-ar-kat="${k}" aria-pressed="false">${esc(ad)} (${n})</button>`).join('')}
   </nav>
+
+  ${U.length?`<section class="ar-bolum" data-kat="uyg">
+   <header class="ar-b-ust"><h2>Konu kartları, kavramlar ve Lab</h2><span>${U.length}</span></header>
+   <div class="ar-izgara ar-uyg">${U.map(uygKarti).join('')}</div>
+  </section>`:''}
 
   ${modSayi?`<section class="ar-bolum" data-kat="modul">
    <header class="ar-b-ust"><h2>Bölge merkezi ve çalışma modülleri</h2><span>${modSayi}</span></header>

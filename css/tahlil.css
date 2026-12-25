@@ -162,3 +162,26 @@
 .ay{container:ay/inline-size}
 @container ay (max-width:520px){.ay-adim li{grid-template-columns:1fr;gap:.2rem}}
 @container lb (max-width:860px){.lb-izgara{grid-template-columns:minmax(0,1fr)}.lb-giris{position:static;max-height:none}}
+
+/* Erişilebilirlik cilası (2026-12-25 denetimi) */
+.lb-g:focus-within{outline:2px solid var(--yazi);outline-offset:1px}
+.lb-g small,.lb-ust,.lb-ton{font-size:.75rem}
+.lb-hizli input::placeholder{opacity:.9}
+.lb-sekme button{color:var(--yazi);min-height:44px}.lb-sekme em{color:#141414}
+.lb-oruntu.uyari .lb-ton{color:#b83a0c}
+.lb-secim button,.lb-cip{min-height:44px}.lb-temizle{min-height:44px;padding-inline:.4rem}
+.lb-hero :focus-visible,.lb-ftr :focus-visible{outline-color:var(--isik)}
+:root[data-tema="gece"] .lb-ozet.acil,:root[data-tema="gece"] .lb-bulgu.acil em{color:#1b0b10}
+@media(max-width:400px){.lb-sekme{grid-template-columns:repeat(2,1fr)}}
+
+/* Acil yol: birden çok yol açılınca atlama şeridi; ayırıcı tanı katlanır, “Sakın” hep görünür */
+.ay-dizin{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin-bottom:.8rem}.ay-dizin b{font-size:.86rem;margin-right:.2rem}
+.ay-dizin button{min-height:44px;padding:.3rem .8rem;border:1.5px solid var(--yazi);border-radius:999px;background:var(--kagit-saf);color:var(--yazi);font-size:.9rem;font-weight:650;cursor:pointer}
+.ay-dizin button.acil{background:#a8245a;border-color:#a8245a;color:#fff}
+.ay-kim{display:block;font-size:.75rem;color:var(--yazi2);font-weight:650}
+.ay-sakin{margin-top:.7rem;padding:.6rem .8rem;border-left:4px solid #a8245a;background:color-mix(in srgb,#a8245a 7%,var(--kagit-saf));border-radius:0 8px 8px 0}
+.ay-sakin h4{margin:0 0 .25rem;font-size:.75rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#a8245a}.ay-sakin ul{margin:0;padding-left:1.05rem;display:grid;gap:.22rem;font-size:.92rem;line-height:1.45}
+.ay-ayir{margin-top:.7rem;border-top:1px solid color-mix(in srgb,var(--yazi) 18%,transparent)}
+.ay-ayir summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .6rem;min-height:44px;padding:.6rem 0;cursor:pointer}.ay-ayir summary small{color:var(--yazi2);font-size:.8rem}
+.ay-kart{scroll-margin-top:.6rem}
+:root[data-tema="gece"] .ay-sakin h4{color:#fb7185}

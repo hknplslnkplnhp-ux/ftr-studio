@@ -44,6 +44,8 @@ export function fotoEkrani(p,ver){let foto=[],secili=0,satir=[],elle=new Map,hep
  const temizle=()=>{oturum++;calisiyor=false;foto.forEach(f=>URL.revokeObjectURL(f.url));foto=[];satir=[];bek=[];elle=new Map;secili=0;hepsi=yakin=false;p.innerHTML=''};
  // kapanış olayı gecikmeli gelir; bu arada yeni fotoğraf eklendiyse ona dokunma
  const kapat=()=>{p.close();temizle()};p.addEventListener('close',()=>{if(!p.open&&foto.length)temizle()});
+ // sayfadan çıkılınca (ör. telefonda Geri) fotoğraflar bellekte kalmasın, okuma dursun
+ const git=()=>{removeEventListener('hashchange',git);if(foto.length||p.open){try{p.close()}catch{}temizle()}};addEventListener('hashchange',git);
  p.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const v=b.dataset;
   if('ofKapat'in v)return kapat();if('ofYakin'in v){yakin=!yakin;return ciz()}
   if('ofElsec'in v){for(const s of satir)if(s.el&&s.durum==='yeni'){s.sec=true;elle.set(s.k,s)}return ciz()}

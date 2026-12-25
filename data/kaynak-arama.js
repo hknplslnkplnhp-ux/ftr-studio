@@ -1,6 +1,6 @@
 // Klinik arama için yerel karar ve kaynak eşleştirme. Bu modül ağ çağrısı yapmaz.
 import {KITAPLAR,KILAVUZ,SINYAL,kitapAra,konuSinyali,norm} from './klinik-kaynak.js';
-export const FILTERS=[['all','Tümü'],['ai','NVIDIA'],['ftr','FTR Online'],['books','Kitaplar'],['guides','Kılavuz / makale']];
+export const FILTERS=[['all','Tümü'],['app','Uygulamada'],['ai','NVIDIA'],['ftr','FTR Online'],['books','Kitaplar'],['guides','Kılavuz / makale']];
 export const MODES=[['quick','3 dk klinik özet'],['diagnosis','Tanı / ayırıcı tanı'],['treatment','Tedavi / rehabilitasyon'],['case','Mini vaka']];
 export const EXAMPLES=['Şeker 500','Wegener tanı ve ayırıcı tanı','Sinovit ve efüzyon farkı','Spastisite tedavisi'];
 const byId=Object.fromEntries(KITAPLAR.map(x=>[x.id,x]));
@@ -8,9 +8,31 @@ const stop=new Set(['nedir','nasil','hangi','ne','ve','ile','icin','hastasi','ha
 const terms=q=>norm(q).split(' ').filter(x=>x.length>2&&!stop.has(x));
 const guideMatch=(g,q)=>terms(q).some(x=>norm(g.ad+' '+g.bolum).includes(x));
 export function suggestedMode(q){const n=norm(q);if(/\bvaka\b|mini soru/.test(n))return 'case';if(/\btani\b|ayirici/.test(n))return 'diagnosis';if(/tedavi|rehabilitasyon|egzersiz/.test(n))return 'treatment';return 'quick'}
+// Kimlik süzgeci. Bu blok rag/engine.mjs ile data/kaynak-arama.js içinde AYNI durur (işçi paketi ../data'yı içe almaz); eşitliği test denetler.
+// Ad soyadı YAKALAYAMAZ: yalnız kaba bir ağdır. Laboratuvar değeri, yaş ve doz içeren genel soruyu engellemez.
+export function kimlikVar(s){
+ const t=String(s||'').toLocaleLowerCase('tr').replace(/i\u0307/g,'i'),H='a-zçğıöşü';
+ return [/(?<!\d)\d{11}(?!\d)/,/(?<!\d)\d{3}[ .\-]\d{3}[ .\-]\d{3}[ .\-]\d{2}(?!\d)/,
+  /(?<!\d)(?:\+?90[ .\-]?|0)?\(?5\d{2}\)?[ .\-\/]?\d{3}[ .\-\/]?\d{2}[ .\-\/]?\d{2}(?!\d)/,
+  /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/,
+  new RegExp('(?<!['+H+'])t\\.?\\s?c\\.?\\s*(?:kimlik|no(?!['+H+'])|numara|:)'),
+  new RegExp('hasta(?:nın)?\\s*ad[ıi](?!['+H+'])'),/ad[ıi]?\s*(?:ve\s*)?soyad/,
+  /(?:protokol|dosya|kimlik)\s*(?:no(?![a-zçğıöşü])|numara)/,/doğumlu|doğum\s*tarihi/,
+  /\d\s*(?:nolu|no['’]?lu|numaralı)\s*(?:oda|yatak)/,/epikriz\s*[:=]/].some(r=>r.test(t));
+}
+// Europe PMC sorgusu '(' + q + ') AND OPEN_ACCESS:Y' içine konur: dengesiz parantez bu sarmalı kıramasın.
+export function parantezGuvenli(q){let d=0;for(const c of String(q)){if(c==='(')d++;else if(c===')'&&--d<0)break}return d===0?String(q):String(q).replace(/[()]/g,' ').replace(/\s+/g,' ').trim()}
+// RAG sunucusunun yanıtını çözer; gösterilecek hata iletisi e.goster ile işaretlenir (bağlantı kopması ayrı ele alınır).
+export async function ragYaniti(r){let j=null;try{j=await r.json()}catch{}
+ const hata=(m,ek={})=>Object.assign(Error(m),{goster:true,durum:r.status,...ek});
+ if(r.status===401)throw hata('Erişim şifresi yanlış ya da eksik. Bağlantı ayarlarından düzelt.',{ayar:true});
+ if(r.status===429)throw hata('Çok sık soruldu. Bir dakika sonra tekrar dene.');
+ if(!r.ok)throw hata(typeof j?.error==='string'&&j.error.trim()?j.error.trim().slice(0,300):'RAG sunucusu yanıt vermedi ('+r.status+').');
+ if(!j||typeof j!=='object'||Array.isArray(j))throw hata('Sunucunun yanıtı okunamadı. Biraz sonra tekrar dene.');
+ return j}
 export function queryPrivacy(q){
  const s=String(q||'').trim();if(s.length<3||s.length>700)return 'Genel eğitim sorunuzu 3–700 karakter arasında yazın.';
- if(/\b\d{11}\b|\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b|\b(?:TC\s*kimlik|hasta\s*adı|protokol\s*no|epikriz\s*[:=])/i.test(s))return 'Hasta kimliği veya tanımlayıcı bilgileri kaldırıp genel eğitim sorusu yazın.';
+ if(kimlikVar(s))return 'Hasta kimliği veya tanımlayıcı bilgileri kaldırıp genel eğitim sorusu yazın.';
  return '';
 }
 // Yayındaki sitenin bulut sunucusu (rag/worker.mjs). Adres gizli değildir; erişim şifresi buraya YAZILMAZ.
@@ -52,7 +74,7 @@ const ALIASES=[['wegener','granulomatosis with polyangiitis'],['gpa','granulomat
 export function literatureQuery(q){const n=norm(q),hits=ALIASES.filter(([a])=>n.includes(a)).map(([,b])=>b);return [...new Set(hits)].join(' AND ')||terms(q).join(' ').slice(0,150)||q.slice(0,150)}
 export async function directLiterature(q,signal,fetcher=fetch){
  const problem=queryPrivacy(q);if(problem)throw Error(problem);const english=literatureQuery(q);
- const u=new URL('https://www.ebi.ac.uk/europepmc/webservices/rest/search');u.search=new URLSearchParams({query:'('+english+') AND OPEN_ACCESS:Y',format:'json',resultType:'core',pageSize:'8'});
+ const u=new URL('https://www.ebi.ac.uk/europepmc/webservices/rest/search');u.search=new URLSearchParams({query:'('+parantezGuvenli(english)+') AND OPEN_ACCESS:Y',format:'json',resultType:'core',pageSize:'8'});
  const r=await fetcher(u.href,{signal,headers:{accept:'application/json'}});if(!r.ok)throw Error('Bilimsel kaynak servisi şu anda yanıt vermiyor.');
  const j=await r.json();const sources=(j.resultList?.result||[]).filter(x=>!x.pubTypeList?.pubType?.some?.(t=>/retracted publication/i.test(t))).map(x=>{
   const url=/^PMC\d+$/.test(x.pmcid||'')?'https://pmc.ncbi.nlm.nih.gov/articles/'+x.pmcid+'/':/^\d+$/.test(x.pmid||'')?'https://pubmed.ncbi.nlm.nih.gov/'+x.pmid+'/':null;

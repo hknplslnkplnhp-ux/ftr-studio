@@ -1,6 +1,6 @@
 // Konu kartlarını kavram penceresine (data/bag.js) bağlar: 54 kart kendi metniyle açılır, komşuluk ayırıcı tanı satırından türetilir.
 // Yeni metin yazılmaz; yalnız metinde aranacak adlar burada tutulur. Yeni konu kartı eklenince ARA'ya adını ekle.
-import {LISTE} from './konu.js';import {BAG,ekle,parcala} from './bag.js';
+import {LISTE} from './konu.js';import {BAG,ekle,parcala,komsular} from './bag.js';
 export const ARA={kauda_ekuina:['kauda ekuina'],bel_mekanik:['mekanik bel ağrısı'],lomber_radikulopati:['lomber radikülopati','lomber disk hernisi','siyatalji'],spinal_stenoz:['lomber spinal stenoz','spinal stenoz'],servikal_radikulopati:['servikal radikülopati'],servikal_miyelopati:['servikal miyelopati'],vertebra_kirigi:['osteoporotik vertebra kırığı','vertebra kompresyon kırığı'],spondilodiskit:['spondilodiskit'],skolyoz:['skolyoz'],
  subakromiyal:['subakromiyal ağrı sendromu'],adeziv_kapsulit:['adeziv kapsülit','donuk omuz'],lateral_epikondilit:['lateral epikondilit'],karpal_tunel:['karpal tünel sendromu'],dequervain:['de quervain'],tetik_parmak:['tetik parmak'],kbas:['kompleks bölgesel ağrı sendromu','kbas'],
  gonartroz:['diz osteoartriti','gonartroz'],koksartroz:['kalça osteoartriti','koksartroz'],meniskus:['menisküs yırtığı','menisküs yaralanması'],patellofemoral:['patellofemoral ağrı'],trokanterik_agri:['trokanterik ağrı sendromu','büyük trokanter ağrı sendromu'],plantar_fasiit:['plantar fasiit'],ayak_burkulma:['ayak bileği burkulması'],asil_tendinopati:['aşil tendinopatisi'],
@@ -11,3 +11,6 @@ const duz=s=>String(s).replace(/==(.+?)==/g,'$1'),dizi=x=>[x].flat().map(duz);
 const yeni={};for(const k of LISTE)if(ARA[k.id]&&!BAG[k.id])yeni[k.id]={ad:k.ad,tek:duz(k.tani.tanim),tani:dizi(k.tani.uclu),ilk:dizi(k.yonet.ilk),karis:k.ayir.map(a=>a.map(duz)),ftr:dizi(k.ftr).slice(0,3).join('. ').replace(/([.!?])\. /g,'$1 '),bag:[],ara:ARA[k.id],deger:[],yol:'',sayfa:`#/konu/${k.id}`};
 ekle(yeni);BAG.tromboz.sayfa='#/konu/dvt'; // dvt kartının penceresi bag.js'teki tromboz kavramıdır
 for(const[id,k]of Object.entries(yeni))for(const[ad,fark]of k.karis)for(const p of parcala(ad,id))if(p.id&&!k.bag.some(b=>b[0]===p.id))k.bag.push([p.id,`Karışır. ${fark}`,`Karışır. Bu kartı ondan ayıran: ${fark}`]);
+// Ayırıcı tanı satırından komşusu çıkmayan kart yalnız kalmasın: kendi metninde geçen kavramlara bağlanır (yeni klinik iddia yazılmaz).
+const metin=o=>typeof o==='string'?[o]:o&&typeof o==='object'?Object.values(o).flatMap(metin):[];
+for(const k of LISTE){const y=yeni[k.id];if(!y||komsular(k.id).length)continue;for(const s of metin(k))for(const p of parcala(duz(s),k.id))if(p.id&&y.bag.length<4&&!y.bag.some(b=>b[0]===p.id))y.bag.push([p.id,'Bu kartın metninde geçer.','Onun kartında bu konu geçer.'])}

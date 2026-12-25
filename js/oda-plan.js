@@ -1,7 +1,7 @@
 // Yer bul: yeni hastaya uygun yatak, yoksa en az hasta taşıyarak yer açma planları. Saf, DOM yok, ağ yok.
 // Kural: bir odada tek cinsiyet yatar. Odanın cinsiyetini boş yatağın etiketi değil, içinde yatan (ya da yeri ayrılmış) hasta belirler; tümüyle boş oda iki cinse de açıktır.
 // Yöntem: her odaya bir cinsiyet verilen BÜTÜN dağılımlar denenir. Bir dağılımda yalnız yanlış odada kalan hasta taşınır; bu yüzden bulunan en küçük sayı gerçekten en küçüktür.
-import {odalar,cinsDuzelt} from './oda-motor.js?v=73';
+import {odalar,cinsDuzelt} from './oda-motor.js';
 const SAHIP=y=>!!(y.h||y.rez),AD={K:'kadın',E:'erkek'};
 export const cinsAd=c=>AD[c]||c;
 /** Odanın bugünkü durumu: K, E, '' (tümüyle boş) ya da X (karma). */

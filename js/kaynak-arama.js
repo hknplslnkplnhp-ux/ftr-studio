@@ -1,12 +1,13 @@
-import {FILTERS,MODES,EXAMPLES,paletteActions,suggestedMode,queryPrivacy,endpoint,safeSourceLink,directLiterature,RAG_SUNUCU} from '../data/kaynak-arama.js?v=72';
+import {FILTERS,MODES,EXAMPLES,paletteActions,suggestedMode,queryPrivacy,endpoint,safeSourceLink,directLiterature,ragYaniti,RAG_SUNUCU} from '../data/kaynak-arama.js';
+import {uygulamaAra,TURAD} from '../data/uygulama-ara.js';
 const $=(q,root)=>root.querySelector(q);
 const make=(tag,text,cls)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el};
 let dialog,trigger,rows=[],active=0,filter='all',abort=null,runId=0,modeManual=false;
 let prefs={url:'',token:''};
 try{prefs.url=localStorage.getItem('ftr-rag-endpoint')||sessionStorage.getItem('ftr-rag-endpoint')||'';prefs.token=localStorage.getItem('ftr-rag-token')||sessionStorage.getItem('ftr-rag-token')||''}catch{}
 const isStatic=()=>location.hostname.endsWith('github.io');
-// Yayındaki sitede adres boşsa hazır bulut sunucusu kullanılır; yerelde sayfanın kendi sunucusu.
-const sunucu=()=>prefs.url||(isStatic()?RAG_SUNUCU:'');
+// Yayındaki sitede yalnız hazır bulut sunucusu çalışır (sayfanın güvenlik kuralı başka adrese bağlanmayı keser); yerelde yazılan adres ya da sayfanın kendi sunucusu.
+const sunucu=()=>isStatic()?RAG_SUNUCU:prefs.url;
 const hasBackend=()=>!!sunucu()||!isStatic();
 const sifreGerek=()=>isStatic()&&!!sunucu()&&!prefs.token;
 const yetki=()=>prefs.token?{authorization:'Bearer '+prefs.token}:{};
@@ -15,7 +16,7 @@ function resetRequest(){runId++;abort?.abort();abort=null}
 function msg(s){$('#kp-status',dialog).textContent=s}
 function connection(s){$('#kp-connection',dialog).textContent=s}
 function saveConfig(){
- const url=$('#kp-url',dialog).value.trim(),token=$('#kp-token',dialog).value.trim();endpoint(url,location.origin);
+ const url=isStatic()?'':$('#kp-url',dialog).value.trim(),token=$('#kp-token',dialog).value.trim();endpoint(url,location.origin);
  if(/^nvapi-/i.test(token)||/^sk-/i.test(token))throw Error('Bu alan NVIDIA veya başka LLM API anahtarı için değildir; yalnız RAG erişim anahtarı kullanılır.');
  prefs={url,token};try{localStorage.setItem('ftr-rag-endpoint',url);const kalici=$('#kp-hatirla',dialog).checked;(kalici?localStorage:sessionStorage).setItem('ftr-rag-token',token);(kalici?sessionStorage:localStorage).removeItem('ftr-rag-token')}catch{}
  connection(sifreGerek()?'Erişim şifresini yaz':sunucu()?'Kaydedildi · bağlantıyı test et':isStatic()?'NVIDIA için HTTPS sunucu gerekli':'Yerel RAG sunucusu');
@@ -31,13 +32,13 @@ function draw(keepMode=false){
  resetRequest();const q=$('#kp-query',dialog).value.trim(),list=$('#kp-results',dialog);
  $('#kp-output',dialog).hidden=true;msg('');
  if(!keepMode&&!modeManual)$('#kp-mode',dialog).value=suggestedMode(q);
- rows=paletteActions(q,filter);active=0;list.replaceChildren();
+ rows=[...(filter==='all'||filter==='app'?uygulamaAra(q,filter==='app'?12:5).map(x=>({id:'app:'+x.tur+':'+(x.bag||x.yol),group:'Uygulamada',title:x.ad,description:x.tur==='kavram'?'Kavram · '+x.alt:x.alt,kind:'app',yol:x.yol,bag:x.bag})):[]),...paletteActions(q,filter)];active=0;list.replaceChildren();
  if(q.length>0&&queryPrivacy(q)&&q.length>=3)msg(queryPrivacy(q));
  let group;
  rows.forEach((a,i)=>{
   if(a.group!==group){group=a.group;list.append(make('p',group,'kp-group'))}
   const b=make('button',null,'kp-row');b.type='button';b.id='kp-opt-'+i;b.setAttribute('role','option');b.setAttribute('aria-selected','false');b.dataset.index=i;
-  const icon=make('span',a.kind==='ask'?'✦':a.kind==='signal'?'!':a.kind==='book'?'▤':a.kind==='live'?'⌕':'↗','kp-symbol');icon.setAttribute('aria-hidden','true');
+  const icon=make('span',a.kind==='app'?'◆':a.kind==='ask'?'✦':a.kind==='signal'?'!':a.kind==='book'?'▤':a.kind==='live'?'⌕':'↗','kp-symbol');icon.setAttribute('aria-hidden','true');
   const label=make('span',null,'kp-label');label.append(make('strong',a.title),make('small',a.description));b.append(icon,label,make('span','↵','kp-enter'));b.onclick=()=>choose(i);list.append(b);
  });
  if(!rows.length)list.append(make('p','Eşleşme bulunamadı. Daha genel bir klinik terim yaz.','kp-empty'));
@@ -74,9 +75,9 @@ async function live(a){
  msg(onlySearch?'Canlı kaynaklar aranıyor…':'Bilimsel kaynaklar aranıyor, NVIDIA yanıtı hazırlanıyor…');
  try{
   let j;if((!hasBackend()||sifreGerek())&&scope==='literature')j=await directLiterature(question,c.signal);
-  else{const r=await fetch(endpoint(sunucu(),location.origin)+'/ask',{method:'POST',signal:c.signal,headers:{'content-type':'application/json',...yetki()},body:JSON.stringify({question,mode:$('#kp-mode',dialog).value,onlySearch,scope})});j=await r.json().catch(()=>({}));if(r.status===401||r.status===429){if(id===runId){msg(r.status===401?'Erişim şifresi yanlış ya da eksik. Bağlantı ayarlarından düzelt.':'Çok sık soruldu. Bir dakika sonra tekrar dene.');if(r.status===401)$('#kp-settings',dialog).open=true}return}if(!r.ok)throw Error(j.error||'RAG sunucusu yanıt vermedi ('+r.status+').')}
+  else{const r=await fetch(endpoint(sunucu(),location.origin)+'/ask',{method:'POST',signal:c.signal,headers:{'content-type':'application/json',...yetki()},body:JSON.stringify({question,mode:$('#kp-mode',dialog).value,onlySearch,scope})});j=await ragYaniti(r)}
   if(id!==runId||!dialog.open)return;msg(j.answer||onlySearch?'Arama tamamlandı.':'Kaynaklar hazır; model yanıtı alınamadı.');showResponse(j,scope);
- }catch(e){if(id!==runId||!dialog.open)return;msg(e.name==='AbortError'?'İstek zaman aşımına uğradı.':'Bağlantı hatası. Sunucu ayarını kontrol et veya PubMed bağlantısını aç.')}
+ }catch(e){if(id!==runId||!dialog.open)return;msg(e.name==='AbortError'?'İstek zaman aşımına uğradı.':e.goster?e.message:'Bağlantı hatası. Sunucu ayarını kontrol et veya PubMed bağlantısını aç.');if(e.ayar)$('#kp-settings',dialog).open=true}
  finally{clearTimeout(timer);if(id===runId)abort=null}
 }
 function choose(i){
@@ -84,6 +85,7 @@ function choose(i){
  if(a.kind==='ask'||a.kind==='live')return live(a);
  if(a.kind==='signal'){dialog.close();import('./klinik-kaynak.js').then(m=>m.klinikPopup(a.key));return}
  if(a.kind==='book'||a.kind==='library'){const q=a.kind==='book'?a.title:$('#kp-query',dialog).value.trim();dialog.close();location.hash='#/kaynaklar'+(q?'/'+encodeURIComponent(q):'');return}
+ if(a.kind==='app'){const t=trigger;trigger=null;dialog.close();if(a.bag)import('./bag.js').then(m=>m.bagAc(a.bag,t));else location.hash=a.yol;return}
  if(a.kind==='url')safeOpen(a.url);
 }
 function build(){
@@ -112,7 +114,7 @@ function build(){
 export function kaynakPaletiAc(button,soru=''){
  trigger=button;if(!dialog)build();if(dialog.open&&!soru){$('#kp-query',dialog).focus();return}
  modeManual=false;filter='all';dialog.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.filter==='all')));
- $('#kp-query',dialog).value=soru;$('#kp-url',dialog).value=prefs.url;$('#kp-token',dialog).value=prefs.token;$('#kp-settings',dialog).open=false;
+ $('#kp-query',dialog).value=soru;$('#kp-url',dialog).value=prefs.url;$('#kp-url',dialog).closest('label').style.display=isStatic()?'none':'';$('#kp-token',dialog).value=prefs.token;$('#kp-settings',dialog).open=false;
  connection(sifreGerek()?'Erişim şifresini yaz':hasBackend()?'RAG bağlantısı yapılandırılabilir':'NVIDIA için HTTPS sunucu gerekli');
  draw();dialog.showModal();$('#kp-query',dialog).focus();
 }

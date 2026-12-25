@@ -1,7 +1,7 @@
 // Oda fotoğrafı motoru: saf, DOM yok. OCR kelimeleri (konumlu) → yatak satırları → kullanıcının onaylayacağı öneri → durum.
 // Gizlilik: soyadı burada hemen baş harfe iner (hastaAd); çıktıda tam soyadı bulunmaz. Okunamayan yatağa dokunulmaz.
-import {cinsDuzelt,hastaAd,ayniHasta,hocaHarf,sade,yatakKimlik,dolu} from './oda-motor.js';import {HOCA} from '../data/oda.js';
-const GUN=['pazartesi','sali','carsamba','persembe','cuma','cumartesi','pazar'],BILINEN=new Set(HOCA.map(x=>x[0]));
+import {cinsDuzelt,hastaAd,ayniHasta,hocaHarf,sade,yatakKimlik,dolu,hucreTur,telsiz,karmaOdalar} from './oda-motor.js';import {HOCA} from '../data/oda.js';
+const BILINEN=new Set(HOCA.map(x=>x[0]));
 const ort=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[s.length>>1]:0};
 const rakam=t=>/^[1-9]$/.test(t)?+t:/^[Iıil|!]$/.test(t)?1:0;
 /** Satırları yataya getiren eğim: y izdüşümünün en keskin olduğu açı (tan). */
@@ -40,32 +40,36 @@ export function fotoCoz(kelime){let k=(kelime||[]).filter(w=>w&&String(w.t).trim
    if(!e){odasiz+=g.length;continue}
    for(const c of g){const l=sag(c),ad=l.filter(w=>w.cx<sinir);let hasta=ad;if(sinir===Infinity)hasta=ad.filter((w,i)=>i===0||ad.slice(1,i+1).every((q,z)=>q.x-ad[z].s<H*1.1));
     const h2=l.filter(w=>w.cx>=sinir),hc=[];for(const w of h2){if(hc.length&&w.x-hc.at(-1).s>H*1.1)break;if(!hc.length&&w.x-sinir>H*6)break;hc.push(w)}
-    const c2=h2.filter(w=>!hc.includes(w)).map(w=>sade(w.t)).find(t=>t==='k'||t==='e'),ham=hasta.map(w=>w.t.replace(/[^\p{L}.\s]/gu,'')).filter(Boolean).join(' '),gun=GUN.includes(sade(ham)),hh=hocaHarf(hc.map(w=>w.t.replace(/[^\p{L}\s]/gu,'')).join(' '));
-    cikti.push({oda:e.tur+e.n,no:c.no,h:gun?'':hastaAd(ham),rez:gun?sade(ham):'',hoca:BILINEN.has(hh)?hh:'',cins:c2?c2.toUpperCase():''})}}
+    const c2=h2.filter(w=>!hc.includes(w)).map(w=>sade(w.t)).find(t=>t==='k'||t==='e'),ham=hasta.map(w=>w.t.replace(/[^\p{L}.\s]/gu,' ').trim()).filter(Boolean).join(' '),ht=hucreTur(ham),hh=hocaHarf(hc.map(w=>w.t.replace(/[^\p{L}\s]/gu,'')).join(' '));
+    cikti.push({oda:e.tur+e.n,no:c.no,h:ht==='ad'?hastaAd(ham,true):'',rez:ht==='gun'||ht==='rez'?sade(ham).slice(0,40):'',hoca:BILINEN.has(hh)?hh:'',cins:c2?c2.toUpperCase():''})}}
   solSinir=sagBas});
  return{yatak:cikti,odasiz}}
 /** El yazısı modelinin kayıtları → fotoCoz ile aynı biçim, el:true. Okunamayan ad ("?") ya da eksik oda/yatak numarası yazılmaz, sayılır. */
 export function elCoz(yataklar){const c=[];let odasiz=0;for(const b of Array.isArray(yataklar)?yataklar:[]){const oda=+b?.oda,no=+b?.yatak;if(!(oda>0&&no>0)||/\?/.test(b.hasta||'')){odasiz++;continue}
-  const ham=/^(bo[sş]|-+)$/.test(sade(b.hasta))?'':String(b.hasta||'').replace(/[^\p{L}.\s]/gu,' ').trim(),gun=GUN.includes(sade(ham)),hh=/^\p{L}\.?$/u.test(String(b.hoca||'').trim())?b.hoca.trim()[0].toLocaleUpperCase('tr'):hocaHarf(String(b.hoca||'').replace(/[^\p{L}\s]/gu,''));
-  c.push({oda:(b.tur==='ozel'?'o':'n')+oda,no,h:gun?'':hastaAd(ham),rez:gun?sade(ham):'',hoca:BILINEN.has(hh)?hh:'',cins:'',tani:ham&&!gun?String(b.tani||'').trim().slice(0,120):'',el:true})}
+  const ham=String(b.hasta||'').trim(),ht=hucreTur(ham),hh=/^\p{L}\.?$/u.test(String(b.hoca||'').trim())?b.hoca.trim()[0].toLocaleUpperCase('tr'):hocaHarf(String(b.hoca||'').replace(/[^\p{L}\s]/gu,''));
+  c.push({oda:(b.tur==='ozel'?'o':'n')+oda,no,h:ht==='ad'?hastaAd(ham,true):'',rez:ht==='gun'||ht==='rez'?sade(ham).replace(/[^a-z ]/g,' ').trim().slice(0,40):'',hoca:BILINEN.has(hh)?hh:'',cins:'',tani:ht==='ad'?telsiz(b.tani).slice(0,120):'',el:true})}
  return{yatak:c,odasiz}}
-const ayni=(a,b)=>a.h===b.h&&a.rez===b.rez,hastaAyni=(a,b)=>a===b||ayniHasta(a,b);
+const ayni=(a,b)=>a.h===b.h&&a.rez===b.rez,hastaAyni=(a,b)=>a===b||ayniHasta(a,b),hocaAyni=(a,b)=>!a||!b||a===b;
 /** Yatağı yazmayan hastalar (yatış randevusu notu) → bekleyen önerileri. Telefon numarası hiçbir alana geçmez. */
-export function bekleyenCoz(l){const c=[];for(const b of Array.isArray(l)?l:[]){const ham=String(b?.hasta||'');if(/\?/.test(ham))continue;const h=hastaAd(ham.replace(/[^\p{L}.\s]/gu,' '));if(!h||c.some(x=>x.h===h))continue;const hh=hocaHarf(String(b.hoca||'').replace(/[^\p{L}\s]/gu,''));c.push({h,hoca:BILINEN.has(hh)?hh:'',cins:/^k/.test(sade(b.cins))?'K':/^e/.test(sade(b.cins))?'E':'',tani:'',sec:false})}return c}
+export function bekleyenCoz(l){const c=[];for(const b of Array.isArray(l)?l:[]){const ham=String(b?.hasta||'');if(/\?/.test(ham))continue;const h=hucreTur(ham)==='ad'?hastaAd(ham,true):'';if(!h||c.some(x=>x.h===h))continue;const hh=hocaHarf(String(b.hoca||'').replace(/[^\p{L}\s]/gu,''));c.push({h,hoca:BILINEN.has(hh)?hh:'',cins:/^k/.test(sade(b.cins))?'K':/^e/.test(sade(b.cins))?'E':'',tani:'',sec:false})}return c}
 /** Birden çok fotoğraf + kayıtlı durum → her yatak için bir satır. durum: yeni | bosalan | ayni | celiski | yok (fotoğrafta okunmadı).
  *  sec = varsayılan olarak uygulanacak mı. Dolu yatağı boşaltmak ve çelişkiler hep kullanıcının onayına kalır. */
 export function fotoOneri(d,fotolar){const oku={};let bilinmeyen=0;for(const f of fotolar)for(const y of f.yatak){const k=yatakKimlik(y.oda,y.no);if(!d.yatak[k]){bilinmeyen++;continue}(oku[k]??=[]).push(y)}
  const satir=Object.entries(d.yatak).map(([k,e])=>{const l=oku[k],s={k,h:e.h,rez:e.rez,hoca:e.hoca,cins:e.cins,tani:e.tani,durum:'yok',sec:false,secenek:[]};if(!l)return s;
   const hoca=[...new Set(l.map(x=>x.hoca).filter(Boolean))],cins=[...new Set(l.map(x=>x.cins).filter(Boolean))];if(hoca.length===1)s.hoca=hoca[0];if(cins.length===1)s.cins=cins[0];
   const f=l.filter((x,i)=>l.findIndex(z=>ayni(z,x))===i);if(f.length>1){s.durum='celiski';s.secenek=f.map(x=>x.h||x.rez||'boş');s.h='';s.rez='';s.tani='';return s}
-  const y=f[0];s.h=y.h;s.rez=y.rez;const yt=l.map(x=>x.tani).find(Boolean)||'';if(!hastaAyni(y.h,e.h))s.tani=yt;else if(!s.tani&&yt)s.tani=yt;s.el=f[0].el===true&&l.every(x=>x.el);
+  const y=f[0];s.h=y.h;s.rez=y.rez;const yt=l.map(x=>x.tani).find(Boolean)||'';
+  // aynı yatakta aynı ad, başka hoca: başka hasta sayılır, eski tanı yeni hastaya geçmez
+  if(!hastaAyni(y.h,e.h)||y.h&&!hocaAyni(s.hoca,e.hoca))s.tani=yt;else if(!s.tani&&yt)s.tani=yt;s.el=f[0].el===true&&l.every(x=>x.el);
   if(ayni(y,e)){s.durum='ayni';s.sec=!s.el&&(s.hoca!==e.hoca||s.cins!==e.cins);if(s.tani!==e.tani)s.durum='yeni'}else if(!y.h&&dolu(e))s.durum='bosalan';else{s.durum='yeni';s.sec=!s.el}return s});
  // yatak değiştiren: aynı baş harf ve hoca, eski yatağında artık başkası/boş okunmuşsa tanısı peşinden gelir
- const alinan=new Set;for(const s of satir){if(s.durum!=='yeni'||!s.h)continue;const a=satir.filter(q=>q.k!==s.k&&!alinan.has(q.k)&&(q.durum==='yeni'||q.durum==='bosalan')&&!hastaAyni(d.yatak[s.k].h,s.h)&&ayniHasta(d.yatak[q.k].h,s.h)&&d.yatak[q.k].hoca===s.hoca);if(a.length===1){s.eski=a[0].k;s.tani=s.tani||d.yatak[a[0].k].tani;alinan.add(a[0].k)}}
+ const alinan=new Set;for(const s of satir){if(s.durum!=='yeni'||!s.h)continue;const a=satir.filter(q=>q.k!==s.k&&!alinan.has(q.k)&&(q.durum==='yeni'||q.durum==='bosalan')&&!hastaAyni(d.yatak[s.k].h,s.h)&&ayniHasta(d.yatak[q.k].h,s.h)&&d.yatak[q.k].hoca===s.hoca);if(a.length===1){s.eski=a[0].k;s.tani=s.tani||d.yatak[a[0].k].tani;alinan.add(a[0].k);if(a[0].durum==='bosalan')a[0].sec=s.sec}} // taşınanın eski yatağı onunla birlikte boşalır: hasta iki yatakta kalmaz
  return{satir,bilinmeyen}}
 /** Onaylanan satırları yeni bir durum nesnesine yazar; seçilmeyen yatak aynen kalır. eslesen: tanı → konu kimliği. */
 export function fotoUygula(d,satir,eslesen=()=>'',simdi=Date.now()){const n=JSON.parse(JSON.stringify(d)),ozet={yazilan:0,bosalan:0};
- for(const s of satir){const e=d.yatak[s.k];if(!s.sec||!e)continue;const h=hastaAd(s.h),kay=s.eski&&ayniHasta(d.yatak[s.eski]?.h,h)?d.yatak[s.eski]:h&&ayniHasta(e.h,h)?e:null,tani=h?String(s.tani||'').trim().slice(0,120):'';
+ for(const s of satir){const e=d.yatak[s.k];if(!s.sec||!e)continue;const h=hastaAd(s.h),kay=s.eski&&ayniHasta(d.yatak[s.eski]?.h,h)?d.yatak[s.eski]:h&&ayniHasta(e.h,h)&&(s.durum==='elle'||hocaAyni(s.hoca,e.hoca))?e:null,tani=h?telsiz(s.tani).slice(0,120):'';
   n.yatak[s.k]={hoca:s.hoca||e.hoca,cins:s.cins==='E'||s.cins==='K'?s.cins:e.cins,h,tani,konu:!tani?'':kay&&kay.tani===tani?kay.konu:eslesen(tani)||'',not:h&&kay?kay.not:'',rez:h?'':String(s.rez||'').slice(0,40),z:h?(kay?.z||simdi):0,...(h&&kay?.ce?{ce:true,cins:kay.cins}:{})};
   ozet.yazilan++;if(!h&&e.h)ozet.bosalan++}
- if(ozet.yazilan){cinsDuzelt(n);n.guncel=simdi}return{durum:n,ozet}}
+ // yatak değiştiren hasta: eski yatağının satırı işaretlenmemiş olsa da eski yatak boşalır (aynı hasta iki yatakta görünmesin)
+ for(const s of satir){const h=s.sec&&s.eski&&hastaAd(s.h);if(!h||!ayniHasta(d.yatak[s.eski]?.h,h)||satir.some(q=>q.k===s.eski&&q.sec))continue;const y=n.yatak[s.eski];Object.assign(y,{h:'',tani:'',konu:'',not:'',z:0});delete y.ce;ozet.bosalan++}
+ if(ozet.yazilan){const once=new Set(karmaOdalar(d));cinsDuzelt(n);n.guncel=simdi;ozet.karma=karmaOdalar(n).filter(a=>!once.has(a))}return{durum:n,ozet}}

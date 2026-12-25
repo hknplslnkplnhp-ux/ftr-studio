@@ -72,3 +72,11 @@
  .ar-test-gor{width:120px;flex:none}
  .ar-bolge-ust{flex-direction:column;align-items:flex-start}
 }
+
+/* Konu kartı, kavram, Yatış ve Lab sonuçları (data/uygulama-ara.js) */
+.ar-uyg{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+.ar-kart .ar-etiket{color:var(--hareket)}
+.ar-kart p{margin:0;color:var(--murekkep2,inherit);font-size:.92rem}
+.ar-bag{all:unset;cursor:pointer;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:var(--hareket);text-decoration-thickness:2px;text-underline-offset:3px}
+.ar-bag:hover{color:var(--hareket)}
+.ar-bag:focus-visible{outline:2px solid var(--hareket);outline-offset:3px;border-radius:3px}

@@ -8,7 +8,7 @@
 .od-hocalar button{display:grid;justify-items:center;gap:.05rem;min-height:56px;padding:.35rem .1rem;border-radius:9px;border:2px solid transparent;background:var(--ortu-0,#090b0a);color:#fff;font:inherit;cursor:pointer;border-bottom-color:var(--hr)}
 .od-hocalar b{font-size:1.35rem;font-weight:800;line-height:1.1}.od-hocalar small{font-size:.72rem;color:var(--acik2);font-variant-numeric:tabular-nums}
 .od-hocalar small{display:flex;justify-content:space-between;gap:.3rem;width:min(100%,5.2rem);line-height:1.35}
-.od-hocalar button[aria-pressed=true]{background:var(--hr);border-color:var(--hr)}.od-hocalar button[aria-pressed=true] small{color:#fff}
+.od-hocalar button[aria-pressed=true]{background:var(--hr);border-color:var(--hr)}.od-hocalar button[aria-pressed=true],.od-hocalar button[aria-pressed=true] small{color:var(--hy,#fff)}
 .od-sorular{display:flex;flex-wrap:wrap;gap:.35rem}.od-sorular button{min-height:40px;padding:.3rem .8rem;border-radius:20px 20px 20px 4px;border:1px solid var(--ortu3);background:transparent;color:var(--acik);font:500 .95rem/1.2 Literata,serif;cursor:pointer}
 .od-sorular button:hover{border-color:var(--acik2)}.od-sorular button[aria-pressed=true]{background:var(--isik);border-color:var(--isik);color:var(--isik-yazi)}
 .od-yanit{background:var(--kagit);color:var(--yazi);border-radius:9px;padding:.9rem 1rem;display:grid;gap:.6rem;min-height:5.2rem;align-content:start}
@@ -16,7 +16,7 @@
 .od-goster{display:flex;flex-wrap:wrap;gap:.1rem}.od-goster .cip,.od-kartsiz .cip{cursor:pointer;font:inherit;font-size:.86rem;min-height:36px}
 .od-liste{display:grid;gap:2px}.od-liste button{width:100%;display:grid;grid-template-columns:6.2rem minmax(5rem,9rem) minmax(0,1fr) auto;align-items:center;gap:.6rem;min-height:44px;padding:.3rem .5rem;border:0;border-radius:7px;background:transparent;color:var(--yazi);font:inherit;text-align:left;cursor:pointer}
 .od-liste button:hover{background:var(--levha2)}.od-liste span{font-size:.84rem;color:var(--yazi2)}.od-liste strong{font-weight:760}.od-liste em{font:normal 1rem/1.3 Literata,serif;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.od-hoca{flex:none;display:inline-grid;place-items:center;width:1.55rem;height:1.55rem;border-radius:50%;background:var(--hr);color:#fff;font-size:.78rem;font-weight:800;line-height:1}
+.od-hoca{flex:none;display:inline-grid;place-items:center;width:1.55rem;height:1.55rem;border-radius:50%;background:var(--hr);color:var(--hy,#fff);font-size:.78rem;font-weight:800;line-height:1}
 
 /* kroki */
 .od-kroki{display:grid;grid-template-columns:minmax(0,2fr) 2.2rem minmax(0,1fr);gap:.7rem;align-items:start}
@@ -82,3 +82,10 @@
 #od-yerbul{grid-template-columns:minmax(0,1fr)}#od-yb{display:grid;grid-template-columns:minmax(0,1fr);gap:.7rem;min-width:0}#od-yb:empty{display:none}#od-yb .cip{cursor:pointer;font:inherit;font-size:.86rem;min-height:36px}.od-ybnot{font-size:.88rem;line-height:1.45;color:var(--yazi2);max-width:80ch}
 .kt .od-planlar,.od-planlar{list-style:none;max-width:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:.7rem}.od-plan{background:var(--kagit);border:1px solid var(--cizgi-koyu);border-radius:10px;padding:.8rem .9rem;display:grid;gap:.55rem;align-content:start}.od-plan h3{display:flex;align-items:baseline;gap:.5rem;font-size:1.05rem;font-weight:760}.od-plan h3 small{margin-left:auto;font-weight:500;font-size:.84rem;color:var(--yazi2)}
 .od-plan ol{margin:0;padding-left:1.3rem;display:grid;gap:.35rem}.od-plan ol li>*{vertical-align:middle}.od-plan ol li{line-height:1.4}#od-yb .od-plan ol .cip{margin:0 0 0 .4rem;min-height:30px;font-size:.8rem;padding:.1rem .5rem}.od-plan em{font-style:normal;font-size:.8rem;color:var(--p1);font-weight:650}.od-plan .dg{justify-self:start;cursor:pointer;font:inherit;font-weight:650}
+
+/* Erişilebilirlik cilası (2026-12-25 denetimi) */
+.od-hocalar small{font-size:.75rem}.od-eslesme b{color:#1f7a41}
+.of-at{width:44px;height:44px;top:-9px;right:-9px;background:none;display:grid;place-items:center}.of-at::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--ortu);z-index:-1}
+#od-yb .od-plan ol .cip{min-height:44px}
+.od-sahne :focus-visible{outline-color:var(--isik)}
+@container(max-width:560px){.od-liste button{grid-template-columns:5.2rem minmax(0,1fr) auto}.od-liste em{grid-column:1/-1;white-space:normal}}

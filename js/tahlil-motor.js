@@ -4,27 +4,44 @@ import {PARAM,ISARET} from '../data/tahlil.js';
 
 export const P=Object.fromEntries(PARAM.map(p=>[p.id,p]));
 const sade=s=>String(s).toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[₂]/g,'2').replace(/[₃]/g,'3').replace(/[⁻]/g,'');
-const ESAD=PARAM.flatMap(p=>[p.id,...(p.es||[])].map(a=>[sade(a),p.id])).sort((a,b)=>b[0].length-a[0].length);
+// p.carp: {takma ad: çarpan}. Başka bir büyüklüğün adıyla yazılan değer parametrenin birimine çevrilir (bun × 2,14 = üre).
+const ESAD=PARAM.flatMap(p=>[...[p.id,...(p.es||[])].map(a=>[sade(a),p.id,1]),...Object.entries(p.carp||{}).map(([a,c])=>[sade(a),p.id,c])]).sort((a,b)=>b[0].length-a[0].length);
 const harf=c=>!!c&&/[a-z]/.test(c),alnum=c=>!!c&&/[a-z0-9]/.test(c);
+// Sonucu 1000'i aşabilen tam sayılı parametreler: "4.200" ve "4,200" binlik yazımdır (CK 4200), ondalık değil. Yazım denetimidir, klinik eşik değildir.
+const BINLIK=new Set(['ck','fer','ld','b12','alt','ast','alp','ggt','plt','glu','pth']);
+/** Tek sayıyı okur: virgül ondalıktır; eksi ve sıfırdan küçük değer kabul edilmez (laboratuvar sonucu negatif olmaz). Okunamazsa null. */
+export function sayiOku(v,id){const t=String(v??'').trim().replace(/\s+/g,'');if(!/^\d+(?:[.,]\d+)*$/.test(t))return null;
+ const n=BINLIK.has(id)&&/^\d{1,3}(?:[.,]\d{3})+$/.test(t)?+t.replace(/[.,]/g,''):/^\d+(?:[.,]\d+)?$/.test(t)?+t.replace(',','.'):NaN;return Number.isFinite(n)?n:null}
+const BIRIM=/^(?:mmol|meq|mosm|mmhg|mg|ng|pg|mcg|ug|g|miu|iu|u|fl|mm)(?:\/[a-z0-9.,]+)*/;
 
-// "na 130, k: 3,1 cl=98" → {na:130,k:3.1,cl:98}. Tanınmayan sözcükler atlanır.
-export function ayristir(metin){const s=sade(metin),g={};let i=0;
+// "na 130, k: 3,1 cl=98" → {na:130,k:3.1,cl:98}. İyon eki (k+), bitişik birim (130mmol/L) ve ayraç olarak tire (na-130) okunur.
+// kalan: ardından sayı gelen ama tanınmayan yazımlar ("co2 24"); arayüz bunları kutuda bırakır, sessizce atmaz.
+export function ayristirTam(metin){const s=sade(metin),g={},kalan=[];let i=0;const SAYI=/^[+]?[\s:=\-]*(\d+(?:[.,]\d+)*)/;
  while(i<s.length){if(alnum(s[i-1])||!harf(s[i])){i++;continue}let es=null;
-  for(const[a,id]of ESAD){if(!s.startsWith(a,i)||harf(s[i+a.length]))continue;const m=/^[\s:=]*(-?\d+(?:[.,]\d+)?)/.exec(s.slice(i+a.length));if(m&&!alnum(s[i+a.length+m[0].length])){es=[id,+m[1].replace(',','.'),a.length+m[0].length];break}}
-  if(es){g[es[0]]=es[1];i+=es[2]}else{while(alnum(s[i]))i++}}
- return g}
+  for(const[a,id,c]of ESAD){if(!s.startsWith(a,i)||harf(s[i+a.length]))continue;const m=SAYI.exec(s.slice(i+a.length));if(!m)continue;let son=i+a.length+m[0].length;const b=BIRIM.exec(s.slice(son));if(b)son+=b[0].length;if(alnum(s[son]))continue;const v=sayiOku(m[1],id);if(v==null)continue;es=[id,c===1?v:Math.round(v*c*100)/100,son];break}
+  if(es){g[es[0]]=es[1];i=es[2]}else{const b=i;while(alnum(s[i]))i++;const m=SAYI.exec(s.slice(i));if(m){kalan.push(s.slice(b,i)+' '+m[1]);i+=m[0].length}}}
+ return{g,kalan}}
+export const ayristir=metin=>ayristirTam(metin).g;
 
 export const aralik=(p,cins='E')=>Array.isArray(p.ref)?p.ref:p.ref[cins]||p.ref.E;
 export const bicim=(v,ond=1)=>(Math.round(v*10**ond)/10**ond).toLocaleString('tr',{maximumFractionDigits:ond});
 
 export function durum(p,v,cins='E'){const[lo,hi]=aralik(p,cins),alt=p.dusuk?.sinirda?Math.max(lo,p.dusuk.sinirda):lo,yon=v<alt?-1:v>hi?1:0;
  const taraf=yon<0?p.dusuk:yon>0?p.yuksek:null;let derece='',agir=0;
- if(taraf?.derece){const x=taraf.kat?v/hi:v;taraf.derece.forEach((d,i)=>{if(i===0||(yon<0?x<d[0]:x>=d[0])){derece=d[1];agir=i}})}
- const k=p.kritik,kritik=!!k&&((k[0]!=null&&v<k[0])||(k[1]!=null&&v>k[1]));
+ if(taraf?.derece){const x=taraf.kat?v/hi:v;taraf.derece.forEach((d,i)=>{if(i===0||(yon<0?x<d[0]:x>=d[0])){derece=d[1];agir=i}});
+  // Aralığın altında ama ilk derece sınırına inmemiş (glukoz 70–73): derece adı verilmez
+  if(yon<0&&x>=taraf.derece[0][0]){derece='sınırda';agir=0}}
+ // Üst sınırda eşitlik de kritiktir (potasyum 6,5 = "ağır (≥6,5)")
+ const k=p.kritik,kritik=!!k&&((k[0]!=null&&v<k[0])||(k[1]!=null&&v>=k[1]));
  return{yon,taraf,derece,agir,kritik,lo,hi}}
 
 // ---- türetilmiş değerler ----
 const var_=(g,...l)=>l.every(i=>Number.isFinite(g[i]));
+// Albumin kutusu g/L bekler. 10'un altı büyük olasılıkla g/dL yazılmıştır (3,5 g/dL = 35 g/L): giriş denetimidir, klinik eşik değildir.
+// Bu durumda kalsiyum ve anyon açığı albumine göre DÜZELTİLMEZ (yanlış birim yalancı hiperkalsemi üretir).
+export const ALB_ALT=10;
+export const albVar=g=>var_(g,'alb')&&g.alb>=ALB_ALT;
+export const etkinOzm=g=>2*g.na+g.glu/18;                      // tonisite: üre hücre zarını geçer, etkin ozmolariteye katılmaz
 export const duzCa=g=>g.ca+0.8*(4-g.alb/10);
 export const ozmolarite=g=>2*g.na+g.glu/18+g.ure/6;           // üre mg/dL: BUN = üre/2,14 → BUN/2,8 ≈ üre/6
 export const duzNa=g=>g.na+1.6*(g.glu-100)/100;
@@ -41,12 +58,13 @@ const KURAL=[
    if(b.isaret.has('lipemi'))m.push(d.na?.yon<0?'Lipemi işareti var: hiponatremi yalancı olabilir. Ölçülen ozmolarite ya da kan gazı cihazındaki (doğrudan elektrot) sodyum ile doğrula.':'Lipemi işareti var: sodyum yalancı düşük, hemoglobin ve MCHC yalancı yüksek ölçülebilir.');
    if(b.isaret.has('ikter'))m.push('İkterus işareti var: kreatinin ve bazı enzimatik ölçümler etkilenebilir.');
    return{ton:'uyari',baslik:'Önce örnek güvenilir mi?',metin:m}}},
- {id:'duzca',tetik:(g,d)=>var_(g,'ca')&&(d.ca.yon!==0||d.alb?.yon<0),gerek:['ca','alb'],eksik:'Albumin girersen kalsiyumu albumine göre düzeltirim: düşük albuminde total kalsiyum olduğundan düşük görünür.',
+ {id:'albbirim',tetik:g=>var_(g,'alb')&&!albVar(g),gerek:[],yap:g=>({ton:'uyari',baslik:'Albumin g/L olarak mı girildi?',metin:[`Albumin ${bicim(g.alb,1)}: bu kutu g/L bekler. Sonuç g/dL ise 10 ile çarpıp gir (3,5 g/dL = 35 g/L).`,'Doğrulanana kadar kalsiyum ve anyon açığı albumine göre düzeltilmedi.']})},
+ {id:'duzca',tetik:(g,d)=>var_(g,'ca')&&(!var_(g,'alb')||albVar(g))&&(d.ca.yon!==0||d.alb?.yon<0),gerek:['ca','alb'],eksik:'Albumin girersen kalsiyumu albumine göre düzeltirim: düşük albuminde total kalsiyum olduğundan düşük görünür.',
   yap(g){const c=duzCa(g),s=c<8.8?'düşük':c>10.6?'yüksek':'normal aralıkta';return{ton:c>=14||c<7?'acil':c<8.8||c>10.6?'uyari':'bilgi',baslik:`Düzeltilmiş kalsiyum ${bicim(c,2)} mg/dL: ${s}`,
    metin:[`Total kalsiyum ${bicim(g.ca,2)}, albumin ${bicim(g.alb,1)} g/L. Albumin 40 g/L’nin altındaki her 10 g/L için 0,8 mg/dL eklenir.`,g.ca<8.8&&c>=8.8?'Görünen hipokalsemi albumin düşüklüğüne bağlı: gerçek hipokalsemi yok.':c>10.6&&g.ca<=10.6?'Total kalsiyum normal görünse de düzeltilince yüksek: hiperkalsemi gizlenmiş.':'','Asit-baz bozukluğu, böbrek yetersizliği ve ağır hastalıkta formül yanıltır; kuşkuda iyonize kalsiyum iste.'].filter(Boolean),
    hesap:[['Düzeltilmiş kalsiyum',bicim(c,2)+' mg/dL']]}}},
- {id:'capth',tetik:(g,d)=>var_(g,'ca')&&(d.ca.yon!==0||(var_(g,'alb')&&(duzCa(g)>10.6||duzCa(g)<8.8))),gerek:['ca','pth'],eksik:'PTH girersen kalsiyum bozukluğunun paratiroide bağlı olup olmadığını ayırırım; ayrımın tamamı buna dayanır.',
-  yap(g,d){const c=var_(g,'alb')?duzCa(g):g.ca,m=[],iste=[];let b,ton='uyari';
+ {id:'capth',tetik:(g,d)=>var_(g,'ca')&&(d.ca.yon!==0||(albVar(g)&&(duzCa(g)>10.6||duzCa(g)<8.8))),gerek:['ca','pth'],eksik:'PTH girersen kalsiyum bozukluğunun paratiroide bağlı olup olmadığını ayırırım; ayrımın tamamı buna dayanır.',
+  yap(g,d){const c=albVar(g)?duzCa(g):g.ca,m=[],iste=[];let b,ton='uyari';
    if(c>10.6){if(g.pth>65){b='Yüksek kalsiyum + yüksek PTH: primer hiperparatiroidi ile uyumlu';m.push('Tiyazid ve lityum da aynı tabloyu yapar. Ailesel hipokalsiürik hiperkalsemiyi ayırmak için 24 saatlik idrar kalsiyumu gerekir.')}
      else if(g.pth>=20){b='Yüksek kalsiyum + baskılanmamış PTH: yine paratiroide bağlı';m.push('Kalsiyum yüksekken PTH’nin “normal” olması uygunsuzdur; sağlıklı paratiroid baskılanırdı.')}
      else{b='Yüksek kalsiyum + baskılı PTH: paratiroid dışı neden';m.push('Sırayla düşün: malignite (PTHrP, kemik metastazı, miyelom), immobilizasyon, D vitamini fazlalığı, granülomatöz hastalık, tirotoksikoz.','FTR: omurilik yaralanmasından haftalar-aylar sonra, özellikle genç erkekte bu tablo immobilizasyon hiperkalsemisidir.')}
@@ -55,8 +73,10 @@ const KURAL=[
      else{b='Düşük kalsiyum + yükselmemiş PTH: paratiroid yanıt vermiyor';m.push('Hipoparatiroidi (boyun cerrahisi sonrası) ya da hipomagnezemi. Magnezyum düşükse PTH salınamaz.');if(!var_(g,'mg'))iste.push(['mg','hipomagnezemi PTH salınımını durdurur'])}}
    else{b='Kalsiyum (düzeltilmiş) normal aralıkta';m.push(g.pth>65?'PTH yüksek, kalsiyum normal: en sık D vitamini eksikliğine bağlı ikincil hiperparatiroidi; nadiren normokalsemik primer hiperparatiroidi.':'PTH ile birlikte uyumlu.');ton='bilgi'}
    return{ton,baslik:b,metin:m.filter(Boolean),iste}}},
- {id:'naozm',tetik:(g,d)=>var_(g,'na')&&d.na.yon!==0,gerek:['na','glu','ure'],eksik:'Glukoz ve üre girersen ozmolariteyi hesaplar, hiponatreminin gerçek (hipotonik) olup olmadığını ve glukoza göre düzeltilmiş sodyumu söylerim.',
-  yap(g,d){const o=ozmolarite(g),m=[`Hesaplanan ozmolarite ${bicim(o,0)} mOsm/kg (2×Na + glukoz/18 + üre/6).`],iste=[],hs=[['Hesaplanan ozmolarite',bicim(o,0)+' mOsm/kg']];let b,ton='uyari';
+ {id:'naozm',tetik:(g,d)=>var_(g,'na')&&d.na.yon!==0,gerek:['na','glu'],eksik:'Glukoz girersen etkin ozmolariteyi hesaplar, hiponatreminin gerçek (hipotonik) olup olmadığını ve glukoza göre düzeltilmiş sodyumu söylerim. Üre eklenirse toplam ozmolariteyi de gösteririm.',
+  // Sınıflama ETKİN ozmolarite ile yapılır: üre toplamı yükseltir ama suyu hücreden çekmez; üremik hastada toplamla sınıflamak gerçek hiponatremiyi gizler.
+  yap(g,d){const o=etkinOzm(g),m=[`Etkin ozmolarite ${bicim(o,0)} mOsm/kg (2×Na + glukoz/18). Sınıflama bununla yapılır: üre hücre zarını geçtiği için suyu yerinden oynatmaz.`],iste=[],hs=[['Etkin ozmolarite',bicim(o,0)+' mOsm/kg']];let b,ton='uyari';
+   if(var_(g,'ure')){const t=ozmolarite(g);hs.push(['Hesaplanan toplam ozmolarite',bicim(t,0)+' mOsm/kg']);m.push(`Toplam hesaplanan ozmolarite ${bicim(t,0)} mOsm/kg (+ üre/6); ölçülen ozmolariteyle karşılaştırmak içindir.`)}
    if(d.na.yon<0){if(g.glu>200){const n=duzNa(g);hs.push(['Glukoza göre düzeltilmiş Na',bicim(n,0)+' mmol/L']);m.push(`Glukoz ${bicim(g.glu,0)}: düzeltilmiş sodyum ${bicim(n,0)} mmol/L (100’ün üstündeki her 100 mg/dL için +1,6; çok yüksek glukozda +2,4 önerilir).`)}
      if(o>295){b='Hipertonik hiponatremi: su hücreden dışarı çekilmiş';m.push('Neden çoğu kez hiperglisemidir (ya da mannitol). Sodyumun kendisi tedavi hedefi değildir.')}
      else if(o>=275){b='Ozmolarite normal: yalancı hiponatremi olabilir';m.push('Belirgin lipemi ya da paraproteinemi dolaylı elektrot yöntemini yanıltır. Ölçülen ozmolarite ya da kan gazı cihazının sodyumu ile doğrula.')}
@@ -138,7 +158,7 @@ const KURAL=[
    else{b='Tiroid testleri uyumlu';m.push('TSH ve serbest T4 birbirini doğruluyor.')}
    return{ton:'uyari',baslik:b,metin:m,iste}}},
  {id:'kmg',tetik:(g,d)=>d.k?.yon<0||d.ca?.yon<0,gerek:['mg'],eksik:'Magnezyum girersen dirençli hipokalemi/hipokalseminin nedenini söyleyebilirim: magnezyum düzelmeden ikisi de düzelmez.',
-  yap(g,d){return d.mg.yon<0?{ton:'uyari',baslik:'Magnezyum da düşük: önce onu düzelt',metin:['Hipomagnezemi böbrekten potasyum kaybını sürdürür ve PTH salınımını baskılar. Magnezyum yerine konmadan potasyum ve kalsiyum kalıcı düzelmez.','Neden: proton pompa inhibitörü, diüretik, ishal/laksatif, alkol.']}:{ton:'bilgi',baslik:'Magnezyum normal aralıkta',metin:['Serum düzeyi depoyu iyi yansıtmaz; potasyum yerine koymaya dirençliyse magnezyum eksikliği yine de olasıdır.']}}},
+  yap(g,d){return d.mg.yon>0?{ton:'uyari',baslik:'Magnezyum yüksek',metin:['Düşük potasyum ya da kalsiyumu magnezyum eksikliği açıklamıyor: başka neden ara.','Yüksek magnezyumun kendisi ayrıca değerlendirilir: böbrek işlevi, magnezyumlu laksatif ya da antiasit, infüzyon.']}:d.mg.yon<0?{ton:'uyari',baslik:'Magnezyum da düşük: önce onu düzelt',metin:['Hipomagnezemi böbrekten potasyum kaybını sürdürür ve PTH salınımını baskılar. Magnezyum yerine konmadan potasyum ve kalsiyum kalıcı düzelmez.','Neden: proton pompa inhibitörü, diüretik, ishal/laksatif, alkol.']}:{ton:'bilgi',baslik:'Magnezyum normal aralıkta',metin:['Serum düzeyi depoyu iyi yansıtmaz; potasyum yerine koymaya dirençliyse magnezyum eksikliği yine de olasıdır.']}}},
  {id:'beslenme',tetik:(g,d)=>[d.p?.yon<0,d.k?.yon<0,d.mg?.yon<0].filter(Boolean).length>=2,gerek:[],yap:()=>({ton:'uyari',baslik:'Fosfor, potasyum ve magnezyumdan en az ikisi birlikte düşük',metin:['Uzun süre az beslenmiş hastada beslenme (ağızdan, tüple ya da damardan) yeni başlandıysa yeniden beslenme sendromunu düşün: kalp ritmi ve solunum kası etkilenir. Tiamin verilir, kalori yavaş artırılır.','Diğer ortak nedenler: alkol, diüretik, ishal/laksatif, kötü kontrollü diyabet.']})},
  {id:'enfeksiyon',tetik:(g,d)=>d.crp?.yon>0&&g.crp>10,gerek:[],
   yap(g,d){const m=[],iste=[];let b='CRP yüksek: bakteriyel enfeksiyon olasılığı',ton='uyari';
@@ -150,7 +170,7 @@ const KURAL=[
    return{ton,baslik:b,metin:m,iste}}},
  {id:'sedcrp',tetik:(g,d)=>d.sed?.yon>0&&d.crp&&d.crp.yon===0,gerek:[],yap:(g)=>({ton:'bilgi',baslik:'Sedimentasyon yüksek, CRP normal: uyumsuzluk',metin:['Sedimentasyonu yangı dışı etkenler yükseltir: anemi, ileri yaş, böbrek hastalığı, gebelik ve özellikle artmış globulin (paraproteinemi).','Lupus ve Sjögren’de de CRP normal kalabilir.'],iste:[['glob','yüksekse protein elektroforezi gerekir'],['hgb','anemi sedimentasyonu artırır']].filter(([i])=>!var_(g,i))})},
  {id:'globulin',tetik:(g)=>var_(g,'glob')||var_(g,'tp','alb'),gerek:[],
-  yap(g,d){const gl=var_(g,'glob')?g.glob:g.tp-g.alb;if(gl<=30)return null;const c=var_(g,'ca')?(var_(g,'alb')?duzCa(g):g.ca):null,crab=[c!=null&&c>10.6&&'kalsiyum yüksek',d.kre?.yon>0&&'kreatinin yüksek',d.hgb?.yon<0&&'anemi'].filter(Boolean);
+  yap(g,d){if(!var_(g,'glob')&&!albVar(g))return null;const gl=var_(g,'glob')?g.glob:g.tp-g.alb;if(gl<=30)return null;const c=var_(g,'ca')?(albVar(g)?duzCa(g):g.ca):null,crab=[c!=null&&c>10.6&&'kalsiyum yüksek',d.kre?.yon>0&&'kreatinin yüksek',d.hgb?.yon<0&&'anemi'].filter(Boolean);
    return{ton:crab.length?'uyari':'bilgi',baslik:`Globulin ${bicim(gl,1)} g/L: yüksek`,metin:[gl>=40?'40 g/L ve üstü: serum protein elektroforezi ve immünfiksasyon iste.':'Hafif yükseklik çoğu kez poliklonaldir (süreğen yangı, otoimmün hastalık, karaciğer hastalığı); kalıcıysa elektroforez ile ayır.',crab.length?`Eşlik eden: ${crab.join(', ')}. Yüksek globulin ile birlikte multipl miyelom bulgularıdır; kemik ağrısı ve kompresyon kırığı varsa gecikme.`:''].filter(Boolean),iste:[['ca','miyelom bulgusu'],['kre','miyelom bulgusu'],['hgb','miyelom bulgusu'],['sed','paraproteinemide çok yüksek olur']].filter(([i])=>!var_(g,i)),hesap:var_(g,'glob')?[]:[['Hesaplanan globulin',bicim(gl,1)+' g/L']]}}},
  {id:'bili',tetik:(g,d)=>d.tbil?.yon>0,gerek:['tbil','dbil'],eksik:'Direkt bilirubin girersen yüksekliğin karaciğer öncesi mi (hemoliz, Gilbert) karaciğer/safra yolu kaynaklı mı olduğunu ayırırım.',
   yap(g,d){const o=g.dbil/g.tbil,m=[`Direkt oran %${bicim(o*100,0)}.`],iste=[];let b;
@@ -179,7 +199,7 @@ const FTR_AB={
 
 export function asitBaz(g){const gir=['ph','pco2','hco3'].filter(i=>var_(g,i));if(!gir.length)return null;
  if(gir.length<3){const e=['ph','pco2','hco3'].filter(i=>!var_(g,i));const s={tam:false,eksik:e,adim:[],tani:[],hesap:[]};
-  if(var_(g,'hco3','na','cl')){const ag=anyonAcigi(g),dz=var_(g,'alb')?duzAG(g):null;s.hesap.push(['Anyon açığı',bicim(ag,0)+' mmol/L']);if(dz!=null)s.hesap.push(['Albumine göre düzeltilmiş',bicim(dz,0)+' mmol/L']);s.ag={ag,dz,yuksek:(dz??ag)>12}}
+  if(var_(g,'hco3','na','cl')){const ag=anyonAcigi(g),dz=albVar(g)?duzAG(g):null;s.hesap.push(['Anyon açığı',bicim(ag,0)+' mmol/L']);if(dz!=null)s.hesap.push(['Albumine göre düzeltilmiş',bicim(dz,0)+' mmol/L']);s.ag={ag,dz,yuksek:(dz??ag)>12}}
   return s}
  const{ph,pco2,hco3}=g,adim=[],tani=[],hesap=[],uyari=[];
  const bek=6.1+Math.log10(hco3/(0.03*pco2));if(Math.abs(bek-ph)>0.06)uyari.push(`Değerler birbiriyle tutarsız: bu pCO₂ ve HCO₃ ile beklenen pH ${bicim(bek,2)}. Giriş hatası ya da ölçüm sorunu olabilir.`);
@@ -188,9 +208,11 @@ export function asitBaz(g){const gir=['ph','pco2','hco3'].filter(i=>var_(g,i));i
  // 2) birincil bozukluk
  const mA=hco3<22,mK=hco3>26,rA=pco2>45,rK=pco2<35;let bir=[];
  if(asidemi){if(mA)bir.push('masid');if(rA)bir.push('rasid')}else if(alkalemi){if(mK)bir.push('malk');if(rK)bir.push('ralk')}
- else{if(mA&&rK)bir=ph<7.4?['masid','ralk']:['ralk','masid'];else if(mK&&rA)bir=ph<7.4?['rasid','malk']:['malk','rasid']}
+ else{ // pH normal: önce tek bozukluğun tam kompanzasyonu mu diye bakılır (aşağıdaki 3. adımın formülleriyle); uymuyorsa iki bozukluk
+  if(mA&&rK){if(ph<7.4)bir=Math.abs(pco2-(1.5*hco3+8))<=2?['masid']:['masid','ralk'];else bir=hco3>=24-5*(40-pco2)/10-2?['ralk']:['ralk','masid']}
+  else if(mK&&rA){if(ph<7.4)bir=hco3<=24+3.5*(pco2-40)/10+2?['rasid']:['rasid','malk'];else bir=Math.abs(pco2-(0.7*(hco3-24)+40))<=5?['malk']:['malk','rasid']}}
  const AD={masid:'Metabolik asidoz',malk:'Metabolik alkaloz',rasid:'Solunumsal asidoz',ralk:'Solunumsal alkaloz'};
- adim.push(['Birincil bozukluk',bir.length?bir.map(x=>AD[x]).join(' + '):'Belirgin bozukluk yok',bir.length>1?'pH’yi aynı yöne iten ya da birbirini dengeleyen iki süreç var: karma bozukluk.':bir.length?`HCO₃ ${bicim(hco3,1)}, pCO₂ ${bicim(pco2,0)}: pH’nin yönünü açıklayan değer birincil bozukluğu verir.`:'pH, pCO₂ ve HCO₃ normal sınırlarda. Anyon açığına yine de bak.']);
+ adim.push(['Birincil bozukluk',bir.length?bir.map(x=>AD[x]).join(' + '):'Belirgin bozukluk yok',bir.length>1?'pH’yi aynı yöne iten ya da birbirini dengeleyen iki süreç var: karma bozukluk.':bir.length?(asidemi||alkalemi?`HCO₃ ${bicim(hco3,1)}, pCO₂ ${bicim(pco2,0)}: pH’nin yönünü açıklayan değer birincil bozukluğu verir.`:`HCO₃ ${bicim(hco3,1)}, pCO₂ ${bicim(pco2,0)}: pH normal sınırda ama iki değer de aralık dışında ve birbirini beklenen ölçüde dengeliyor: kompanse tek bozuklukla uyumlu. pH’nin 7,40’ın hangi yanında kaldığı birincil bozukluğu gösterir.`):'pH, pCO₂ ve HCO₃ normal sınırlarda. Anyon açığına yine de bak.']);
  // 3) kompanzasyon
  let komp=['Kompanzasyon','Uygulanmadı','Birincil bozukluk tek değil ya da yok.'];const ek=[];
  if(bir.length===1){const b=bir[0];
@@ -203,9 +225,11 @@ export function asitBaz(g){const gir=['ph','pco2','hco3'].filter(i=>var_(g,i));i
  adim.push(komp);
  // 4) anyon açığı  5) delta
  let ag=null,metAsid=bir.includes('masid')||ek.includes('masid'),tur=[];
- if(var_(g,'na','cl')){const ham=anyonAcigi(g),dz=var_(g,'alb')?duzAG(g):null,kul=dz??ham,yuk=kul>12;ag={ag:ham,dz,yuksek:yuk};hesap.push(['Anyon açığı',bicim(ham,0)+' mmol/L']);if(dz!=null)hesap.push(['Albumine göre düzeltilmiş',bicim(dz,0)+' mmol/L']);
+ if(var_(g,'na','cl')){const ham=anyonAcigi(g),dz=albVar(g)?duzAG(g):null,kul=dz??ham,yuk=kul>12;ag={ag:ham,dz,yuksek:yuk};hesap.push(['Anyon açığı',bicim(ham,0)+' mmol/L']);if(dz!=null)hesap.push(['Albumine göre düzeltilmiş',bicim(dz,0)+' mmol/L']);
   adim.push(['Anyon açığı',yuk?'Yüksek':'Normal',`Na − (Cl + HCO₃) = ${bicim(ham,0)}`+(dz!=null?`; albumin ${bicim(g.alb,0)} g/L için düzeltilmiş ${bicim(dz,0)} (40 g/L’nin altındaki her 10 g/L için +2,5).`:'. Albumin girilirse düzeltirim: düşük albumin yüksek açığı gizler.')+' Eşik 12 alındı; laboratuvara göre 8–12 arasında değişir.']);
-  if(yuk){const dAG=kul-12,dH=24-hco3;if(dH>0.5){const o=dAG/dH;hesap.push(['Delta oranı',bicim(o,1)]);let s,t;
+  const hepsiN=!asidemi&&!alkalemi&&!mA&&!mK&&!rA&&!rK;
+  if(yuk&&hepsiN)adim.push(['Delta oranı','Uygulanmadı','pH, pCO₂ ve HCO₃ üçü de aralıkta: yalnız bu açığa dayanarak gizli ikinci bir bozukluk adı konmadı. Açık belirgin yüksekse laktat ve ketona bak, albumini gir.']);
+  else if(yuk){const dAG=kul-12,dH=24-hco3;if(dH>0.5){const o=dAG/dH;hesap.push(['Delta oranı',bicim(o,1)]);let s,t;
      if(o<0.4){s='Baskın olarak anyon açığı normal asidoz';tur=['nagma'];t='Bikarbonattaki düşüş, anyon açığındaki artıştan çok fazla.'}
      else if(o<0.8){s='Karma: anyon açığı yüksek + normal asidoz birlikte';tur=['hagma','nagma'];t='Bikarbonat, açığın açıklayabileceğinden fazla düşmüş: ikinci bir bikarbonat kaybı var.'}
      else if(o<=2){s='Saf anyon açığı yüksek asidoz';tur=['hagma'];t='Açıktaki artış ile bikarbonattaki düşüş orantılı (ketoasidozda yaklaşık 1, laktik asidozda yaklaşık 1,6).'}
@@ -221,18 +245,31 @@ export function asitBaz(g){const gir=['ph','pco2','hco3'].filter(i=>var_(g,i));i
  if(var_(g,'k')&&asidemi&&g.k<3.5)uyari.push('Asidemide potasyum düşük: gerçek açık göründüğünden büyük. pH düzelince potasyum daha da düşer; önce potasyumu yerine koy.');
  if(var_(g,'lak')&&g.lak>2&&son.has('hagma'))uyari.push(`Laktat ${bicim(g.lak,1)} mmol/L: anyon açığının en az bir bölümünü laktat açıklıyor.`);
  const acil=ph<7.2||ph>7.6||pco2>=70;
- return{tam:true,adim,tani,hesap,uyari,ag,acil,ozet:[...son].map(t=>NEDEN[t].ad).join(' + ')||(bir.length?bir.map(x=>AD[x]).join(' + '):'Asit-baz dengesi normal sınırlarda'),nokta:{ph,pco2,hco3}}}
+ const adlar=[...(tur.includes('masid?')?['Metabolik asidoz (tipi belirsiz)']:[]),...[...son].map(t=>NEDEN[t].ad)];
+ return{tam:true,adim,tani,hesap,uyari,ag,acil,ozet:adlar.join(' + ')||(bir.length?bir.map(x=>AD[x]).join(' + '):'Asit-baz dengesi normal sınırlarda'),nokta:{ph,pco2,hco3}}}
+
+// ---- "Ne yapmalı?" kartının doz adımları ne zaman gizlenir ----
+// Kartlar (data/tahlil-tedavi.js) hekimin yanıtlarını ve böbrek işlevini görmez; Acil yol görür. Aynı ekranda iki ayrı doz çıkmasın diye:
+// o değer için Acil yol açıksa kartın adımları yerine yola gönderilir; ileri böbrek yetersizliğinde ya da "kalp/böbrek yetersizliği: Evet" yanıtında
+// doz/hacim içeren kartların adımları gösterilmez. Böbrek ölçütü Acil yol'daki magnezyum kapısıyla aynıdır (eGFR < 30 ya da eGFR yokken kreatinin ≥ 2).
+export const YOL_PARAM={k:['k-y','k-d'],na:['na-d','na-y'],ca:['ca-y','ca-d'],mg:['mg-d','mg-y'],glu:['glu-y','glu-d'],hgb:['hb-d'],plt:['plt-d'],lak:['lak-y']};
+const KAPI_BOB=new Set(['k.dusuk','mg.dusuk','ca.yuksek','p.dusuk']),KAPI_KALP=new Set(['ca.yuksek','ck.yuksek']);
+export const bobrekIleri=g=>var_(g,'egfr')?g.egfr<30:var_(g,'kre')&&g.kre>=2;
+export function yapKapisi(id,yon,g={},ek={},yolIds=[]){const y=(YOL_PARAM[id]||[]).find(x=>yolIds.includes(x));if(y)return{tur:'yol',yol:y};
+ if(bobrekIleri(g)&&KAPI_BOB.has(id+'.'+yon))return{tur:'bobrek'};if(ek.kalp==='e'&&KAPI_KALP.has(id+'.'+yon))return{tur:'kalp'};return null}
 
 // ---- ana işlev ----
 export function yorumla(g,{cins='E',isaret=[]}={}){const b={cins,isaret:new Set(isaret)},d={};
  for(const id of Object.keys(g))if(P[id]&&Number.isFinite(g[id]))d[id]=durum(P[id],g[id],cins);
  const bulgu=Object.keys(d).filter(id=>d[id].yon!==0&&d[id].taraf).map(id=>({id,p:P[id],v:g[id],...d[id]})).sort((x,y)=>(y.kritik-x.kritik)||(y.agir-x.agir));
- const normal=Object.keys(d).filter(id=>d[id].yon===0),oruntu=[],eksik=[],hesap=[],gorulen=new Set();
+ const normal=Object.keys(d).filter(id=>d[id].yon===0),dis=Object.keys(d).filter(id=>d[id].yon!==0),oruntu=[],eksik=[],hesap=[],gorulen=new Set();
  const iste=(id,neden,kural)=>{if(var_(g,id)||gorulen.has(id))return;gorulen.add(id);eksik.push({id,ad:P[id].ad,neden,kural})};
  for(const k of KURAL){let t=false;try{t=k.tetik(g,d,b)}catch{}if(!t)continue;const yok=k.gerek.filter(i=>!var_(g,i));
   if(yok.length){if(k.eksik)eksik.push({id:yok[0],hepsi:yok,ad:yok.map(i=>P[i].ad).join(' + '),neden:k.eksik,kural:k.id,ana:true});yok.forEach(i=>gorulen.add(i));continue}
   const c=k.yap(g,d,b);if(!c)continue;oruntu.push({id:k.id,...c});(c.hesap||[]).forEach(h=>hesap.push(h));(c.iste||[]).forEach(([i,n])=>iste(i,n,k.id))}
  const ab=asitBaz(g);if(ab&&!ab.tam)eksik.unshift({id:ab.eksik[0],hepsi:ab.eksik,ad:ab.eksik.map(i=>P[i].ad).join(' + '),neden:'Kan gazının üç değeri (pH, pCO₂, HCO₃) birlikte girilirse beş adımlı asit-baz okuması yaparım.',kural:'asitbaz',ana:true});
  const sira={acil:0,uyari:1,bilgi:2};oruntu.sort((x,y)=>sira[x.ton]-sira[y.ton]);
- const acil=bulgu.filter(x=>x.kritik).map(x=>`${x.p.ad} ${bicim(x.v,x.p.ond??1)} ${x.p.birim}`);if(ab?.acil)acil.push('Kan gazı kritik sınırda');
- return{d,bulgu,normal,oruntu,eksik,hesap,ab,acil,isaretNot:ISARET.filter(i=>b.isaret.has(i[0]))}}
+ // Acil satırı: derece metni olmayan değerler de (yalnız pH) girer; albumin geçerliyse kalsiyum düzeltilmiş değeriyle değerlendirilir.
+ const acil=[];for(const id of Object.keys(d)){const p=P[id];if(id==='ca'&&albVar(g)){const c=duzCa(g);if(durum(p,c,cins).kritik)acil.push(`Düzeltilmiş kalsiyum ${bicim(c,2)} ${p.birim}`)}else if(d[id].kritik)acil.push(`${p.ad} ${bicim(g[id],p.ond??1)} ${p.birim}`.trim())}
+ if(ab?.acil&&!d.ph?.kritik)acil.push('Kan gazı kritik sınırda');
+ return{d,bulgu,normal,dis,oruntu,eksik,hesap,ab,acil,isaretNot:ISARET.filter(i=>b.isaret.has(i[0]))}}

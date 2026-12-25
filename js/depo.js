@@ -14,6 +14,9 @@ export function onar(j){const b=bos();if(!duz(j))return b;const o={...b,...j};o.
  return o}
 let s=bos();try{const j=JSON.parse(localStorage.getItem(K));if(j)s=onar(j);else{const e=JSON.parse(localStorage.getItem('ftr-studio-v1'))?.stats;if(e){s.xp=e.xp||0;for(const id of e.learned||[])s.ders[id]={okundu:Date.now()}}}}catch{}
 const dinle=new Set;let hataVar=false;
+// Başka sekme kaydedince bu sekmenin eski kopyası onun üstüne yazmasın: kayıt yeniden okunur. Olay yalnız ÖTEKİ sekmelerde doğar (döngü olmaz);
+// sayfa yeniden çizilmez, açık form ve yazılmakta olan alan bozulmaz; yeni veri bir sonraki çizimde görünür.
+if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('storage',e=>{if(e.key!==K||!e.newValue||e.storageArea!==localStorage)return;try{const j=JSON.parse(e.newValue);if(j)s=onar(j)}catch{}});
 export const D=()=>s;export const degisince=f=>dinle.add(f);
 export function kaydet(sessiz){try{localStorage.setItem(K,JSON.stringify(s));hataVar=false}catch{hataVar=true}if(!sessiz)dinle.forEach(f=>f(s))}
 export const kayitHatasi=()=>hataVar;
@@ -30,7 +33,12 @@ export const vadesi=()=>Object.entries(s.ders).filter(([,d])=>d.sonraki&&d.sonra
 export const karisan=()=>Object.entries(s.karisik).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]).map(([k,n])=>({cift:k.split('|'),n}));
 export const ROZET=[['ilk','İlk muayene','Bir testi tamamla',()=>Object.values(s.ders).some(d=>d.okundu)],['ikiz','İkizleri ayıran','Neer ve Hawkins’i en az birer kez doğru bil',()=>s.ders.neer?.dogru&&s.ders.hawkins?.dogru],['omuz','Omuz turu','Omuzun 14 testinin tümünü çalış',()=>'neer hawkins arc jobe full drop er lift belly speed yergason cross app rel'.split(' ').every(k=>s.ders[k]?.okundu)],['boyun','Boyun turu','Servikal testlerin tümünü çalış',()=>'spurling distraksiyon bakody ultt lhermitte hoffmann frt sharp ccft adson roos'.split(' ').every(k=>s.ders[k]?.okundu)],['dedektif','Dedektif','Üç vakayı 70 ve üstüyle çöz',()=>Object.values(s.vaka).filter(v=>v>=70).length>=3],['emin','Güvenli el','Hiç kritik adım atlamadan bir vaka çöz',()=>!!s.odul['guvenli']],['noro','Nöro-lokalizatör','Nöroloji laboratuvarında 5 klinik lokalizasyon vakası çöz',()=>!!s.odul['noro']],['kalem','Temiz form','Bir formu eksiksiz doldur',()=>!!s.odul['form']]];
 // Yedek varsayılan olarak hasta kaydı (oda) içermez; kullanıcı açıkça isterse girer.
-export const disaAktar=(hastaDahil=false)=>{const{oda,...v}=s;return JSON.stringify({surum:2,tarih:new Date().toISOString(),veri:hastaDahil&&oda?{...v,oda}:v},null,1)};
-export function iceAktar(t){const j=JSON.parse(t);if(j?.surum!==2||typeof j.veri?.xp!=='number'||typeof j.veri.ders!=='object')throw Error('Bu dosya FTR STUDIO yedeği değil.');const oda=s.oda;s=onar(j.veri);if(!j.veri.oda&&oda)s.oda=oda; // hastasız yedek, cihazdaki servisi silmez
+// Servisten gelen serbest metin de hasta kaydı sayılır: Oda'dan istek defterine düşen tanılar (oda:true) ve Yatış notları (not['yt:…']).
+const odaIstek=x=>!!x&&x.oda===true,ytNot=k=>k.startsWith('yt:');
+export const hastasiz=v=>{const{oda,...y}=v;if(y.not)y.not=Object.fromEntries(Object.entries(y.not).filter(([k])=>!ytNot(k)));if(y.konu&&Array.isArray(y.konu.istek))y.konu={...y.konu,istek:y.konu.istek.filter(x=>!odaIstek(x))};return y};
+/** Servisten kalan serbest metni siler ("Bütün hastaları sil"). */
+export function odaIziSil(){for(const k of Object.keys(s.not||{}))if(ytNot(k))delete s.not[k];if(Array.isArray(s.konu?.istek))s.konu.istek=s.konu.istek.filter(x=>!odaIstek(x))}
+export const disaAktar=(hastaDahil=false)=>JSON.stringify({surum:2,tarih:new Date().toISOString(),veri:hastaDahil?s:hastasiz(s)},null,1);
+export function iceAktar(t){const j=JSON.parse(t);if(j?.surum!==2||typeof j.veri?.xp!=='number'||typeof j.veri.ders!=='object')throw Error('Bu dosya FTR STUDIO yedeği değil.');const e=s;s=onar(j.veri);if(!j.veri.oda){if(e.oda)s.oda=e.oda;for(const[k,v]of Object.entries(e.not||{}))if(ytNot(k)&&!(k in s.not))s.not[k]=v;const ei=(Array.isArray(e.konu?.istek)?e.konu.istek:[]).filter(odaIstek);if(ei.length&&s.konu&&typeof s.konu==='object'){const l=Array.isArray(s.konu.istek)?s.konu.istek:[];s.konu.istek=[...ei.filter(x=>!l.some(y=>y&&y.ad===x.ad)),...l]}} // hastasız yedek, cihazdaki servisi ve servis notlarını silmez
  kaydet()}
-export function sifirla(){s={...bos(),panel:s.panel,ayar:s.ayar};kaydet()}
+export function sifirla(){s={...bos(),panel:s.panel,ayar:s.ayar};try{localStorage.removeItem('ftr-tahlil')}catch{}kaydet()} // Lab masasının son değerleri ayrı anahtarda durur: o da silinir
