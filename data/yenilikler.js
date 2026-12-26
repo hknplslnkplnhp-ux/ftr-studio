@@ -1,6 +1,7 @@
 // Pano'daki "Son eklenenler" kutusunun içeriği. Yeni bir tur eklenince id'yi değiştir: kutu herkese yeniden görünür.
 // yol: sayfa adresi · palet: true ise klinik arama penceresini açar. Metinler kullanıcıya dönük, kısa ve somut.
-export const YENILIK={id:'2026-12-25',baslik:'Son eklenenler',tarih:'25 Aralık',madde:[
+export const YENILIK={id:'2026-12-26',baslik:'Son eklenenler',tarih:'26 Aralık',madde:[
+ {ad:'Anamnez Almanca',ne:'Her sorunun yanında DE düğmesi: önce Almancasını kendin söyle, sonra dokun. Cümle, bir kelime notu, sesli okuma. “Almanca vizite” soruları Almancaya çevirir.',yol:'#/anamnez'},
  {ad:'Hızlı yanıt',ne:'Aramaya sorunu yaz; NVIDIA bir saniyede yazmaya başlar. Uygulamadaki konu kartını ders notu olarak kullanır.',palet:true},
  {ad:'Tek arama',ne:'Konu kartı, kavram, Yatış anlatımı, Lab değeri ve FTR Online’ın bin başlığı aynı kutuda.',palet:true},
  {ad:'Lab: acil yol',ne:'Birden çok anormal değerde üstte atlama şeridi. Birim hatasını (albumin, magnezyum, binlik nokta) yakalar, emin değilken doz yazmaz.',yol:'#/tahlil'},

@@ -55,3 +55,17 @@
 .an-serbest summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-size:.9rem;color:var(--yazi2);text-decoration:underline;text-underline-offset:3px}.an-serbest input{width:100%;min-height:42px;background:var(--kagit-saf);color:var(--yazi);border:1px solid var(--cizgi-koyu);border-radius:6px;padding:.3rem .6rem;font-size:1rem}
 .an-oz{display:block;color:var(--yazi2);font-size:.88rem;margin-top:.1rem}.an-kv{margin:.2rem 0 .9rem}
 @container(max-width:600px){.an-yn{grid-template-columns:minmax(0,1fr)}}
+/* Almanca: soru satırının sağında DE düğmesi; açılan şeridin solunda üç renkli ince çizgi. Ezberlenen cümlenin düğmesi dolar. */
+.an-s{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:.35rem}.an-s>.an-y,.an-s>.an-dz{grid-column:1/-1}
+.an-de{flex:none;min-width:44px;min-height:44px;display:grid;place-items:center;border:0;background:none;color:var(--yazi2);font:600 .78rem/1 "Plex Mono",ui-monospace,monospace;letter-spacing:.06em;padding:0}
+.an-de{position:relative;isolation:isolate}.an-de::after{content:"";position:absolute;inset:8px 5px;border:1.5px solid var(--cizgi-koyu);border-radius:6px;z-index:-1;transition:background .15s,border-color .15s}
+.an-de:hover::after{border-color:var(--vurgu);background:var(--levha2)}.an-de[aria-expanded=true]{color:var(--vurgu-yazi)}.an-de[aria-expanded=true]::after{background:var(--vurgu);border-color:var(--vurgu)}
+.an-de.bil{color:#fff}.an-de.bil::after{background:var(--iyi);border-color:var(--iyi)}
+.an-dz{position:relative;display:grid;gap:.4rem;margin:0 .3rem .8rem;padding:.15rem 0 .15rem 1rem;max-width:74ch}
+.an-dz::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:2px;background:linear-gradient(#1a1a1a 0 33.3%,#d0021b 33.3% 66.6%,#f5c400 66.6%)}
+.an-dc{font:500 1.12rem/1.45 Literata,serif;text-wrap:pretty}.an-dw{font-size:.9rem;color:var(--yazi2);line-height:1.45}.an-dw b{color:var(--yazi);font-weight:640}
+.an-da{display:flex;flex-wrap:wrap;gap:.2rem}.an-da .cip{min-height:38px;padding:.3rem .75rem;margin:0 .3rem 0 0}.an-da [data-bil][aria-pressed=true]{background:var(--iyi);border-color:var(--iyi);color:#fff}
+.an-soc .an-dz{margin-left:3.6rem}
+.an-eylem .an-dm small{font:500 .78rem/1 "Plex Mono",ui-monospace,monospace;opacity:.8;margin-left:.35rem}.an-eylem .an-dm[aria-pressed=true]{background:var(--acik);border-color:var(--acik);color:var(--ortu)}
+.an-h3de{display:flex;align-items:center;gap:.6rem}.an-h3de small{font-weight:400;font-size:.86rem;color:var(--yazi2)}.an-h3de .an-de{margin-left:auto}
+@container(max-width:600px){.an-soc .an-dz{margin-left:.3rem}.an-soc .an-s{position:relative}}
