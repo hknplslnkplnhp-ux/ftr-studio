@@ -4,7 +4,7 @@
 // Almanca: her sorunun yanında DE düğmesi (data/anamnez-de.js). Her cümlenin yanında hoparlör simgesi ve iki gündelik alternatif (data/anamnez-de-alt.js). Kip 'ftr-anamnez-de' altında durur; "Yeni hasta" silmez.
 import {PARMAK,MEK,HARF,BOLUM,KART,etiketle,vakaMekanizma} from '../data/anamnez.js';
 import {bilgi} from '../data/anamnez-bilgi.js';import {de,HARF_DE} from '../data/anamnez-de.js';import {deAlt} from '../data/anamnez-de-alt.js';import {T,BOLGEAD} from '../data/testler.js';import {SENARYO_BOLGE} from '../data/senaryo-kayit.js';
-import {$,$$,esc,bildir} from './ortak.js';import {cssYukle} from './daktilo.js';import {siluet,YER} from './beden.js';
+import {$,$$,esc,bildir} from './ortak.js';import {cssYukle} from './daktilo.js';import {siluet,YER} from './beden.js';import {hastaKur} from './anamnez-hasta.js';
 
 // ---- el: her parmak bir soru; dolgu tabandan uca yürür ----
 const CIZGI={yapi:['M101 226 L42 170',34,[20,142,'middle']],mek:['M112 158 L90 62',32,[66,44,'end']],acil:['M146 150 L146 36',33,[146,8,'middle']],islev:['M180 156 L202 60',32,[196,34,'start']],hedef:['M208 178 L248 104',27,[264,76,'middle']]};
@@ -204,7 +204,7 @@ function bolumH(b){const hs=g=>HER.filter(h=>h.g===g);let ic='';
 function rehber(k,bid){oku();okuD();acikS=new Set();deAcik=new Set();const b=BOLUM.find(x=>x.id===bid)||BOLUM[0];let sec=PARMAK.find(p=>p.git===b.id)?.id||'yapi';
  k.innerHTML=`<div class="an"><section class="an-sahne"><div class="an-el" data-el></div><div class="an-bas"><h1>Beş parmak, beş soru</h1><p class="an-ozet">İyi bir anamnezin sonunda, elini hastaya koymadan bu beş soruyu büyük ölçüde yanıtlayabilmelisin. <b>Bir parmağa dokun:</b> ne anlama geldiği ve onu dolduran sorular açılır.</p><p class="an-eylem"><a class="dg an-ana" href="#/anamnez/vaka">Vakada çalış</a><button type="button" class="dg an-ik" data-yeni>Yeni hasta</button><button type="button" class="dg an-ik an-dm" data-demod aria-pressed="false" title="Sorular Almanca görünür; yanındaki TR düğmesi Türkçesini açar.">Almanca vizite</button></p></div><div class="an-pd" data-pd></div></section>
   <nav class="an-ray" aria-label="Anamnez bölümleri"><span class="an-mini" data-mini aria-hidden="true"></span><ol>${BOLUM.map(x=>`<li><a href="#/anamnez/${x.id}" ${x===b?'aria-current="page"':''}>${x.ad}<small data-say="${x.id}"></small></a></li>`).join('')}</ol></nav>
-  <div class="an-iki"><article class="an-kagit" data-govde></article><aside class="an-not" aria-label="Anamnez notu"><h2>Anamnez notu</h2><p class="kucuk">Yanıtladıkların buraya düzenli not olarak düşer. Yalnız bu cihazda durur; hasta adı yazma.</p><pre data-not></pre><button type="button" class="dg" data-kopya>Notu kopyala</button></aside></div></div>`;
+  <div class="an-iki"><article class="an-kagit" data-govde></article><div class="an-yan"><aside class="an-not" aria-label="Anamnez notu"><h2>Anamnez notu</h2><p class="kucuk">Yanıtladıkların buraya düzenli not olarak düşer. Yalnız bu cihazda durur; hasta adı yazma.</p><pre data-not></pre><button type="button" class="dg" data-kopya>Notu kopyala</button></aside><section class="an-hst" data-hst aria-label="Hastalıklar"></section></div></div></div>`;hastaKur($('[data-hst]',k),{besHtml});
  const govde=$('[data-govde]',k);
  const cevre=yaziliyor=>{const o=doluluk(S),pd=$('[data-pd]',k);$('[data-el]',k).innerHTML=elSvg(o,{tikla:true,sec,say:true});$('[data-mini]',k).innerHTML=elSvg(o,{yazi:false});
   const p=PARMAK.find(x=>x.id===sec);/* panelde yazılırken kutu yeniden çizilmez: odak kaybolmasın */
