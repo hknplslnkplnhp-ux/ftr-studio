@@ -269,3 +269,6 @@ body.mm-zen #is{padding:0!important;background:var(--ortu-0)}
 .eg-adim[data-eg-adim=ayir] .eg-ic,.eg-adim[data-eg-adim=sina] .eg-ic{padding-left:.8rem}
 .eg-arac{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.9rem}
 .eg-arac button{border:1px solid var(--cizgi);background:none;border-radius:999px;padding:.32rem .75rem;font-size:.84rem;color:var(--yazi)}.eg-arac button:hover{border-color:var(--hareket);color:var(--hareket)}
+
+/* Klinik eğitmen paneli kaldırıldı (js/app.js acik()). */
+#ust .panel-d,#sag-kulak,#sag,[data-k=sag]{display:none!important}body #yukari{right:28px}
