@@ -1,6 +1,8 @@
 // Pano'daki "Son eklenenler" kutusunun içeriği. Yeni bir tur eklenince id'yi değiştir: kutu herkese yeniden görünür.
 // yol: sayfa adresi · palet: true ise klinik arama penceresini açar. Metinler kullanıcıya dönük, kısa ve somut.
 export const YENILIK={id:'2026-12-26',baslik:'Son eklenenler',tarih:'26 Aralık',madde:[
+ {ad:'İlaçlar',ne:'Kenar çubuğunda yeni bölüm: romatoloji ve FTR ilaçları. Her kart niçin, ne zaman, başlamadan önce, doz, izlem, yan etki sırasını izler. “Hastamda” süzgeci uygun olmayanları ayırır.',yol:'#/ilac'},
+ {ad:'Rehabilitasyon',ne:'Fizik tedavi ajanları ve egzersiz: parametreler, akımın dalga biçimi, ısının derinliği, kontrendikasyon ve istem örneği.',yol:'#/rehab'},
  {ad:'Hastalıklar: örnek anamnez notu',ne:'Anamnez notunun altında 110 hastalık. Ara, birine dokun: anamnezin on bölümüne dizilmiş örnek bir hasta notu yan pencerede açılır; tam ekran yapabilirsin.',yol:'#/anamnez'},
  {ad:'Romatoloji sistem haritası',ne:'Romatolojik sorgulamanın başında beden haritası: 11 işaret yerinde durur, seçtiğin işaretin hareketli çizimi açılır, aynı kümeden iki “Var” çizgiyle birleşir.',yol:'#/anamnez'},
  {ad:'Hafıza kartları',ne:'Anamnezde mekanizma, lokomotor, nöroloji, kırmızı bayrak ve romatoloji soruları kümelere ayrıldı. Her satırda Var / Yok / ? hızlı yanıtı, altta hafıza kuralı; Ezber modu cümleleri gizler.',yol:'#/anamnez'},
