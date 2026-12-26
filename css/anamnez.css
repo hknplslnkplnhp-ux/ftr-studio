@@ -107,3 +107,36 @@
 .parla{animation:hz-parla 1.2s ease-out}@keyframes hz-parla{0%,45%{background:color-mix(in srgb,var(--kc,var(--vurgu)) 24%,transparent)}100%{background:transparent}}
 /* Bilgi kartı ya da Almanca şeridi açılan küme tam genişliğe yayılır: dar sütunda okunmaz olmasın. */
 .hz-g>.hz-k:has(.an-s.ac),.hz-g>.hz-k:has(.an-dz){grid-column:1/-1}
+
+/* ---- romatoloji sistem haritası (js/anamnez.js rmHarita): koyu sahne, beden üstünde işaretler, hareketli vitrin ---- */
+.rm{container-type:inline-size;background:var(--ortu);color:var(--acik);border-radius:14px;padding:clamp(.8rem,2.6cqi,1.4rem);display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:center}
+.rm-n,.rm-sp,.rm-bag{--kp:color-mix(in srgb,var(--kc) 52%,#fff)}
+.rm-map{display:block;width:100%;max-width:430px;justify-self:center;overflow:visible}.rm-map .sn-siluet circle,.rm-map .sn-siluet path{fill:#f3ead314;stroke:#f3ead390;stroke-width:.9}.rm-map .sn-siluet .sn-uc,.rm-map .sn-siluet .sn-detay{fill:none;stroke:#f3ead350;stroke-width:.6}
+.rm-n{cursor:pointer;outline:0}.rm-n .al{fill:transparent}.rm-n line{stroke:#f3ead340;stroke-width:.6;transition:stroke .2s}.rm-n text{font:600 8.5px Archivo,sans-serif;fill:var(--acik2);transition:fill .2s}
+.rm-n .nk{fill:var(--ortu);stroke:var(--kp);stroke-width:1.4;transition:fill .2s,stroke .2s}.rm-n .hl{fill:var(--kp);opacity:0;transform-box:fill-box;transform-origin:center}
+.rm-n.v-var .nk{fill:var(--kp)}.rm-n.v-var text{fill:#fff}.rm-n.v-var .hl{animation:rm-nabiz 2s cubic-bezier(.23,1,.32,1) infinite}.rm-n.v-yok .nk,.rm-n.v-belirsiz .nk{stroke:#f3ead360}.rm-n.v-yok text{opacity:.55;text-decoration:line-through}
+.rm-n.sec text{fill:var(--isik)}.rm-n.sec line{stroke:var(--isik)}.rm-n.sec .nk{stroke:var(--isik);stroke-width:2}.rm-n:focus-visible text{text-decoration:underline}
+@media(hover:hover) and (pointer:fine){.rm-n:hover text{fill:#fff}.rm-n:hover line{stroke:#f3ead3a0}}
+@keyframes rm-nabiz{0%{opacity:.45;transform:scale(.4)}100%{opacity:0;transform:scale(1.25)}}
+.rm-bag{fill:none;stroke:var(--kp);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;opacity:.85;animation:rm-ciz .6s cubic-bezier(.23,1,.32,1) both}@keyframes rm-ciz{from{stroke-dashoffset:1}}
+.rm-yan{display:grid;gap:.7rem;min-width:0}.rm-sp{display:grid;gap:.3rem;animation:rm-gir .22s cubic-bezier(.23,1,.32,1) both}@keyframes rm-gir{from{opacity:0;transform:translateY(6px)}}
+.rm-v{width:100%;max-width:300px;aspect-ratio:3/2;background:#ffffff0a;border:1px solid #f3ead326;border-radius:12px;margin-bottom:.35rem;fill:none;stroke:var(--acik);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.rm-v .k{stroke:var(--kp)}.rm-v .dolu{fill:var(--kp);fill-opacity:.35}.rm-v .ince{stroke-width:1.2;opacity:.6}.rm-v *{transform-box:fill-box}
+.rm-kume{font-size:.8rem;color:var(--kp);font-weight:640}.an .rm-sp h3{font-size:1.5rem;font-weight:820;font-stretch:86%;line-height:1.1;color:#fff}.rm-so{font:500 1.05rem/1.35 Literata,serif}.rm-ip{color:var(--acik2);font-size:.92rem;min-height:1.3em}
+.rm-alt{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;margin-top:.35rem}.rm .hz-seg{flex:0 1 13rem}.rm .hz-seg button{background:transparent;color:var(--acik);border-color:var(--acik2)}.rm .hz-seg button:hover{background:#ffffff14}.rm .hz-seg [data-hz=var][aria-pressed=true]{background:var(--kp);border-color:var(--kp);color:var(--ortu)}.rm .hz-seg [data-hz=yok][aria-pressed=true]{background:var(--acik);border-color:var(--acik);color:var(--ortu)}.rm .hz-seg [data-hz=belirsiz][aria-pressed=true]{background:#ffffff24}
+.rm-git{min-height:38px;border:0;background:none;color:var(--isik);padding:0 .2rem;text-decoration:underline;text-underline-offset:3px}.rm-not{color:var(--acik2);font-size:.88rem;border-top:1px solid #f3ead326;padding-top:.6rem}.rm-not b{color:#fff}
+@container(min-width:600px){.rm{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+/* vitrin çizimleri: yalnız dönüşüm ve saydamlık (Raynaud uçlarında renk) */
+.rv-el .f{transform-origin:50% 100%;animation:rv-tutuk 2.6s cubic-bezier(.77,0,.175,1) infinite alternate}.rv-el .f:nth-of-type(3){animation-delay:.12s}.rv-el .f:nth-of-type(4){animation-delay:.24s}.rv-el .f:nth-of-type(5){animation-delay:.36s}@keyframes rv-tutuk{to{transform:rotate(7deg) scaleY(.84)}}
+.rv-gun{animation:rv-dogus 5.2s cubic-bezier(.23,1,.32,1) infinite}@keyframes rv-dogus{0%{transform:translateY(9px);opacity:.2}45%,100%{transform:translateY(0);opacity:1}}
+.rv-plak{transform-origin:center;animation:rv-solu 3s cubic-bezier(.77,0,.175,1) infinite alternate}.rv-plak.b{animation-delay:.6s}@keyframes rv-solu{from{opacity:.55;transform:scale(.94)}}
+.rv-pul{animation:rv-dus 2.4s linear infinite}.rv-pul.b{animation-delay:.6s}.rv-pul.c{animation-delay:1.2s}.rv-pul.d{animation-delay:1.8s}@keyframes rv-dus{0%{opacity:0;transform:translateY(-4px)}20%{opacity:1}100%{opacity:0;transform:translateY(16px)}}
+.rv-sos{transform-origin:center;animation:rv-sis 2.8s cubic-bezier(.77,0,.175,1) infinite alternate}@keyframes rv-sis{from{transform:scaleX(.72)}to{transform:scaleX(1.5)}}
+.rv-hal{transform-origin:center;animation:rv-halka 2s cubic-bezier(.23,1,.32,1) infinite}.rv-hal.b{animation-delay:1s}@keyframes rv-halka{0%{opacity:.9;transform:scale(.35)}100%{opacity:0;transform:scale(1.3)}}
+.rv-goz{transform-origin:center;animation:rv-kis 3.6s cubic-bezier(.77,0,.175,1) infinite}@keyframes rv-kis{0%,35%,100%{transform:scaleY(1)}55%,80%{transform:scaleY(.66)}}.rv-damar{animation:rv-yan 3.6s ease infinite}.rv-isin{animation:rv-yan 3.6s ease infinite}@keyframes rv-yan{0%,25%,100%{opacity:.15}55%,80%{opacity:1}}
+.rv-bag{stroke-dasharray:14 9;animation:rv-ak 1.6s linear infinite}@keyframes rv-ak{to{stroke-dashoffset:-46}}.rv-damla{animation:rv-dus 2.6s linear infinite}
+.rv-kuru{transform-origin:50% 100%;animation:rv-kuru 4s cubic-bezier(.77,0,.175,1) infinite}@keyframes rv-kuru{0%,10%{transform:scale(1);opacity:1}70%,100%{transform:scale(.5);opacity:.3}}.rv-catlak{animation:rv-cat 4s ease infinite}@keyframes rv-cat{0%,35%{opacity:0}70%,100%{opacity:1}}.rv-buhar{animation:rv-buhar 2s linear infinite}@keyframes rv-buhar{from{opacity:.7;transform:translateY(4px)}to{opacity:0;transform:translateY(-8px)}}
+.rv-uc rect{stroke:none;animation:rv-renk 5s ease infinite}@keyframes rv-renk{0%,12%{fill:transparent}28%,42%{fill:#f4f0e6}56%,70%{fill:#6fa8ff}84%,94%{fill:#ff7a7a}100%{fill:transparent}}
+.rv-yara{transform-origin:center;animation:rv-yara 4.5s cubic-bezier(.23,1,.32,1) infinite}.rv-yara.b{animation-delay:1.5s}.rv-yara.c{animation-delay:3s}@keyframes rv-yara{0%,8%{opacity:0;transform:scale(.9)}22%,55%{opacity:1;transform:scale(1)}70%,100%{opacity:0;transform:scale(.95)}}
+.rv-don{transform-origin:center;animation:rv-don 14s linear infinite}@keyframes rv-don{to{transform:rotate(360deg)}}.rv-kelebek{animation:rv-yan 4s ease infinite}
+.rv-kalk{animation:rv-kalk 3.2s cubic-bezier(.77,0,.175,1) infinite}@keyframes rv-kalk{0%,15%,75%,100%{transform:translateY(0)}45%,55%{transform:translateY(-7px)}}.rv-ok{animation:rv-yan 3.2s ease infinite}
+@media(prefers-reduced-motion:reduce){.rm *{animation:none!important;transition:none!important}.rm-sp{animation:rm-sol .2s both!important}.rv-uc rect{fill:#6fa8ff}}@keyframes rm-sol{from{opacity:0}}
