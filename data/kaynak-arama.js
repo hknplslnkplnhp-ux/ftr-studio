@@ -1,6 +1,6 @@
 // Klinik arama için yerel karar ve kaynak eşleştirme. Bu modül ağ çağrısı yapmaz.
 import {KITAPLAR,KILAVUZ,SINYAL,kitapAra,konuSinyali,norm,anlamli,kilavuzAra} from './klinik-kaynak.js';
-export const FILTERS=[['all','Tümü'],['app','Uygulamada'],['ai','NVIDIA'],['ftr','FTR Online'],['books','Kitaplar'],['guides','Kılavuz / makale']];
+export const FILTERS=[['all','Tümü'],['app','Uygulamada'],['ai','NVIDIA'],['consensus','Consensus'],['ftr','FTR Online'],['books','Kitaplar'],['guides','Kılavuz / makale']];
 export const MODES=[['quick','3 dk klinik özet'],['diagnosis','Tanı / ayırıcı tanı'],['treatment','Tedavi / rehabilitasyon'],['case','Mini vaka']];
 export const EXAMPLES=['Şeker 500','Wegener tanı ve ayırıcı tanı','Sinovit ve efüzyon farkı','Spastisite tedavisi'];
 const byId=Object.fromEntries(KITAPLAR.map(x=>[x.id,x]));
@@ -38,12 +38,12 @@ export const RAG_SUNUCU='https://ftr-rag.calisma-b6d1b664.workers.dev';
 export function endpoint(base,origin){
  const raw=String(base||'').trim();const u=new URL(raw||origin);
  if(u.username||u.password||u.search||u.hash||u.protocol!=='https:'&&!(u.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(u.hostname)))throw Error('Geçerli HTTPS sunucu adresi veya yerel localhost kullanın.');
- if(u.pathname.replace(/\/$/,'').endsWith('/api/rag/ask')||u.pathname.replace(/\/$/,'').endsWith('/api/rag/health'))throw Error('API yolunu değil, RAG sunucusunun ana adresini girin.');
+ if(u.pathname.replace(/\/$/,'').endsWith('/api/rag/ask')||u.pathname.replace(/\/$/,'').endsWith('/api/rag/health')||u.pathname.replace(/\/$/,'').endsWith('/api/rag/consensus'))throw Error('API yolunu değil, RAG sunucusunun ana adresini girin.');
  return u.href.replace(/\/+$/,'')+'/api/rag';
 }
 export function safeSourceLink(value){
  try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password)return null;
- if(!['www.ftronline.com','ftronline.com','pubmed.ncbi.nlm.nih.gov','pmc.ncbi.nlm.nih.gov','www.ebi.ac.uk','europepmc.org','books.google.com','diabetesjournals.org','guidelines.ukkidney.org','www.ukkidney.org','www.escardio.org','www.tkd.org.tr'].includes(u.hostname))return null;
+ if(!['www.ftronline.com','ftronline.com','pubmed.ncbi.nlm.nih.gov','pmc.ncbi.nlm.nih.gov','www.ebi.ac.uk','europepmc.org','books.google.com','diabetesjournals.org','guidelines.ukkidney.org','www.ukkidney.org','www.escardio.org','www.tkd.org.tr','doi.org','consensus.app','www.consensus.app'].includes(u.hostname))return null;
  return u.href}catch{return null}
 }
 const action=(id,group,title,description,kind,extra={})=>({id,group,title,description,kind,...extra});
@@ -52,6 +52,7 @@ export function paletteActions(query='',filter='all'){
  const add=(...a)=>rows.push(action(...a));
  if((filter==='all'||filter==='guides')&&s)add('signal:'+sig,'Hızlı klinik başvuru',s.ad,'Önce güvenlik · ne düşünmeliyim · hedef kılavuz','signal',{key:sig});
  if(!bad&&q.length>=3&&(filter==='all'||filter==='ai')){add('quick','Yapay zekâ','NVIDIA hızlı yanıt','Hemen yanıtlar · kaynak taraması yok','quick');add('ask','Yapay zekâ','NVIDIA kaynaklı yanıt','Bilimsel özetlerden atıflı yanıt · bir dakika kadar sürer','ask')}
+ if(!bad&&q.length>=3&&(filter==='all'||filter==='consensus'))add('consensus','Consensus','Consensus · bilimsel makale ara','Medical Mode · ücretsiz planla uyumlu · tek istekte en çok 5 makale','consensus');
  if(!bad&&q.length>=3&&(filter==='all'||filter==='ftr'))add('ftr','FTR Online','FTR Online’da ilgili başlıkları ara','Canlı katalog keşfi; belge metinleri değil','live',{scope:'ftr'});
  if(!bad&&q.length>=3&&(filter==='all'||filter==='guides'))add('papers','Kılavuz / literatür','Bilimsel kaynakları bul','Europe PMC açık erişimli özetler','live',{scope:'literature'});
  if(filter==='all'||filter==='books'){

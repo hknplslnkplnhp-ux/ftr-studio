@@ -60,10 +60,10 @@ function draw(keepMode=false){
  rows.forEach((a,i)=>{
   if(a.group!==group){group=a.group;list.append(make('p',group,'kp-group'))}
   const b=make('button',null,'kp-row');b.type='button';b.id='kp-opt-'+i;b.setAttribute('role','option');b.setAttribute('aria-selected','false');b.dataset.index=i;
-  const icon=make('span',null,'kp-symbol');icon.innerHTML=simge(a.kind);icon.setAttribute('aria-hidden','true');
+  const icon=make('span',null,'kp-symbol');icon.innerHTML=simge(a.kind==='consensus'?'live':a.kind);icon.setAttribute('aria-hidden','true');
   const label=make('span',null,'kp-label');label.append(make('strong',a.title),make('small',a.description));b.append(icon,label,make('span','↵','kp-enter'));b.onclick=()=>choose(i);list.append(b);
  });
- if(!rows.length)list.append(make('p',q.length<3&&(filter==='ai'||filter==='ftr')?'Sorunu yukarıya yaz (en az üç harf); seçenekler o zaman çıkar.':'Eşleşme bulunamadı. Daha genel bir klinik terim yaz.','kp-empty'));
+ if(!rows.length)list.append(make('p',q.length<3&&(filter==='ai'||filter==='ftr'||filter==='consensus')?'Sorunu yukarıya yaz (en az üç harf); seçenekler o zaman çıkar.':'Eşleşme bulunamadı. Daha genel bir klinik terim yaz.','kp-empty'));
  mark(false);
 }
 function mark(scroll=true){
@@ -71,11 +71,11 @@ function mark(scroll=true){
  const b=$('#kp-opt-'+active,dialog);
  if(b){q.setAttribute('aria-activedescendant',b.id);if(scroll)b.scrollIntoView({block:'nearest'})}else q.removeAttribute('aria-activedescendant');
 }
-function addSources(parent,title,sources,empty){
+function addSources(parent,title,sources,empty,allowNoLink=false){
  const sec=make('section',null,'kp-sourceblock');sec.append(make('h3',title));if(!sources?.length)sec.append(make('p',empty,'kp-muted'));
- for(const s of sources||[]){const u=safeSourceLink(s.url);if(!u)continue;
-  const a=make('a',null,'kp-source');a.href=u;a.target='_blank';a.rel='noopener noreferrer';if(s.id)a.id='kp-source-'+s.id;
-  a.append(make('span',[s.id?'['+s.id+']':'',s.source,s.year,s.publicationType].filter(Boolean).join(' · '),'kp-muted'),make('strong',String(s.title||'Kaynak')),make('small',s.note||'Kaynağı aç ↗'));sec.append(a)}
+ for(const s of sources||[]){const u=safeSourceLink(s.url);if(!u&&!allowNoLink)continue;
+  const a=make(u?'a':'div',null,'kp-source');if(u){a.href=u;a.target='_blank';a.rel='noopener noreferrer'}if(s.id)a.id='kp-source-'+s.id;
+  a.append(make('span',[s.id?'['+s.id+']':'',s.source,s.year,s.publicationType].filter(Boolean).join(' · '),'kp-muted'),make('strong',String(s.title||'Kaynak')),make('small',s.note|| (u?'Kaynağı aç ↗':'Kaynak bağlantısı sağlanmadı')));sec.append(a)}
  parent.append(sec);
 }
 function showResponse(j,scope){
@@ -83,7 +83,7 @@ function showResponse(j,scope){
  const h=make('div',null,'kp-answer-head');h.append(make('h2',j.answer?'Kaynaklı eğitim yanıtı':'Kaynak sonuçları'),make('small',[j.provider,j.model,j.retrievedAt?new Date(j.retrievedAt).toLocaleString('tr-TR'):'',j.query?'Arama: '+j.query:''].filter(Boolean).join(' · '),'kp-muted'));out.append(h);
  if(j.answer){const a=make('div',null,'kp-answer');for(const word of String(j.answer).split(/(\[\d+\])/g)){const id=/^\[(\d+)\]$/.exec(word)?.[1];if(id&&(j.sources||[]).some(s=>String(s.id)===id)){const b=make('button',word,'kp-cite');b.type='button';b.onclick=()=>$('#kp-source-'+id,dialog)?.scrollIntoView({block:'center',behavior:'smooth'});a.append(b)}else a.append(document.createTextNode(word))}out.append(a)}
  if(j.error)out.append(make('p',j.error,'kp-error'));if(j.warning)out.append(make('p',j.warning,'kp-muted'));
- if(scope!=='ftr')addSources(out,'Bilimsel kaynaklar',j.sources,'İlgili bilimsel kaynak bulunamadı.');
+ if(scope!=='ftr')addSources(out,'Bilimsel kaynaklar',j.sources,'İlgili bilimsel kaynak bulunamadı.',j.provider==='Consensus');
  if(scope!=='literature')addSources(out,'FTR Online okuma bağlantıları',j.ftr,'Canlı katalogdan eşleşme alınamadı. Katalog erişimi ve robots kuralları geçerlidir.');
  if(scope!=='literature'){const a=make('a','FTR Online akademik kataloğunu aç ↗','kp-catalog');a.href='https://www.ftronline.com/akademik/';a.target='_blank';a.rel='noopener noreferrer';out.append(a)}
  out.scrollIntoView({block:'start',behavior:'smooth'});
@@ -101,6 +101,24 @@ async function live(a){
   if(id!==runId||!dialog.open)return;msg(j.answer||onlySearch?'Arama tamamlandı.':'Kaynaklar hazır; model yanıtı alınamadı.');showResponse(j,scope);
  }catch(e){if(id!==runId||!dialog.open)return;msg(e.name==='AbortError'?'İstek zaman aşımına uğradı.':e.goster?e.message:'Bağlantı hatası. Sunucu ayarını kontrol et veya PubMed bağlantısını aç.');if(e.ayar)$('#kp-settings',dialog).open=true}
  finally{clearTimeout(timer);if(id===runId)abort=null}
+}
+// Consensus: tek, kullanıcı tarafından başlatılan, yalnız bibliyografik arama (anahtar sunucuda).
+let lastConsensusStart=0,consensusInFlight=false;
+async function consensus(){
+ const question=$('#kp-query',dialog).value.trim(),problem=queryPrivacy(question);if(problem){msg(problem);return}
+ if(!hasBackend()||sifreGerek()){msg('Consensus için güvenli RAG sunucusu ve geçerli erişim şifresi gerekir.');$('#kp-settings',dialog).open=true;return}
+ if(consensusInFlight||Date.now()-lastConsensusStart<1500){msg('Önceki Consensus aramasının tamamlanmasını bekleyin.');return}
+ if(!window.confirm('Bu soru yalnız genel tıbbi araştırma içermeli. Hasta adı, kimlik, dosya numarası, oda/yatak veya epikriz bilgisi olmadığını onaylıyor musunuz?'))return;
+ lastConsensusStart=Date.now();consensusInFlight=true;resetRequest();const id=runId,c=new AbortController();abort=c;const timer=setTimeout(()=>c.abort(),30000);
+ $('#kp-output',dialog).hidden=true;msg('Consensus Medical Mode ile makaleler aranıyor…');
+ try{
+  const r=await fetch(endpoint(sunucu(),location.origin)+'/consensus',{method:'POST',signal:c.signal,headers:{'content-type':'application/json',...yetki()},body:JSON.stringify({question,confirmedGeneral:true})});
+  if(r.status===404||r.status===405)throw Object.assign(Error('Consensus sunucu eklentisi henüz etkin değil. Mevcut NVIDIA araması çalışmaya devam eder.'),{goster:true});
+  const j=await ragYaniti(r);
+  if(j.provider!=='Consensus'||!Array.isArray(j.sources))throw Object.assign(Error('Consensus yanıtı doğrulanamadı. Sunucu eklentisini kontrol edin.'),{goster:true});
+  if(id!==runId||!dialog.open)return;msg('Consensus araması tamamlandı.');showResponse(j,'literature');
+ }catch(e){if(id!==runId||!dialog.open)return;msg(e.name==='AbortError'?'Consensus isteği zaman aşımına uğradı.':e.goster?e.message:'Consensus bağlantısı kurulamadı. Sunucu ayarını kontrol edin.');if(e.ayar)$('#kp-settings',dialog).open=true}
+ finally{consensusInFlight=false;clearTimeout(timer);if(id===runId)abort=null}
 }
 // Hızlı yanıt: kaynak taraması yok, metin geldikçe yazılır. Kaynaksız olduğu yanıtın üstünde ve altında yazar.
 async function hizli(){
@@ -121,6 +139,7 @@ async function hizli(){
 }
 function choose(i){
  const a=rows[i];if(!a)return;active=i;mark(false);
+ if(a.kind==='consensus')return consensus();
  if(a.kind==='quick')return hizli();
  if(a.kind==='ask'||a.kind==='live')return live(a);
  if(a.kind==='signal'){dialog.close();import('./klinik-kaynak.js').then(m=>m.klinikPopup(a.key));return}
@@ -130,7 +149,7 @@ function choose(i){
 }
 function build(){
  dialog=make('dialog',null,'kp-dialog');dialog.setAttribute('aria-labelledby','kp-title');
- dialog.innerHTML=`<div class="kp-panel"><header class="kp-head"><div><h2 id="kp-title">Klinik arama</h2><p>Kaynaklar, kılavuzlar ve NVIDIA</p></div><button type="button" id="kp-close" aria-label="Klinik aramayı kapat">×</button></header>
+ dialog.innerHTML=`<div class="kp-panel"><header class="kp-head"><div><h2 id="kp-title">Klinik arama</h2><p>Kaynaklar, kılavuzlar, NVIDIA ve Consensus</p></div><button type="button" id="kp-close" aria-label="Klinik aramayı kapat">×</button></header>
  <div class="kp-searchline"><span aria-hidden="true">⌕</span><input id="kp-query" role="combobox" aria-label="Klinik sorun veya kaynak adı" aria-controls="kp-results" aria-expanded="true" aria-autocomplete="list" maxlength="700" type="search" autocomplete="off" placeholder="Örn. Şeker 500, Wegener, spastisite…" /></div>
  <div class="kp-filters" role="group" aria-label="Kaynak türü"></div>
  <div class="kp-toolbar"><label>Yanıt biçimi <select id="kp-mode"></select></label><div class="kp-keys"><kbd>↑</kbd><kbd>↓</kbd> seç <kbd>↵</kbd> aç <kbd>Esc</kbd> kapat</div></div>
