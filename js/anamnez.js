@@ -50,11 +50,51 @@ function parmakH(p,o){const f=o[p.id],n=Math.round(f*p.hedef),tam=f>=1,sonra=PAR
  <p class="satir">${tam&&sonra?`<button type="button" class="dg" data-parmak="${sonra.id}">Sıradaki parmak: ${sonra.ad}</button>`:''}<a class="dg ikincil" href="#/anamnez/${p.git}">Tüm sorular: ${b.ad}</a></p>${tam&&!sonra?'<p class="an-son">Beş parmak da doldu. Muayeneye geçebilirsin; notun aşağıda hazır.</p>':''}`}
 const ilkH=(p,n,tam)=>`<p><b>${tam?'Tamamlandı.':'Tamamlamak için:'}</b> ${tam?'Şimdi soruyu kendi cümlenle yanıtla.':esc(p.yap)}</p><div class="an-adim" role="img" aria-label="${p.hedef} adımdan ${n} tamam">${Array.from({length:p.hedef},(_,i)=>`<i class="${i<n?'var':''}"></i>`).join('')}<span>${n}/${p.hedef}</span></div>`;
 
-const TEPE={mek:[20,132],inf:[180,132],nor:[100,14]};
-function ucgen(n){const t=n.mek+n.inf+n.nor,[x,y]=t?[0,1].map(i=>Object.keys(TEPE).reduce((a,k)=>a+TEPE[k][i]*n[k],0)/t):[100,93];
- const en=Object.entries(n).filter(([,v])=>v).sort((a,b)=>b[1]-a[1]);
- return`<div class="an-uc"><svg viewBox="-22 -4 244 164" role="img" aria-label="Ağrı mekanizması üçgeni"><path class="uc" d="M100 14 L180 132 L20 132Z"/><path class="uc-i" d="M100 93 L100 14 M100 93 L180 132 M100 93 L20 132"/>${Object.entries(TEPE).map(([k,[a,b]])=>`<circle cx="${a}" cy="${b}" r="${4+n[k]*1.6}" class="uc-t ${k}"/><text x="${a}" y="${k==='nor'?4:153}" text-anchor="middle">${MEK[k][0]}</text>`).join('')}<circle class="uc-n" r="8" style="transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)"/></svg>
- <div><p class="an-uc-s" aria-live="polite">${t?en.map(([k,v])=>`<b>${MEK[k][0]}</b> yönde ${v} işaret`).join(', ')+(en.length>1?'. Karma tablo olabilir.':'.'):'Henüz “Var” yanıtı yok; nokta ortada bekliyor.'}</p><dl>${['mek','inf','nor'].map(k=>`<div><dt>${MEK[k][0]}</dt><dd>${MEK[k][1]}. ${MEK[k][2]}</dd></div>`).join('')}</dl></div></div>`}
+// ---- mekanizma üçgeni: etkileşimli. Köşe = mekanizma (dokun: sorularını öne çıkarır), çip = ayrım işareti (dokun: Var / geri al),
+// nokta yaylı hareketle yeni yerine kayar ve iz bırakır; çipin üstüne gelince "Var dersen nereye gider" hayaleti görünür; "örnek hasta" üç köşeyi oynatır.
+// Gövde her yanıtta baştan çizildiği için son konum ve sayım modülde tutulur (ucSon, ucN): yeni çizim eskisinden başlar, ucKur() hedefe yürütür.
+const TEPE={mek:[20,132],inf:[180,132],nor:[100,14]},ORTA=[100,93],MK=['mek','inf','nor'];
+const MSORU=HER.filter(h=>h.s[3]?.m),msoru=k=>MSORU.find(h=>h.k===k);
+/** Sayıma göre noktanın yeri: köşelerin ağırlıklı ortalaması; hiç işaret yoksa orta. */
+export const ucYer=n=>{const t=n.mek+n.inf+n.nor;return t?[0,1].map(i=>MK.reduce((a,k)=>a+TEPE[k][i]*n[k],0)/t):ORTA};
+/** Oynatılan üç örnek: her biri bir köşeye çeker (ayrım sorularının anahtarları). */
+export const UC_ORNEK=[['Diz osteoartriti','mek',[0,1,2]],['Aksiyel spondiloartrit','inf',[2,3,4,5]],['Postherpetik nevralji','nor',[6,7]]].map(([ad,m,l])=>({ad,m,k:l.map(i=>'mekanizma.0.'+i)}));
+const ucSoz=n=>{const en=Object.entries(n).filter(([,v])=>v).sort((a,b)=>b[1]-a[1]);return en.length?en.map(([k,v])=>`<b>${MEK[k][0]}</b> yönde ${v} işaret`).join(', ')+(en.length>1?'. Karma tablo olabilir.':'.'):'Henüz “Var” yanıtı yok; nokta ortada bekliyor. Bir işarete dokun.'};
+const ucVar=()=>new Set(MSORU.filter(h=>S.y[h.k]?.v==='var').map(h=>h.k)),ucAz=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches,f2=v=>v.toFixed(2);
+let ucSon=null,ucN=null,ucOdak='',ucAn=0,ucOyun=0;
+function ucgen(n0){const[x,y]=ucSon||ucYer(n0),v=ucVar();
+ return`<div class="an-uc" data-uc-kok><svg viewBox="-26 -14 252 180" role="group" aria-label="Ağrı mekanizması üçgeni"><path class="uc" d="M100 14 L180 132 L20 132Z"/><path class="uc-i" d="M100 93 L100 14 M100 93 L180 132 M100 93 L20 132"/>
+ ${MK.map(k=>`<line class="uc-b" data-uc-b="${k}" x1="${f2(x)}" y1="${f2(y)}" x2="${TEPE[k][0]}" y2="${TEPE[k][1]}"/>`).join('')}<polyline class="uc-iz sol" data-uc-iz points=""/><g class="uc-h" data-uc-h><line/><circle r="7"/></g>
+ ${MK.map(k=>{const[a,b]=TEPE[k];return`<g class="uc-t" data-uc-t="${k}" role="button" tabindex="0" aria-pressed="${ucOdak===k}"><circle class="uc-hl" cx="${a}" cy="${b}" r="17"/><circle class="uc-d" cx="${a}" cy="${b}" r="5"/><text class="uc-sy" x="${a}" y="${b+3.2}" text-anchor="middle"></text><text x="${a}" y="${k==='nor'?-6:158}" text-anchor="middle">${MEK[k][0]}</text></g>`}).join('')}
+ <circle class="uc-n" data-uc-n r="8" cx="${f2(x)}" cy="${f2(y)}"/></svg>
+ <div class="uc-yan"><p class="an-uc-s" aria-live="polite" data-uc-s></p>${MK.map(k=>`<section class="uc-m" data-uc-m="${k}"><h3><i></i>${MEK[k][0]}<small data-uc-say></small></h3><div class="uc-cub"><i></i></div><p>${MEK[k][1]}. ${MEK[k][2]}</p><div class="uc-cip" role="group" aria-label="${MEK[k][0]} işaretleri">${MSORU.filter(h=>h.s[3].m.includes(k)).map(h=>`<button type="button" class="uc-c${v.has(h.k)?' on':''}" data-uc-c="${h.k}" aria-pressed="${v.has(h.k)}">${esc(h.s[1])}</button>`).join('')}</div></section>`).join('')}
+ <p class="satir"><button type="button" class="dg ikincil" data-uc-oyna aria-pressed="false">Üç örnek hastayı oynat</button></p></div></div>`}
+/** Sayım, köşe büyüklüğü, çekim bantları, pay çubukları, çipler ve cümle. Konuma dokunmaz. */
+function ucBoya(el,n,acik,soz){const t=n.mek+n.inf+n.nor,l=Math.max(n.mek,n.inf,n.nor);
+ for(const k of MK){const g=$(`[data-uc-t="${k}"]`,el),b=$(`[data-uc-b="${k}"]`,el),m=$(`[data-uc-m="${k}"]`,el);g.classList.toggle('lider',!!l&&n[k]===l);g.setAttribute('aria-label',`${MEK[k][0]}: ${n[k]} işaret. Sorularını öne çıkar`);
+  $('.uc-d',g).style.r=(5+Math.min(n[k],5)*1.5)+'px';$('.uc-sy',g).textContent=n[k]||'';b.style.strokeWidth=n[k]?1.2+n[k]*1.3:0;b.style.opacity=n[k]?.3+.5*n[k]/l:0;$('[data-uc-say]',m).textContent=n[k]?`${n[k]} işaret`:'';$('.uc-cub i',m).style.width=(t?n[k]/t*100:0)+'%'}
+ for(const c of $$('[data-uc-c]',el))c.classList.toggle('on',acik.has(c.dataset.ucC));$('[data-uc-s]',el).innerHTML=soz}
+/** Noktayı hedefe yaylı hareketle götürür; bantların ucu noktayı izler, arkada iz kalır ve söner. */
+function ucGit(el,[hx,hy]){cancelAnimationFrame(ucAn);const nk=$('[data-uc-n]',el),bant=$$('[data-uc-b]',el),iz=$('[data-uc-iz]',el);let[x,y]=ucSon||[hx,hy],vx=0,vy=0,son=0;const yol=[[x,y]];
+ const koy=()=>{nk.setAttribute('cx',f2(x));nk.setAttribute('cy',f2(y));for(const b of bant){b.setAttribute('x1',f2(x));b.setAttribute('y1',f2(y))}ucSon=[x,y]};
+ if(ucAz()||Math.hypot(hx-x,hy-y)<.3){x=hx;y=hy;return koy()}
+ const adim=t=>{const dt=son?Math.min(.032,(t-son)/1000):.016;son=t;vx+=(170*(hx-x)-19*vx)*dt;vy+=(170*(hy-y)-19*vy)*dt;x+=vx*dt;y+=vy*dt;yol.push([x,y]);iz.setAttribute('points',yol.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '));
+  if(Math.hypot(hx-x,hy-y)<.2&&Math.hypot(vx,vy)<3){x=hx;y=hy;koy();iz.classList.add('sol');return}koy();ucAn=requestAnimationFrame(adim)};
+ iz.classList.remove('sol');ucAn=requestAnimationFrame(adim)}
+const ucGercek=el=>{el.classList.remove('oyun');const d=$('[data-uc-oyna]',el);d.textContent='Üç örnek hastayı oynat';d.setAttribute('aria-pressed','false');const n=mekSay(S);ucN=n;ucBoya(el,n,ucVar(),ucSoz(n));ucGit(el,ucYer(n))};
+const ucHayal=(el,c)=>{const g=$('[data-uc-h]',el);if(!c||el.classList.contains('oyun')||!ucSon)return g.classList.remove('ac');const n=mekSay(S),i=S.y[c.dataset.ucC]?.v==='var'?-1:1;msoru(c.dataset.ucC).s[3].m.forEach(m=>n[m]+=i);const[x,y]=ucYer(n),l=g.firstElementChild;
+ l.setAttribute('x1',f2(ucSon[0]));l.setAttribute('y1',f2(ucSon[1]));l.setAttribute('x2',f2(x));l.setAttribute('y2',f2(y));l.nextElementSibling.setAttribute('cx',f2(x));l.nextElementSibling.setAttribute('cy',f2(y));g.classList.add('ac')};
+/** Gövde her çizildiğinde çağrılır: süren canlandırmayı keser, eski sayımdan yenisine geçirir, noktayı yürütür. */
+function ucKur(kok){cancelAnimationFrame(ucAn);ucOyun++;const el=$('[data-uc-kok]',kok);if(!el){ucSon=ucN=null;delete kok.dataset.uc;return}kok.dataset.uc=ucOdak;
+ const n=mekSay(S);ucBoya(el,ucN||n,ucVar(),ucSoz(n));el.getBoundingClientRect();ucGercek(el);
+ el.onmouseover=el.onfocusin=e=>ucHayal(el,e.target.closest?.('[data-uc-c]'));el.onmouseleave=el.onfocusout=()=>ucHayal(el)}
+const ucOdakla=(kok,k)=>{ucOdak=ucOdak===k?'':k;kok.dataset.uc=ucOdak;for(const g of $$('[data-uc-t]',kok))g.setAttribute('aria-pressed',g.dataset.ucT===ucOdak)};
+/** Çipe dokunma: Var yap ya da geri al (karttan seçilmiş Var/Yok yanıtları silinir, hastanın sözü kalır). */
+export const ucCip=(S,k)=>{const y=S.y[k]??={},v=y.v==='var';y.s=[];y.v=v?'':'var';return!v};
+async function ucOyna(el){const d=$('[data-uc-oyna]',el);if(el.classList.contains('oyun')){ucOyun++;return ucGercek(el)}const ben=++ucOyun,bekle=ms=>new Promise(r=>setTimeout(r,ms));el.classList.add('oyun');d.textContent='Durdur';d.setAttribute('aria-pressed','true');ucHayal(el);
+ for(const o of UC_ORNEK){const acik=new Set(),n={mek:0,inf:0,nor:0};for(const k of o.k){acik.add(k);msoru(k).s[3].m.forEach(m=>n[m]++);ucBoya(el,n,acik,`<b>Örnek: ${o.ad}.</b> ${[...acik].map(x=>esc(msoru(x).s[1])).join(', ')}.`);ucGit(el,ucYer(n));await bekle(950);if(ben!==ucOyun)return}
+  await bekle(1500);if(ben!==ucOyun)return}
+ ucGercek(el)}
 
 /** Soru kartı: neden soruyorum, hasta ne derse ne düşünürüm (dokununca nota düşer), kazanımım. */
 const kartH=(h,y)=>{const k=bilgi(h.k),sec=y.s||[];
@@ -64,7 +104,7 @@ const kartH=(h,y)=>{const k=bilgi(h.k),sec=y.s||[];
  ${k.kaynak?`<p class="an-kay"><a href="${k.kaynak.url}" target="_blank" rel="noopener noreferrer">${esc(k.kaynak.kisa)}</a> ${esc(k.kaynak.not)}</p>`:''}
  <details class="an-serbest" ${y.t?.trim()?'open':''}><summary>Hastanın kendi sözünü ekle</summary><input type="text" data-t value="${esc(y.t||'')}" placeholder="İsteğe bağlı kısa not" aria-label="${esc(h.s[1])}, ek not" autocomplete="off"></details></div>`};
 const soruH=(h,ek='')=>{const y=S.y[h.k]||{},ac=acikS.has(h.k),ok=cevapli(S,h.k),d=de(h.k),ters=!!d&&D.mod==='de',da=!!d&&deAcik.has(h.k),m=ters?d.de:h.s[0];
- return`<li class="an-s${ac?' ac':''}${ok?' ok':''}" data-k="${h.k}"><button type="button" class="an-q" aria-expanded="${ac}">${ek}<span><span${ters?' lang="de"':''}>${h.g.soz?(ters?`„${esc(m)}“`:`“${esc(m)}”`):esc(m)}</span>${ok&&!ac?`<small class="an-oz">${esc(yanitMetni(h.k,y))}</small>`:''}</span></button>${d?`<button type="button" class="an-de${D.b[h.k]?' bil':''}" data-de aria-expanded="${da}" aria-label="${ters?'Türkçesini':'Almancasını'} göster${D.b[h.k]?' (ezberimde)':''}">${ters?'TR':'DE'}</button>`:''}${da?deH(h.k,ters?h.s[0]:d.de,ters):''}${ac?kartH(h,y):''}</li>`};
+ return`<li class="an-s${ac?' ac':''}${ok?' ok':''}" data-k="${h.k}"${h.s[3]?.m?` data-m="${h.s[3].m.join(' ')}"`:''}><button type="button" class="an-q" aria-expanded="${ac}">${ek}<span><span${ters?' lang="de"':''}>${h.g.soz?(ters?`„${esc(m)}“`:`“${esc(m)}”`):esc(m)}</span>${ok&&!ac?`<small class="an-oz">${esc(yanitMetni(h.k,y))}</small>`:''}</span></button>${d?`<button type="button" class="an-de${D.b[h.k]?' bil':''}" data-de aria-expanded="${da}" aria-label="${ters?'Türkçesini':'Almancasını'} göster${D.b[h.k]?' (ezberimde)':''}">${ters?'TR':'DE'}</button>`:''}${da?deH(h.k,ters?h.s[0]:d.de,ters):''}${ac?kartH(h,y):''}</li>`};
 let acikS=new Set(),deAcik=new Set();
 
 // ---- Almanca: önce kendin söyle, sonra DE'ye dokun; cebe girenleri işaretle ----
@@ -104,12 +144,14 @@ function rehber(k,bid){oku();okuD();acikS=new Set();deAcik=new Set();const b=BOL
   for(const x of BOLUM){const h=HER.filter(y=>y.b===x),n=h.filter(y=>cevapli(S,y.k)).length;$(`[data-say="${x.id}"]`,k).textContent=n?`${n} yanıt`:''}
   const dm=$('[data-demod]',k);dm.setAttribute('aria-pressed',D.mod==='de');dm.lastElementChild.textContent=`${deBilinen()}/${DE_SAY}`;
   const m=notMetni(S);$('[data-not]',k).textContent=m||'Henüz yanıt yok. Bir soruyu aç ve hastanın yanıtına dokun.';$('[data-kopya]',k).disabled=!m};
- let alan=govde;const ciz=odak=>{govde.innerHTML=bolumH(b);cevre();if(odak)$(odak,alan)?.focus({preventScroll:true})};
+ let alan=govde;const govdeCiz=()=>{govde.innerHTML=bolumH(b);ucKur(govde)},ciz=odak=>{govdeCiz();cevre();if(odak)$(odak,alan)?.focus({preventScroll:true})};
  const parmakSec=(id,klavye)=>{sec=id;cevre();if(klavye)$(`[data-el] [data-p="${id}"]`,k)?.focus();else $('[data-pd]',k).scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
  k.onclick=async e=>{const q=e.target.closest('.an-q'),li=e.target.closest('.an-s'),v=e.target.closest('[data-yn]'),p=e.target.closest('[data-el] [data-p]'),bo=e.target.closest('[data-bolge]');
   alan=e.target.closest('[data-pd]')||govde;const sp=e.target.closest('[data-parmak]');if(sp)return parmakSec(sp.dataset.parmak);
   if(p)return parmakSec(p.dataset.p);
   const ok=e.target.closest('[data-oku]');if(ok)return soyle(ok.dataset.oku);
+  const ut=e.target.closest('[data-uc-t]'),uc=e.target.closest('[data-uc-c]');if(ut)return ucOdakla(govde,ut.dataset.ucT);if(e.target.closest('[data-uc-oyna]'))return ucOyna($('[data-uc-kok]',govde));
+  if(uc){if($('[data-uc-kok]',govde).classList.contains('oyun'))return;const id=uc.dataset.ucC;ucCip(S,id);yazK();alan=govde;return ciz(`[data-uc-c="${id}"]`)}
   if(e.target.closest('[data-demod]')){D.mod=D.mod==='de'?'tr':'de';yazD();deAcik=new Set();alan=govde;ciz();return bildir(D.mod==='de'?'Almanca vizite açık: sorular Almanca, TR düğmesi Türkçesini gösterir.':'Türkçe sorular; DE düğmesi Almancasını gösterir.')}
   if(e.target.closest('[data-de]')){const id=li.dataset.k;deAcik.has(id)?deAcik.delete(id):deAcik.add(id);return ciz(`[data-k="${id}"] [data-de]`)}
   if(e.target.closest('[data-bil]')){const id=li.dataset.k;D.b[id]?delete D.b[id]:D.b[id]=1;yazD();return ciz(`[data-k="${id}"] [data-bil]`)}
@@ -118,8 +160,8 @@ function rehber(k,bid){oku();okuD();acikS=new Set();deAcik=new Set();const b=BOL
   if(bo){S.bolge=bo.dataset.bolge;yazK();return ciz(`button[data-bolge="${S.bolge}"]`)}
   if(e.target.closest('[data-yeni]')){if(notMetni(S)&&!confirm('Defterdeki yanıtlar silinsin mi?'))return;S=bos();acikS=new Set();yazK();ciz();return cevre()}
   if(e.target.closest('[data-kopya]')){try{await navigator.clipboard.writeText(notMetni(S));bildir('Anamnez notu kopyalandı.')}catch{bildir('Kopyalanamadı. Metni seçip elle kopyala.')}}};
- k.onkeydown=e=>{const p=e.target.closest?.('[data-el] [data-p]');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();parmakSec(p.dataset.p,true)}};
- k.oninput=e=>{const t=e.target;if(t.matches('[data-t]')){const li=t.closest('.an-s'),id=li.dataset.k;(S.y[id]??={}).t=t.value;acikS.add(id);li.classList.toggle('ok',cevapli(S,id));if(li.closest('[data-pd]'))govde.innerHTML=bolumH(b)}else if(t.matches('[data-bsec]')){S.bolge=t.value;yazK();alan=$('[data-pd]',k);ciz('[data-bsec]');return}else if(t.matches('[data-agri]')){S.agri[t.dataset.agri]=+t.value;t.nextElementSibling.textContent=t.value}else return;yazK();cevre(!!t.closest('[data-pd]'))};
+ k.onkeydown=e=>{const p=e.target.closest?.('[data-el] [data-p]'),ut=e.target.closest?.('[data-uc-t]');if((p||ut)&&(e.key==='Enter'||e.key===' ')){e.preventDefault();p?parmakSec(p.dataset.p,true):ucOdakla(govde,ut.dataset.ucT)}};
+ k.oninput=e=>{const t=e.target;if(t.matches('[data-t]')){const li=t.closest('.an-s'),id=li.dataset.k;(S.y[id]??={}).t=t.value;acikS.add(id);li.classList.toggle('ok',cevapli(S,id));if(li.closest('[data-pd]'))govdeCiz()}else if(t.matches('[data-bsec]')){S.bolge=t.value;yazK();alan=$('[data-pd]',k);ciz('[data-bsec]');return}else if(t.matches('[data-agri]')){S.agri[t.dataset.agri]=+t.value;t.nextElementSibling.textContent=t.value}else return;yazK();cevre(!!t.closest('[data-pd]'))};
  ciz();cevre();const ak=$('.an-ray [aria-current]',k),ol=$('.an-ray ol',k);ol.scrollLeft=ak.offsetLeft-ol.offsetLeft-60;
  if(bid)requestAnimationFrame(()=>$('.an-ray',k)?.scrollIntoView({block:'start'}));}
 
