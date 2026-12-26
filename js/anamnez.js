@@ -2,7 +2,7 @@
 // İmza öğe "beş parmak, beş soru": elSvg() hem burada hem Poliklinik'te (js/poliklinik.js) kullanılır. Veri: data/anamnez.js.
 // Defter yalnız bu cihazda (localStorage 'ftr-anamnez') durur; "Yeni hasta" siler. Yedeğe girmez.
 // Almanca: her sorunun yanında DE düğmesi (data/anamnez-de.js). Her cümlenin yanında hoparlör simgesi ve iki gündelik alternatif (data/anamnez-de-alt.js). Kip 'ftr-anamnez-de' altında durur; "Yeni hasta" silmez.
-import {PARMAK,MEK,HARF,BOLUM,etiketle,vakaMekanizma} from '../data/anamnez.js';
+import {PARMAK,MEK,HARF,BOLUM,KART,etiketle,vakaMekanizma} from '../data/anamnez.js';
 import {bilgi} from '../data/anamnez-bilgi.js';import {de,HARF_DE} from '../data/anamnez-de.js';import {deAlt} from '../data/anamnez-de-alt.js';import {T,BOLGEAD} from '../data/testler.js';import {SENARYO_BOLGE} from '../data/senaryo-kayit.js';
 import {$,$$,esc,bildir} from './ortak.js';import {cssYukle} from './daktilo.js';import {siluet,YER} from './beden.js';
 
@@ -109,7 +109,7 @@ let acikS=new Set(),deAcik=new Set();
 
 // ---- Almanca: önce kendin söyle, sonra DE'ye dokun; cümleyi ve iki alternatifini dinle ----
 const KD='ftr-anamnez-de';let D={mod:'tr',b:{}};
-const okuD=()=>{try{const j=JSON.parse(localStorage.getItem(KD));D={mod:j?.mod==='de'?'de':'tr',b:j?.b&&typeof j.b==='object'?j.b:{}}}catch{D={mod:'tr',b:{}}}};
+const okuD=()=>{try{const j=JSON.parse(localStorage.getItem(KD));D={mod:j?.mod==='de'?'de':'tr',b:j?.b&&typeof j.b==='object'?j.b:{},ezber:!!j?.ezber}}catch{D={mod:'tr',b:{}}}};
 const yazD=()=>{try{localStorage.setItem(KD,JSON.stringify(D))}catch{}};
 const SS=globalThis.speechSynthesis;try{SS?.getVoices()}catch{}
 function soyle(k,alt){const d=de(k),m=alt==null||alt===''?d?.de:deAlt(k)?.[+alt];if(!m||!SS)return;const l=SS.getVoices(),v=l.find(x=>/^de[-_]DE/i.test(x.lang))||l.find(x=>/^de/i.test(x.lang));
@@ -121,6 +121,42 @@ const sesDg=(k,ad,alt)=>SS?`<button type="button" class="an-ses" data-oku="${k}"
 const deH=(k,metin,ters)=>{const d=de(k),[w,...a]=d.soz.split(' = '),alt=deAlt(k),baslik=/\?$/.test(d.de)?'Başka nasıl sorarım?':alt&&/\?$/.test(alt[0])?'Hastaya şöyle sorarım':'Hasta şöyle de diyebilir';
  return`<div class="an-dz"><p class="an-dc"><span${ters?'':' lang="de"'}>${ters?esc(metin):`„${esc(metin)}“`}</span>${sesDg(k,ters?'Almancasını dinle':'Dinle')}</p>${d.soz?`<p class="an-dw">${a.length?`<b lang="de">${esc(w)}</b> = ${esc(a.join(' = '))}`:esc(d.soz)}</p>`:''}${alt?`<div class="an-alt"><b>${baslik}</b><ul>${alt.map((x,i)=>`<li><span lang="de">„${esc(x)}“</span>${sesDg(k,'Dinle',i)}</li>`).join('')}</ul></div>`:''}</div>`};
 
+// ---- hafıza kartları: mekanizma, lokomotor, nöroloji, romatoloji ve kırmızı bayrak bölümleri (data/anamnez.js KART) ----
+// Her satır eski soru satırının aynısıdır (li.an-s): soruya dokununca bilgi kartı açılır, DE düğmesi Almancasını gösterir.
+// Eklenen: kısa etiket, Var / Yok / ? hızlı yanıtı, küme başlığında yanıt noktaları, hafıza kuralı şeridi, Ezber modu (cümle gizlenir, önce kendin söyle).
+const IK={yuk:'<path d="M3 9v6M6.5 6.5v11M17.5 6.5v11M21 9v6M6.5 12h11"/>',saat:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.2 2"/>',simsek:'<path d="M13.5 2.5 5 13.5h6l-1.5 8L19 10.5h-6z"/>',
+ goz:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',oklar:'<path d="M4 8h15l-3.5-3.5M20 16H5l3.5 3.5"/>',tara:'<path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/>',
+ his:'<circle cx="12" cy="12" r="3"/><path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21M5.6 5.6l3 3M15.4 15.4l3 3M18.4 5.6l-3 3M8.6 15.4l-3 3"/>',guc:'<path d="M5 19.5c-.3-4 .7-6.6 3-8.5V6.2a2.1 2.1 0 0 1 4.2 0V9c3.6 0 7.3 2 7.3 5.8 0 3.2-2.4 4.7-5.5 4.7z"/><path d="M8 11c1.6-.6 3.2-.4 4.4.8"/>',
+ adim:'<circle cx="13" cy="4.2" r="1.8"/><path d="M12.5 8.5 9 12.8l3.4 2.4V21M12.5 8.5l3 3.2 3 .8M9.6 13.4 7 20.5"/>',seyir:'<path d="M3 17.5l6-6 4 4 8-8.5M15 7h6v6"/>',
+ eklem:'<path d="M8 3c0 3.4 1.2 5.5 4 5.5S16 6.4 16 3M8 21c0-3.4 1.2-5.5 4-5.5s4 2.1 4 5.5M9.5 12h5"/>',omurga:'<rect x="9" y="2.5" width="6" height="3.4" rx="1"/><rect x="8" y="7.7" width="8" height="3.4" rx="1"/><rect x="8" y="12.9" width="8" height="3.4" rx="1"/><rect x="9" y="18.1" width="6" height="3.4" rx="1"/>',
+ kalkan:'<path d="M12 3l7 3v5.2c0 4.8-3 7.9-7 9.8-4-1.9-7-5-7-9.8V6z"/>',kemik:'<path d="M8.3 15.7l7.4-7.4"/><circle cx="6.2" cy="15.2" r="2.1"/><circle cx="8.8" cy="17.8" r="2.1"/><circle cx="15.2" cy="6.2" r="2.1"/><circle cx="17.8" cy="8.8" r="2.1"/>',
+ kontrol:'<path d="M12 3s6 6.6 6 11.2a6 6 0 0 1-12 0C6 9.600 12 3 12 3z"/>',mikrop:'<circle cx="12" cy="12" r="5"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M18.4 5.6l-2.9 2.9M8.5 15.5l-2.9 2.9"/><circle cx="10.5" cy="11" r=".6"/><circle cx="13.6" cy="13.2" r=".6"/>',
+ pano:'<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.500V3h6v1.500M8.500 10h7M8.500 13.500h7M8.500 17h4"/>',uyari:'<path d="M12 3.500 2.500 20h19z"/><path d="M12 10v4.500M12 17.200v.2"/>'};
+const ikon=n=>`<svg class="hz-ik" viewBox="0 0 24 24" aria-hidden="true">${IK[n]}</svg>`;
+const HZ=[['var','Var'],['yok','Yok'],['belirsiz','?']];
+/** Hızlı yanıt: Var / Yok / belirsiz. Aynısına ikinci dokunuş geri alır. Karttan seçilmiş aynı yöndeki ayrıntılar ve hastanın sözü kalır. */
+export function hizliYanit(S,k,v){const y=S.y[k]??={};if(y.v===v){y.v='';y.s=[]}else{const l=bilgi(k)?.yanit||[];y.s=(y.s||[]).filter(j=>l[j]?.v===v);y.v=v}return y}
+let ezGor=new Set();
+const hzOrtak=(h,ek='')=>{const y=S.y[h.k]||{},ac=acikS.has(h.k),d=de(h.k),ters=!!d&&D.mod==='de',da=!!d&&deAcik.has(h.k),giz=!!D.ezber&&!ezGor.has(h.k)&&!ac;
+ return{y,ac,d,ters,da,giz,m:ters?d.de:h.s[0],sinif:`an-s${ek}${ac?' ac':''}${cevapli(S,h.k)?' ok':''}${y.v?' v-'+y.v:''}${giz?' giz':''}`,mm:h.s[3]?.m?` data-m="${h.s[3].m.join(' ')}"`:'',
+  son:`${d?`<button type="button" class="an-de" data-de aria-expanded="${da}" aria-label="${ters?'Türkçesini':'Almancasını'} göster">${ters?'TR':'DE'}</button>`:''}${da?deH(h.k,ters?h.s[0]:d.de,ters):''}${ac?kartH(h,y):''}`}};
+const hzSatir=(h,ad,o,ipucu)=>{const x=hzOrtak(h,' an-hz'),y=x.y;
+ return`<li class="${x.sinif}" data-k="${h.k}"${x.mm}><button type="button" class="an-q hz-q" aria-expanded="${x.ac}"><b class="hz-ad">${esc(ad||h.s[1])}</b><span class="hz-so"><span${x.ters&&!x.giz?' lang="de"':''}>${x.giz?'Soruyu kendin söyle, sonra dokun.':esc(x.m)}</span>${ipucu&&h.s[2]&&!x.giz?`<i>${esc(h.s[2])}</i>`:''}</span><i class="hz-i" aria-hidden="true">i</i></button>
+ <div class="hz-yn">${o?.yazi?`<input type="text" data-th value="${esc(y.t||'')}" placeholder="${esc(o.yazi)}" aria-label="${esc(h.s[1])}" autocomplete="off">`:`<span class="hz-seg" role="group" aria-label="${esc(h.s[1])}, hızlı yanıt">${HZ.map(([v,a])=>`<button type="button" data-hz="${v}" aria-pressed="${y.v===v}"${v==='belirsiz'?' aria-label="Belirsiz"':''}>${a}</button>`).join('')}</span>`}${o?.dk?`<label class="hz-dk"><input type="number" inputmode="numeric" min="0" max="999" data-th data-dk value="${parseInt(y.t)||''}" aria-label="${esc(h.s[1])}, dakika"><span>dk</span></label>`:''}</div>${x.son}</li>`};
+const hzH=(b,[g,i])=>HER.find(h=>h.k===`${b.id}.${g}.${i}`);
+function hzKart(c,b,K){const l=c.s.map(s=>[hzH(b,s),s[2],s[3]]),n=l.filter(([h])=>cevapli(S,h.k)).length,vr=b.id==='bayrak'?l.filter(([h])=>S.y[h.k]?.v==='var').map(([h])=>h):[],g=b.grup[c.s[0][0]];
+ return`<section class="hz-k${vr.length?' alarm':''}" style="--kc:var(--${c.renk})" data-kart="${c.kisa}"><header><span class="hz-ikon">${ikon(c.ik)}</span><h3>${c.ad}<small>${esc(c.alt)} · ${l.length} soru</small></h3><span class="hz-nk" role="img" aria-label="${l.length} sorudan ${n} tanesi yanıtlandı">${l.map(([h])=>`<i class="${S.y[h.k]?.v||(cevapli(S,h.k)?'var':'')}"></i>`).join('')}</span></header>
+ ${vr.length?`<p class="an-alarm${g.acil?' acil':''}" role="alert">${esc([...new Set(vr.map(h=>h.s[3]?.u||g.uyari))].join(' '))}</p>`:''}<ul class="an-l">${l.map(([h,ad,o])=>hzSatir(h,ad,o,K.ipucu)).join('')}</ul></section>`}
+/** "Hasta böyle derse": hastanın cümlesi → ne araştırırım → hangi muayeneyle bakarım. Ezber modunda sağ iki sütun gizlidir. */
+function hzTablo(b,t){const g=b.grup[t.grup];
+ return`<section class="hz-t"><h3>${ikon('pano')}${esc(g.ad)}</h3><div class="hz-th" aria-hidden="true"><span>Hasta sözü</span><span>Araştır</span><span>Hedefli muayene</span></div><ul class="an-l">${HER.filter(h=>h.g===g).map((h,i)=>{const x=hzOrtak(h,' an-tz');
+  return`<li class="${x.sinif}" data-k="${h.k}"><button type="button" class="an-q tz-q" aria-expanded="${x.ac}"><span class="tz-s"${x.ters?' lang="de"':''}>${x.ters?`„${esc(x.m)}“`:`“${esc(x.m)}”`}</span><span class="tz-a">${esc(h.s[2]||'')}</span><span class="tz-m">${esc(t.muayene[i]||'')}</span></button>${x.son}</li>`}).join('')}</ul></section>`}
+function kartlarH(b){const K=KART[b.id],tum=K.kart.flatMap(c=>c.s.map(s=>hzH(b,s).k)),yan=tum.filter(k=>cevapli(S,k)).length,vn=tum.filter(k=>S.y[k]?.v==='var').length,etiketli=K.kart.every(c=>c.s.every(s=>s[2]));
+ return`<div class="hz hz-${b.id}${D.ezber?' ezber':''}"><div class="hz-ust"><p class="hz-ray">${K.kart.map(c=>c.kisa).join(' • ')}</p>${K.say?`<p class="hz-dur${vn?' kirmizi':yan===tum.length?' temiz':''}" role="status"><b>Taranan: ${yan}/${tum.length}</b><span>${vn?`${vn} kırmızı bayrak`:yan===tum.length?'“Var” yanıtı yok':yan?'Tarama sürüyor':'Yanıt bekliyor'}</span></p>`:''}<button type="button" class="hz-ez" role="switch" aria-checked="${!!D.ezber}" data-ezber title="Soru cümleleri gizlenir: önce kendin söyle, sonra satıra dokun."><span>Ezber modu</span><i></i></button></div>
+ <div class="hz-g hz-s${K.sutun||3}">${K.kart.map(c=>hzKart(c,b,K)).join('')}</div>${K.tablo?hzTablo(b,K.tablo):''}
+ ${K.uyari?`<p class="hz-uy${(K.uyariK||(K.say?tum:[])).some(k=>S.y[k]?.v==='var')?' aktif':''}">${ikon('uyari')}<b>${esc(K.uyari)}</b>${K.not?`<span>${esc(K.not)}</span>`:''}</p>`:''}
+ <footer class="hz-kural"><b>${K.kart.map(c=>c.s.length).join('–')} hafıza kuralı</b><p>${K.kart.map(c=>`<span style="--kc:var(--${c.renk})">${etiketli?c.s.map(s=>{const k=hzH(b,s).k;return`<button type="button" data-git="${k}" class="${S.y[k]?.v?'v-'+S.y[k].v:''}">${esc(s[2])}</button>`}).join(''):`<button type="button" data-git-kart="${c.kisa}" class="${c.s.every(s=>cevapli(S,hzH(b,s).k))?'v-var':''}">${c.kisa}</button>`}</span>`).join('<i>/</i>')}</p>${!K.uyari&&K.not?`<small>${esc(K.not)}</small>`:''}</footer></div>`}
+
 function bolumH(b){const hs=g=>HER.filter(h=>h.g===g);let ic='';
  if(b.id==='socrates'){ic=`<ol class="an-soc">${hs(b.grup[0]).map((h,i)=>soruH(h,`<b class="an-harf">${HARF[i][0]}</b><i>${HARF[i][2]}${D.mod==='de'?`<small lang="de">${HARF_DE[i]}</small>`:`<small lang="en">${HARF[i][1]}</small>`}</i>`)).join('')}</ol>
   <fieldset class="an-agri"><legend>Ağrı şiddeti, üç ayrı durumda</legend>${[['ist','İstirahatte'],['har','Hareketle'],['gece','Gece']].map(([k,ad])=>`<label>${ad}<input type="range" min="0" max="10" step="1" value="${S.agri[k]??0}" data-agri="${k}"><output>${S.agri[k]??'–'}</output></label>`).join('')}</fieldset>`}
@@ -128,7 +164,8 @@ function bolumH(b){const hs=g=>HER.filter(h=>h.g===g);let ic='';
   ic=`<div class="an-bolge"><div class="an-fig"><svg viewBox="-4 -4 208 216" role="group" aria-label="Bölge seç">${siluet(0)}${siluet(100)}${b.grup.map(x=>{const[a,c]=YER[x.yer];return`<g class="an-n${x===g?' sec':''}" data-bolge="${x.id}" transform="translate(${a} ${c})"><title>${x.ad}</title><circle r="9" class="al"/><circle r="4.4"/></g>`}).join('')}</svg></div>
   <div><div class="an-bs" role="group" aria-label="Bölge">${b.grup.map(x=>`<button type="button" class="cip" data-bolge="${x.id}" aria-pressed="${x===g}">${x.ad}</button>`).join('')}</div><h3>${g.ad}</h3><ul class="an-l">${hs(g).map(h=>soruH(h)).join('')}</ul>
   <p class="satir"><a class="dg ikincil" href="#/poliklinik/${g.id}">${g.ad} hastası gör</a><a class="dg ikincil" href="#/bolge/${g.id}">Testlerine geç</a></p></div></div>`}
- else ic=(b.id==='mekanizma'?ucgen(mekSay(S)):'')+`<div class="an-grup${b.grup.length>1?' cok':''}">${b.grup.map(g=>{const var_=b.id==='bayrak'?hs(g).filter(h=>S.y[h.k]?.v==='var'):[];
+ else if(KART[b.id])ic=(b.id==='mekanizma'?ucgen(mekSay(S)):'')+kartlarH(b);
+ else ic=`<div class="an-grup${b.grup.length>1?' cok':''}">${b.grup.map(g=>{const var_=b.id==='bayrak'?hs(g).filter(h=>S.y[h.k]?.v==='var'):[];
    return`<section class="${var_.length?'alarm':''}">${b.grup.length>1?`<h3>${g.ad}</h3>`:''}${var_.length?`<p class="an-alarm${g.acil?' acil':''}" role="alert">${esc([...new Set(var_.map(h=>h.s[3]?.u||g.uyari))].join(' '))}</p>`:''}<ul class="an-l">${hs(g).map(h=>soruH(h)).join('')}</ul></section>`}).join('')}</div>`;
  const i=BOLUM.indexOf(b),son=BOLUM[i+1];
  return`<header><h2 tabindex="-1">${b.ad}</h2><p>${b.giris}</p></header>${ic}${b.son?`<p class="an-son">${b.son}</p>`:''}<footer class="an-ayak">${son?`<a class="dg" href="#/anamnez/${son.id}">Sıradaki: ${son.ad}</a>`:'<a class="dg" href="#/anamnez/vaka">Şimdi bir vakada dene</a>'}</footer>`}
@@ -154,13 +191,17 @@ function rehber(k,bid){oku();okuD();acikS=new Set();deAcik=new Set();const b=BOL
   if(uc){if($('[data-uc-kok]',govde).classList.contains('oyun'))return;const id=uc.dataset.ucC;ucCip(S,id);yazK();alan=govde;return ciz(`[data-uc-c="${id}"]`)}
   if(e.target.closest('[data-demod]')){D.mod=D.mod==='de'?'tr':'de';yazD();deAcik=new Set();alan=govde;ciz();return bildir(D.mod==='de'?'Almanca vizite açık: sorular Almanca, TR düğmesi Türkçesini gösterir.':'Türkçe sorular; DE düğmesi Almancasını gösterir.')}
   if(e.target.closest('[data-de]')){const id=li.dataset.k;deAcik.has(id)?deAcik.delete(id):deAcik.add(id);return ciz(`[data-k="${id}"] [data-de]`)}
+  const hz=e.target.closest('[data-hz]');if(hz){const id=li.dataset.k;hizliYanit(S,id,hz.dataset.hz);yazK();return ciz(`[data-k="${id}"] [data-hz="${hz.dataset.hz}"]`)}
+  if(e.target.closest('[data-ezber]')){D.ezber=!D.ezber;ezGor=new Set();yazD();alan=govde;ciz('[data-ezber]');return bildir(D.ezber?'Ezber modu: cümleler gizli. Önce kendin söyle, sonra satıra dokun.':'Ezber modu kapalı.')}
+  const gt=e.target.closest('[data-git],[data-git-kart]');if(gt){const r=gt.dataset.git?$(`.an-hz[data-k="${gt.dataset.git}"]`,govde):$(`[data-kart="${gt.dataset.gitKart}"]`,govde);if(!r)return;r.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});r.classList.remove('parla');void r.offsetWidth;r.classList.add('parla');return}
+  if(q&&D.ezber&&li.matches('.an-hz,.an-tz')&&!ezGor.has(li.dataset.k)&&!acikS.has(li.dataset.k)){ezGor.add(li.dataset.k);return ciz(`[data-k="${li.dataset.k}"] .an-q`)}
   if(q){const id=li.dataset.k;acikS.has(id)?acikS.delete(id):acikS.add(id);return ciz(`[data-k="${id}"] .an-q`)}
   if(v){const id=li.dataset.k,y=S.y[id]??={};yanitSec(id,y,+v.dataset.yn);yazK();ciz(`[data-k="${id}"] [data-yn="${v.dataset.yn}"]`);return}
   if(bo){S.bolge=bo.dataset.bolge;yazK();return ciz(`button[data-bolge="${S.bolge}"]`)}
   if(e.target.closest('[data-yeni]')){if(notMetni(S)&&!confirm('Defterdeki yanıtlar silinsin mi?'))return;S=bos();acikS=new Set();yazK();ciz();return cevre()}
   if(e.target.closest('[data-kopya]')){try{await navigator.clipboard.writeText(notMetni(S));bildir('Anamnez notu kopyalandı.')}catch{bildir('Kopyalanamadı. Metni seçip elle kopyala.')}}};
  k.onkeydown=e=>{const p=e.target.closest?.('[data-el] [data-p]'),ut=e.target.closest?.('[data-uc-t]');if((p||ut)&&(e.key==='Enter'||e.key===' ')){e.preventDefault();p?parmakSec(p.dataset.p,true):ucOdakla(govde,ut.dataset.ucT)}};
- k.oninput=e=>{const t=e.target;if(t.matches('[data-t]')){const li=t.closest('.an-s'),id=li.dataset.k;(S.y[id]??={}).t=t.value;acikS.add(id);li.classList.toggle('ok',cevapli(S,id));if(li.closest('[data-pd]'))govdeCiz()}else if(t.matches('[data-bsec]')){S.bolge=t.value;yazK();alan=$('[data-pd]',k);ciz('[data-bsec]');return}else if(t.matches('[data-agri]')){S.agri[t.dataset.agri]=+t.value;t.nextElementSibling.textContent=t.value}else return;yazK();cevre(!!t.closest('[data-pd]'))};
+ k.oninput=e=>{const t=e.target;if(t.matches('[data-th]')){const li=t.closest('.an-s'),id=li.dataset.k;(S.y[id]??={}).t=t.dataset.dk!=null?(t.value?`${+t.value} dk`:''):t.value;li.classList.toggle('ok',cevapli(S,id));yazK();return cevre(true)}if(t.matches('[data-t]')){const li=t.closest('.an-s'),id=li.dataset.k;(S.y[id]??={}).t=t.value;acikS.add(id);li.classList.toggle('ok',cevapli(S,id));if(li.closest('[data-pd]'))govdeCiz()}else if(t.matches('[data-bsec]')){S.bolge=t.value;yazK();alan=$('[data-pd]',k);ciz('[data-bsec]');return}else if(t.matches('[data-agri]')){S.agri[t.dataset.agri]=+t.value;t.nextElementSibling.textContent=t.value}else return;yazK();cevre(!!t.closest('[data-pd]'))};
  ciz();cevre();const ak=$('.an-ray [aria-current]',k),ol=$('.an-ray ol',k);ol.scrollLeft=ak.offsetLeft-ol.offsetLeft-60;
  if(bid)requestAnimationFrame(()=>$('.an-ray',k)?.scrollIntoView({block:'start'}));}
 

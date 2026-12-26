@@ -88,3 +88,35 @@ const MV={
  'ayak/morton':['nor',N],'ayak/tarsal-tunel':['nor',N]};
 export const vakaMekanizma=key=>{const v=MV[key];return v?{m:v[0].split(' '),n:v[1]}:{m:['mek'],n:'Yakınma belirli bir hareket, yüklenme ya da pozisyonla ortaya çıkıyor; mekanik kaynak öndedir.'}};
 export const MEK_ANAHTAR=Object.keys(MV);
+
+/** Hafıza kartları (js/anamnez.js kartlarH): bölümün sorularını akılda kalan kümelere böler; her satırda Var / Yok / ? hızlı yanıtı olur.
+ *  s: [grup, sıra, kısa etiket, seçenek]; etiket yoksa sorunun kısa adı yazılır ve hafıza kuralında küme adları görünür.
+ *  seçenek: {yazi:'…'} serbest metin alanı, {dk:1} dakika alanı. ipucu: sorunun altında aradığı bulgu (s[2]) yazılır; Ezber modu gizler.
+ *  Soru metinleri, Almancaları ve bilgi kartları değişmez; burası yalnız düzen ve etikettir. Test her sorunun tam bir kartta olduğunu denetler. */
+const sira=(g,n)=>Array.from({length:n},(_,i)=>[g,i]);
+export const KART={
+mekanizma:{kart:[
+ {ad:'YÜK',kisa:'Yük',alt:'Mekanik',ik:'yuk',renk:'caba',s:[[0,0,'Hareket'],[0,1,'Dinlenme']]},
+ {ad:'SAAT',kisa:'Saat',alt:'İnflamatuvar',ik:'saat',renk:'patoloji',s:[[0,2,'Sabah'],[0,3,'Süre',{dk:1}],[0,4,'Açılma'],[0,5,'Gece']]},
+ {ad:'SİNİR',kisa:'Sinir',alt:'Nöropatik',ik:'simsek',renk:'hareket',s:[[0,6,'Elektrik'],[0,7,'Dokunma']]}]},
+lokomotor:{kart:[
+ {ad:'BAK',kisa:'Bak',alt:'Eklem bulguları',ik:'goz',renk:'patoloji',s:[[0,0,'Şişlik'],[0,1,'Isı']]},
+ {ad:'OYNAT',kisa:'Oynat',alt:'Eklem fonksiyonu',ik:'oklar',renk:'caba',s:[[0,2,'Kısıt'],[0,3,'Kilit'],[0,4,'Boşalma'],[0,5,'Ses']]},
+ {ad:'TARA',kisa:'Tara',alt:'Diğer bulgular',ik:'tara',renk:'hareket',s:[[0,6,'Kramp'],[0,7,'Diğer eklemler']]}]},
+noro:{sutun:4,kart:[
+ {ad:'HİS',kisa:'His',alt:'Duyu',ik:'his',renk:'hareket',s:[[0,0,'Uyuşma'],[0,1,'Yer',{yazi:'Bölge'}]]},
+ {ad:'GÜÇ',kisa:'Güç',alt:'Motor',ik:'guc',renk:'caba',s:[[0,2,'Güç kaybı'],[0,3,'Eşya düşürme']]},
+ {ad:'ADIM',kisa:'Adım',alt:'Yürüme ve denge',ik:'adim',renk:'vurgu',s:[[0,4,'Takılma'],[0,5,'Denge']]},
+ {ad:'SEYİR',kisa:'Seyir',alt:'Gidiş',ik:'seyir',renk:'patoloji',s:[[0,6,'İlerleme']]}],
+ tablo:{grup:1,muayene:['Topukta yürüme','Aşil refleksi','El becerisi','Kas gücü','Aktif-pasif hareket']},
+ uyari:'Yeni veya ilerleyen güç kaybı? Gecikmeden değerlendir.',uyariK:['noro.0.2','noro.0.6']},
+romato:{sutun:2,ipucu:true,not:'Klinik ipucu, kesin tanı değildir.',kart:[
+ {ad:'EKLEM',kisa:'Eklem',alt:'İnflamatuvar artrit',ik:'eklem',renk:'caba',s:[[0,0,'El tutukluğu']]},
+ {ad:'SPONDİLO',kisa:'Spondilo',alt:'Spondiloartrit ipuçları',ik:'omurga',renk:'hareket',s:[[0,1,'Sedef'],[0,2,'Parmak'],[0,3,'Topuk'],[0,4,'Göz'],[0,5,'Bağırsak']]},
+ {ad:'SİSTEM',kisa:'Sistem',alt:'Bağ dokusu ve damar',ik:'kalkan',renk:'patoloji',s:[[0,6,'Kuruluk'],[0,7,'Raynaud'],[0,8,'Yara'],[0,9,'Güneş']]},
+ {ad:'KAS',kisa:'Kas',alt:'Proksimal kas',ik:'guc',renk:'vurgu',s:[[0,10,'Proksimal güç']]}]},
+bayrak:{sutun:2,say:true,uyari:'Tek ciddi bulgu bile acil değerlendirme gerektirebilir.',not:'Negatif tarama ciddi hastalığı kesin dışlamaz.',kart:[
+ {ad:'SİSTEM',kisa:'Sistem',alt:'Malignite ve enfeksiyon',ik:'mikrop',renk:'vurgu',s:sira(0,6)},
+ {ad:'KEMİK',kisa:'Kemik',alt:'Kırık riski',ik:'kemik',renk:'vurgu',s:sira(1,3)},
+ {ad:'KONTROL',kisa:'Kontrol',alt:'Kauda ekuina',ik:'kontrol',renk:'patoloji',s:sira(2,4)},
+ {ad:'SİNİR',kisa:'Sinir',alt:'Ciddi nörolojik patoloji',ik:'his',renk:'hareket',s:sira(3,2)}]}};

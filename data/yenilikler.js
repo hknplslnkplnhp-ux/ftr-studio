@@ -1,6 +1,7 @@
 // Pano'daki "Son eklenenler" kutusunun içeriği. Yeni bir tur eklenince id'yi değiştir: kutu herkese yeniden görünür.
 // yol: sayfa adresi · palet: true ise klinik arama penceresini açar. Metinler kullanıcıya dönük, kısa ve somut.
 export const YENILIK={id:'2026-12-26',baslik:'Son eklenenler',tarih:'26 Aralık',madde:[
+ {ad:'Hafıza kartları',ne:'Anamnezde mekanizma, lokomotor, nöroloji, kırmızı bayrak ve romatoloji soruları kümelere ayrıldı. Her satırda Var / Yok / ? hızlı yanıtı, altta hafıza kuralı; Ezber modu cümleleri gizler.',yol:'#/anamnez'},
  {ad:'Canlı mekanizma üçgeni',ne:'Anamnezde “Mekanik, inflamatuvar, nöropatik” bölümü: işarete dokun, nokta o köşeye kayar. Köşeye dokun, o mekanizmanın soruları öne çıkar. “Üç örnek hastayı oynat” üç köşeyi gösterir.',yol:'#/anamnez'},
  {ad:'Anamnez Almanca',ne:'Her sorunun yanında DE düğmesi: önce Almancasını kendin söyle, sonra dokun. Cümlenin yanındaki hoparlöre dokun, dinle. Altında aynı sorunun gündelik Almancayla iki alternatifi var, onlar da seslendirilir. “Almanca vizite” soruları Almancaya çevirir.',yol:'#/anamnez'},
  {ad:'Hızlı yanıt',ne:'Aramaya sorunu yaz; NVIDIA bir saniyede yazmaya başlar. Uygulamadaki konu kartını ders notu olarak kullanır.',palet:true},
