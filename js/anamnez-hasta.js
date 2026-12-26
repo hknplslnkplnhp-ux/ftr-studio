@@ -2,8 +2,8 @@
 // Not, 110 poliklinik vakasının kendi verisinden kurulur (data/senaryo-*.js + data/poliklinik-*.js): hastanın yanıtları, her sorunun öğretici notu,
 // kırmızı bayrak kararı, ön tanı ve ayırıcı tanı. HİÇBİR hasta yanıtı burada üretilmez; vakada kaydı olmayan başlıkta "dosyada yok" denir ve
 // o bölümün gerçek soruları "şunları sorarım" diye listelenir. Sıra, Anamnez rehberinin on bölümüyle aynıdır.
-// İstisna: data/anamnez-hasta-ek.js'te eki olan hastada boş bölümler oradaki yazılmış soru-yanıtlarla tamamlanır ("tam not", hekim kontrolü bekler).
-import {BOLUM,HARF,MEK,etiketle,vakaMekanizma} from '../data/anamnez.js';import {BOLGEAD} from '../data/testler.js';import {SENARYO_BOLGE} from '../data/senaryo-kayit.js';import {$,$$,esc} from './ortak.js';import {HASTA_EK} from '../data/anamnez-hasta-ek.js';
+// İstisna: data/hasta-ek/<bölge>.js'te eki olan hastada boş bölümler oradaki yazılmış soru-yanıtlarla tamamlanır ("tam not", hekim kontrolü bekler).
+import {BOLUM,HARF,MEK,etiketle,vakaMekanizma} from '../data/anamnez.js';import {BOLGEAD} from '../data/testler.js';import {SENARYO_BOLGE} from '../data/senaryo-kayit.js';import {$,$$,esc} from './ortak.js';
 
 const duz=s=>String(s).toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i');
 // Sorunun metnine göre başlık: sıra önemlidir (ilk tutan kazanır). Kalıplar düzleştirilmiş (aksansız, küçük harf) metinde aranır.
@@ -23,13 +23,13 @@ const ES={lomber:'bel',servikal:'boyun',torakal:'sırt göğüs',si:'leğen kal�
 let LISTE=null;
 /** 110 hastalık: [{b, id, ad, bolge, kim, ara}] (bölge sırasıyla). İlk çağrıda bölge dosyaları yüklenir. */
 export async function hastaListe(){if(LISTE)return LISTE;const m=await Promise.all(SENARYO_BOLGE.map(b=>import(`../data/senaryo-${b}.js`)));
- return LISTE=SENARYO_BOLGE.flatMap((b,i)=>m[i].SENARYO.map(s=>({b,id:s.id,ad:s.patoloji.olasi,tam:!!HASTA_EK[`${b}/${s.id}`],bolge:BOLGEAD[b]||b,kim:`${s.hasta.yas} yaş, ${CINS[s.hasta.cins]||''}`.replace(/, $/,''),ara:duz(`${s.patoloji.olasi} ${BOLGEAD[b]||b} ${ES[b]||''} ${s.baslik}`)})))}
+ return LISTE=SENARYO_BOLGE.flatMap((b,i)=>m[i].SENARYO.map(s=>({b,id:s.id,ad:s.patoloji.olasi,bolge:BOLGEAD[b]||b,kim:`${s.hasta.yas} yaş, ${CINS[s.hasta.cins]||''}`.replace(/, $/,''),ara:duz(`${s.patoloji.olasi} ${BOLGEAD[b]||b} ${ES[b]||''} ${s.baslik}`)})))}
 
 const madde=a=>`<div class="hn-m${a.d==='kilit'?' kilit':''}"><p class="hn-s">${a.d==='kilit'?'<i>Kilit soru</i>':''}${esc(a.s)}</p><p class="hn-y">“${esc(a.y)}”</p>${a.n?`<p class="hn-n">${esc(a.n)}</p>`:''}</div>`;
 const yok=(b,l)=>`<p class="hn-yok">Bu hastanın dosyasında bu başlıkta kayıt yok. Tam anamnezde şunları sorarım:</p><ul class="hn-sor">${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
 const sorular=(b,bolge)=>{const g=b.id==='bolge'?b.grup.find(x=>x.id===bolge)||b.grup[0]:null;return(g?g.s:b.grup.flatMap(x=>x.s)).slice(0,4).map(s=>typeof s==='string'?s:s[0])};
 /** Simüle hastanın tam anamnez notu (HTML). b: bölge, s: senaryo kaydı, p: poliklinik kaydı, besHtml: beş soruluk özet (js/anamnez.js). */
-export function hastaNotu(b,s,p,besHtml){const D=bolumle(p.anamnez),ek=HASTA_EK[`${b}/${s.id}`];for(const[id,l]of Object.entries(ek||{}))D[id].push(...l.map(a=>({d:'yararli',mek:false,...a,harf:a.h!=null?[a.h]:[]})));
+export function hastaNotu(b,s,p,besHtml,ek){const D=bolumle(p.anamnez);for(const[id,l]of Object.entries(ek||{}))D[id].push(...l.map(a=>({d:'yararli',mek:false,...a,harf:a.h!=null?[a.h]:[]})));
  const m=vakaMekanizma(`${b}/${s.id}`),h=s.hasta,y=p.bayrak,ACIL={yok:'Sevk, ileri tetkik (günler içinde)',ayni_gun:'Sevk, aynı gün değerlendirme',acil:'Acil sevk'};
  const ic={
   basvuru:`<blockquote>“${esc(s.sikayet.soz)}”</blockquote><p class="hn-oyku">${esc(h.oyku)}</p>${s.sikayet.ipucu?.length?`<div class="hn-kutu"><b>Öyküden yakaladıklarım</b><ul>${s.sikayet.ipucu.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}`,
@@ -58,8 +58,8 @@ async function ac(x,besHtml,dg){kapat();donus=dg||null;
  pop.onclick=e=>{const t=e.target.closest('[data-hn-tam]'),g=e.target.closest('[data-hn-git]');if(e.target.closest('[data-hn-kapat]'))return kapat();
   if(t){const tam=pop.classList.toggle('tam');t.setAttribute('aria-pressed',tam);t.textContent=tam?'Küçült':'Tam ekran';return}
   if(g)$('#'+g.dataset.hnGit,pop)?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
- try{const[sm,pm]=await Promise.all([import(`../data/senaryo-${x.b}.js`),import(`../data/poliklinik-${x.b}.js`)]);if(pop!==ben)return;
-  $('.hn-govde',pop).innerHTML=hastaNotu(x.b,sm.SENARYO.find(s=>s.id===x.id),pm.POLIKLINIK[x.id],besHtml)}catch{if(pop===ben)$('.hn-govde',pop).innerHTML='<p class="hn-yok">Not yüklenemedi. Bağlantını denetleyip yeniden dokun.</p>'}}
+ try{const[sm,pm,em]=await Promise.all([import(`../data/senaryo-${x.b}.js`),import(`../data/poliklinik-${x.b}.js`),import(`../data/hasta-ek/${x.b}.js`).catch(()=>({EK:{}}))]);if(pop!==ben)return;
+  $('.hn-govde',pop).innerHTML=hastaNotu(x.b,sm.SENARYO.find(s=>s.id===x.id),pm.POLIKLINIK[x.id],besHtml,em.EK?.[x.id])}catch{if(pop===ben)$('.hn-govde',pop).innerHTML='<p class="hn-yok">Not yüklenemedi. Bağlantını denetleyip yeniden dokun.</p>'}}
 
 /** Listeyi kurar: arama kutusu + kaydırılan hastalık listesi. el: boş bir kap. */
 export async function hastaKur(el,{besHtml}){if(!el)return;
@@ -67,6 +67,6 @@ export async function hastaKur(el,{besHtml}){if(!el)return;
  let l;try{l=await hastaListe()}catch{$('[data-hst-say]',el).textContent='Liste yüklenemedi.';return}if(!el.isConnected)return;
  const ciz=q=>{const f=q?l.filter(x=>duz(q).split(/\s+/).filter(Boolean).every(w=>x.ara.includes(w))):l;let son='';
   $('[data-hst-say]',el).textContent=q?(f.length?`${f.length} hastalık bulundu.`:'Eşleşen hastalık yok. Bölge adıyla da arayabilirsin: bel, omuz, diz.'):`${l.length} simüle hasta, bölgeye göre sıralı.`;
-  $('[data-hst-l]',el).innerHTML=f.map(x=>{const bas=x.bolge!==son?`<li class="hst-b">${esc(son=x.bolge)}</li>`:'';return`${bas}<li><button type="button" data-hst="${x.b}/${x.id}"><b>${esc(x.ad)}</b><small>${esc(x.kim)}${x.tam?'<i>tam not</i>':''}</small></button></li>`}).join('')};
+  $('[data-hst-l]',el).innerHTML=f.map(x=>{const bas=x.bolge!==son?`<li class="hst-b">${esc(son=x.bolge)}</li>`:'';return`${bas}<li><button type="button" data-hst="${x.b}/${x.id}"><b>${esc(x.ad)}</b><small>${esc(x.kim)}</small></button></li>`}).join('')};
  ciz('');el.oninput=e=>{if(e.target.matches('[data-hst-ara]')){e.stopPropagation();ciz(e.target.value.trim())}};
  el.onclick=e=>{const d=e.target.closest('[data-hst]');if(!d)return;e.stopPropagation();const x=l.find(y=>`${y.b}/${y.id}`===d.dataset.hst);for(const o of $$('[data-hst]',el))o.classList.toggle('sec',o===d);ac(x,besHtml,d)}}
