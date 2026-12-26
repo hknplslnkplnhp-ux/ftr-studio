@@ -114,9 +114,14 @@ document.addEventListener('keydown',e=>{
 });
 degisince(()=>{agac();tekrarCiz()});
 const ag=()=>$('#ag').hidden=navigator.onLine;addEventListener('online',ag);addEventListener('offline',ag);ag();
-acilisPano();temaKur();yaziUygula();document.addEventListener('input',e=>{if(e.target.matches('[data-a="yazi"]'))setTimeout(yaziUygula)});panel();darAyar();dar.addEventListener('change',darAyar);if('serviceWorker'in navigator){const eski=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
- // Yeni sürüm arkada kurulunca açık sayfa eski modüllerle kalır: kullanıcıya haber ver. Kayıtlar (servis, lab) tarayıcı yer açarken silinmesin.
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(eski)bildir('Yeni sürüm hazır. Sayfayı yenileyince geçer.')});navigator.storage?.persist?.().catch(()=>{});navigator.serviceWorker.ready.then(r=>r.active?.postMessage('medya')).catch(()=>{})}yol();
+acilisPano();temaKur();yaziUygula();document.addEventListener('input',e=>{if(e.target.matches('[data-a="yazi"]'))setTimeout(yaziUygula)});panel();darAyar();dar.addEventListener('change',darAyar);if('serviceWorker'in navigator){const eski=!!navigator.serviceWorker.controller;let swKayit,swBekle=false,swGitti=false,swSon=Date.now();navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>swKayit=r).catch(()=>{});
+ // Yeni sürüm arkada kurulunca açık sayfa eski modüllerle kalır. Kurulu telefon uygulamasında "yenile" düğmesi olmadığı için sayfa KENDİ yenilenir:
+ // hemen, ama kullanıcı bir alana yazıyorsa yazı bitince (odak çıkınca) ya da uygulama arka plana geçince. Uygulama bellekte açık kalıp
+ // öne gelince de (gezinme olmadığı için tarayıcı kendiliğinden bakmaz) güncelleme aranır. sw.js 'surum?' diye sorar; yanıt = "kendim yenilerim".
+ const swYaziyor=()=>!!document.activeElement?.matches?.('textarea,[contenteditable=""],[contenteditable=true],input:not([type=checkbox],[type=radio],[type=button],[type=range],[type=file])');
+ const swGec=()=>{if(!swBekle||swGitti)return;if(document.hidden||!swYaziyor()){swGitti=true;location.reload()}else bildir('Yeni sürüm hazır. Yazmayı bitirince kendiliğinden geçer.')};
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(eski){swBekle=true;swGec()}});navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='surum?')e.ports[0]?.postMessage(1)});
+ document.addEventListener('focusout',()=>setTimeout(swGec,400));document.addEventListener('visibilitychange',()=>{if(swBekle)return swGec();if(!document.hidden&&Date.now()-swSon>6e4){swSon=Date.now();swKayit?.update().catch(()=>{})}});navigator.storage?.persist?.().catch(()=>{});navigator.serviceWorker.ready.then(r=>r.active?.postMessage('medya')).catch(()=>{})}yol();
 
 // Kaynak penceresi: yalnız önceden tanımlı klinik konu kodları, hasta verisi gönderilmez.
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-ks-open]');if(!b)return;e.preventDefault();import('./klinik-kaynak.js').then(m=>m.klinikPopup(b.dataset.ksOpen)).catch(()=>bildir('Klinik kaynak penceresi açılamadı.'))});

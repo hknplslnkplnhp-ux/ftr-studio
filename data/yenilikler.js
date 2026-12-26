@@ -8,4 +8,4 @@ export const YENILIK={id:'2026-12-26',baslik:'Son eklenenler',tarih:'26 Aralık'
  {ad:'Kavram bağlantıları',ne:'Okurken altı çizili kavrama dokun: kısa kartı ve komşu konuları açılır.',yol:'#/konu'},
  {ad:'Cihazlar arası aktar',ne:'Servis listesini bilgisayardan telefona karekodla taşı. İnternete çıkmaz, ilerlemen yerinde kalır.',yol:'#/oda'},
  {ad:'Kaynak masası',ne:'Yazdığın anda sonuç kutunun hemen altında: konu kartı, kılavuz, kitap.',yol:'#/kaynaklar'},
- {ad:'Hızlı açılış',ne:'Telefonda önbellekten açılır. Yeni sürüm arkada kurulur, “Yeni sürüm hazır” deyince yenile.'}]};
+ {ad:'Hızlı açılış',ne:'Telefonda önbellekten açılır. Yeni sürüm arkada kurulur ve kendiliğinden geçer; yenilemen gerekmez.'}]};
