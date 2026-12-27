@@ -15,6 +15,7 @@ import {KOK_ATLAS,SINIR_TUZAK,NORAL_YOL,SEVIYE_PRESET,MRC_DETAY,TONUS_DETAY,ASHW
 import {$,$$,esc,karis,bildir} from './ortak.js';
 import {cssYukle} from './daktilo.js';
 import {ustHaritaSvg,altHaritaSvg} from './noro-harita.js';
+import {anatomiBag} from './anatomi.js';
 import {cevap,odul,kaydet} from './depo.js';
 
 const ISTASYONLAR=[
@@ -297,6 +298,7 @@ export async function noro(kap,param=''){
 
     <div>
      <h3>${durum.ekstremite==='ust'?'Üst Ekstremite Pleksus & Periferik Sinir Tuzakları':'Alt Ekstremite Periferik Sinir Tuzakları'}</h3>
+     ${durum.ekstremite==='ust'?anatomiBag('brakiyal-pleksus'):''}
      <div class="nr-sinir-izgara">${eksSinirler.map(sinirKartHtml).join('')}</div>
     </div>
    </section>`:''}

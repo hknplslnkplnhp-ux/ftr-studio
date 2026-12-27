@@ -9,7 +9,7 @@
 // Veri data/konu*.js, kurallar js/konu-motor.js (saf). Durum depo içinde D().konu: yedeğe girer. Hasta kimliği saklanmaz.
 import {MODUL,MODULAD,KONU as TEMEL,SIKAYET,KARSI,KARSIAD} from '../data/konu.js';
 import * as M from './konu-motor.js';import {D,kaydet,odul} from './depo.js';import {$,$$,esc,bildir,karis} from './ortak.js';
-import {bagDom} from './bag.js';import {yatan} from './oda-motor.js';import {cssYukle} from './daktilo.js';import {norm} from '../data/arama-motor.js';import {BOLGEAD} from '../data/testler.js';
+import {bagDom} from './bag.js';import {ANATOMI} from '../data/anatomi.js';import {anatomiBag} from './anatomi.js';import {yatan} from './oda-motor.js';import {cssYukle} from './daktilo.js';import {norm} from '../data/arama-motor.js';import {BOLGEAD} from '../data/testler.js';
 
 const MID=MODUL.map(m=>m.id);
 const S=()=>{const d=D();if(!d.konu||!d.konu.__onarildi){d.konu=M.onarDurum(d.konu);Object.defineProperty(d.konu,'__onarildi',{value:true,enumerable:false})}
@@ -97,7 +97,7 @@ function konuSayfa(k,id,svIstek){const H=HEPSI(),t=H[id];if(!t){k.innerHTML=`<di
   <h1>${esc(t.ad)}</h1>${t.en?`<p class="kt-en">${esc(t.en)}</p>`:''}
   <div class="kt-kdurum">${sonda(d,id,true)}<span>${sn?`Sıradaki: <b>${M.SEVIYE[sn].uzun}</b>, ${M.SEVIYE[sn].dk} dk`:'Dört seviye tamam. Kartlar aralıklı tekrarla geri gelir.'}</span></div>
   <details class="kt-neden-p"><summary>Öncelik ${o.puan}/100 · ${o.neden.map(esc).join(', ')}</summary><div class="kt-kr">${[['sik','Karşılaşma sıklığı'],['risk','Atlanmasının riski'],['pratik','Pratikte kullanım'],['eksik','Bilgi eksiğin'],['rot','Rotasyonla ilişki']].map(([a,ad])=>`<div><span>${ad}</span><i style="--o:${o.kirilim[a]/5}"></i><b>${Math.round(o.kirilim[a])}/5</b></div>`).join('')}</div></details></header>
- <section class="kt-cep" aria-label="Cep kartı"><h2>Cep kartı</h2>${liste(t.cep,'cep')}</section>
+ <section class="kt-cep" aria-label="Cep kartı"><h2>Cep kartı</h2>${liste(t.cep,'cep')}</section>${ANATOMI.filter(a=>a.konu?.includes(t.id)).map(a=>anatomiBag(a.id)).join('')}
  <section class="kt-bayrak"><h2>Asla atlama</h2>${liste(t.bayrak)}</section>
  <div class="kt-katlar">${[1,2,3,4,5].map(kat).join('')}</div>
  <section class="kt-ftr"><h2>FTR hekimi olarak beni ne ilgilendirir?</h2>${liste(t.ftr)}</section>

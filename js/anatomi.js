@@ -1,0 +1,13 @@
+// Anatomi bölümü: #/anatomi ders listesi, #/anatomi/<id> dersin kendisi. Dersler data/anatomi.js'te kayıtlıdır.
+import {ANATOMI,anatomiBul} from '../data/anatomi.js';import {esc} from './ortak.js';import {cssYukle} from './daktilo.js';
+// Şemanın küçük, hareketsiz özeti (liste kartı ve ilgili sayfalardaki bağlantı için)
+const MINI='<svg class="an-mini" viewBox="0 0 200 110" aria-hidden="true"><g fill="none" stroke-linecap="round"><path d="M8 14C40 14 40 26 62 26M8 34C40 34 40 28 62 28M8 55H62M8 78C40 78 40 86 62 86M8 96C40 96 40 88 62 88"/><path d="M62 27H88M62 55H88M62 87H88"/><path d="M88 27C108 27 108 34 124 34M88 55C108 55 108 34 124 34M88 87C108 87 108 88 124 88M88 27C108 27 108 60 124 60M88 55C108 55 108 60 124 60M88 87C108 87 108 60 124 60"/><path d="M124 34H150M124 60H150M124 88H150"/><path d="M150 34C172 34 172 18 192 18M150 60C172 60 172 44 192 44M150 60C172 60 172 66 192 66M150 34C166 34 164 80 176 80M150 88C166 88 166 80 176 80H192M150 88C172 88 172 102 192 102"/></g></svg>';
+export const anatomiKart=a=>`<a class="an-kart" href="#/anatomi/${a.id}">${MINI}<span class="an-kart-y"><small>${esc(a.bolge)} · ${esc(a.sure)}</small><b>${esc(a.ad)}</b><span>${esc(a.ozet)}</span><span class="an-etiket">${a.etiket.map(e=>`<i>${esc(e)}</i>`).join('')}</span></span></a>`;
+/** İlgili sayfalara (konu kartı, nöroloji) konan bağlantı kutusu. */
+export const anatomiBag=id=>{const a=anatomiBul(id);if(!a)return'';cssYukle('css/pleksus.css');return`<aside class="an-bag"><a class="an-kart yatay" href="#/anatomi/${a.id}">${MINI}<span class="an-kart-y"><small>Anatomi dersi · ${esc(a.sure)}</small><b>${esc(a.ad)}: etkileşimli şema</b><span>${esc(a.ozet)}</span></span></a></aside>`};
+export async function anatomi(k,id){cssYukle('css/pleksus.css');const a=id&&anatomiBul(id);
+ if(!a){k.innerHTML=`<header class="sayfa"><h1>Anatomi</h1><p>Etkileşimli anatomi dersleri: sesli anlatımla kurulan şemalar, dokunarak keşif ve kendini sınama.</p></header><div class="an-liste">${ANATOMI.map(anatomiKart).join('')}</div><p class="kucuk">Yeni dersler bu bölüme eklenecek.</p>`;return}
+ document.title=a.ad+' · Anatomi · FTR STUDIO';
+ k.innerHTML=`<header class="sayfa an-bas"><p class="yol"><a href="#/anatomi">Anatomi</a> / ${esc(a.bolge)}</p><h1>${esc(a.ad)}</h1><p class="diger" lang="en">${esc(a.en)}</p></header><div class="an-ders"></div>
+ <footer class="an-ayak"><div class="satir">${a.ilgili.map(([h,t])=>`<a class="dg ikincil" href="${h}">${esc(t)}</a>`).join('')}</div><p class="kucuk">${esc(a.kaynak)}</p></footer>`;
+ const m=await import('./'+a.modul);return m[a.kur](k.querySelector('.an-ders'))}
