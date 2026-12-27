@@ -108,7 +108,8 @@ function kur(el,V){cssYukle('css/pleksus.css');const{BASAMAK,PARCA,BILGI,DIVIZYO
  const hizAyar=h=>{if(hata&&oynuyor){sanal=icSaat();saat=performance.now()}hiz=h;ses.defaultPlaybackRate=ses.playbackRate=h;$('.pl-hiz',el).textContent=h+'×';$$('[data-pl-hiz]',el).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.plHiz===h))};
  const hizMenu=ac=>{const m=$('.pl-hiz-menu',el);m.hidden=ac===undefined?!m.hidden:!ac;$('.pl-hiz',el).setAttribute('aria-expanded',!m.hidden)};
  const sus=()=>{ses.muted=!ses.muted;const b=$('[data-pl="sus"]',el);b.innerHTML=ik(ses.muted?'sus':'ses');b.setAttribute('aria-pressed',ses.muted);b.setAttribute('aria-label',ses.muted?'Sesi aç':'Sesi kapat')};
- const tamEkran=()=>document.fullscreenElement?document.exitFullscreen():sahneEl.requestFullscreen?.().catch(()=>{});
+ const tamEkran=()=>document.fullscreenElement?document.exitFullscreen():sahneEl.requestFullscreen?.().then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{});
+ matchMedia('(orientation:landscape) and (max-height:560px)').addEventListener('change',e=>e.matches&&sahneEl.isConnected&&!document.fullscreenElement&&sahneEl.scrollIntoView({block:'start'}));
  const tamDegisti=()=>{const t=document.fullscreenElement===sahneEl,b=$('[data-pl="tam"]',el);b.innerHTML=ik(t?'kucul':'tam');b.setAttribute('aria-label',t?'Tam ekrandan çık':'Tam ekran')};
  ses.onended=()=>{if(oynuyor)setTimeout(()=>oynuyor&&sonraki(),450)};ses.onerror=()=>{if(ses.getAttribute('src')&&!hata){hata=true;sanal=0;saat=performance.now()}};
  // zaman çubuğu: dokun ya da sürükle
@@ -132,7 +133,7 @@ function kur(el,V){cssYukle('css/pleksus.css');const{BASAMAK,PARCA,BILGI,DIVIZYO
  function sinaBasla(){soru={l:karis(SORU).slice(0,8),i:0,dogru:0,yanlis:0,bitti:false,cevap:null};sinaCiz()}
  function sinaCiz(){if(!soru)return sinaBasla();const q=soru.l[soru.i];
   yan.innerHTML=soru.bitti?`<article class="pl-kart"><p class="pl-tur">Sına · sonuç</p><h3>${soru.dogru} / ${soru.l.length} ilk denemede doğru</h3><p>${soru.dogru>=7?'Pleksus elinin altında.':soru.dogru>=4?'İyi gidiyor; yanlış yaptıklarını Keşfet kipinde bir kez daha izle.':'Anlatımı baştan dinleyip yeniden dene.'}</p><button type="button" class="dg" data-pl="sina-yeni">Yeni tur</button></article>`
-  :`<article class="pl-kart"><p class="pl-tur">Sına · ${soru.i+1} / ${soru.l.length}</p><h3>${esc(q.s)}</h3>${soru.cevap?`<p class="pl-sonuc ${soru.cevap}">${soru.cevap==='dogru'?'Doğru.':'Doğrusu şemada yanıyor.'} ${esc(q.n)}</p><button type="button" class="dg" data-pl="sina-ileri">${soru.i<soru.l.length-1?'Sonraki soru':'Sonucu gör'}</button>`:`<p class="pl-not">Yanıtı şemada göster${soru.yanlis?': bir hakkın daha var.':'.'}</p>`}</article>`}
+  :`<article class="pl-kart"><p class="pl-tur">Sına · ${soru.i+1} / ${soru.l.length}</p><h3>${esc(q.s)}</h3>${soru.cevap?`<p class="pl-sonuc ${soru.cevap}">${soru.cevap==='dogru'?'Doğru.':soru.cevap==='goster'?`<b>Cevap: ${esc(S[q.d]?.ad||q.d)}.</b>`:'Doğrusu şemada yanıyor.'} ${esc(q.n)}</p><button type="button" class="dg" data-pl="sina-ileri">${soru.i<soru.l.length-1?'Sonraki soru':'Sonucu gör'}</button>`:`<p class="pl-not">Yanıtı şemada göster${soru.yanlis?': bir hakkın daha var.':'.'}</p><button type="button" class="dg ikincil" data-pl="sina-goster">Cevabı göster</button>`}</article>`}
  function sinaTik(id){if(!soru||soru.bitti||soru.cevap)return;const q=soru.l[soru.i],g=grup(id),dogru=g===q.d||id===q.d;
   if(dogru){if(!soru.yanlis)soru.dogru++;soru.cevap='dogru';yak(yukari(q.d));akis(uyeler(q.d))}
   else{soru.yanlis++;G[id].classList.remove('yanlis');void G[id].getBoundingClientRect();G[id].classList.add('yanlis');if(soru.yanlis>=2){soru.cevap='yanlis';yak(yukari(q.d))}}sinaCiz()}
@@ -159,7 +160,7 @@ function kur(el,V){cssYukle('css/pleksus.css');const{BASAMAK,PARCA,BILGI,DIVIZYO
   if(b=q('[data-pl-adim]'))return git(+b.dataset.plAdim,true);
   if(b=q('[data-pl-hiz]')){hizAyar(+b.dataset.plHiz);return hizMenu(false)}
   if(b=q('[data-pl]')){const k=b.dataset.pl;if(k==='oyna')return oynuyor?dur():oynat();if(k==='once')return icSaat()>3?git(adim):git(adim-1);if(k==='sonra')return adim<ANLATIM.length-1?git(adim+1):0;
-   if(k==='g10')return atla(konum()-10);if(k==='i10')return atla(konum()+10);if(k==='hiz')return hizMenu();if(k==='sus')return sus();if(k==='tam')return tamEkran();if(k==='sina-yeni')return sinaBasla();
+   if(k==='g10')return atla(konum()-10);if(k==='i10')return atla(konum()+10);if(k==='hiz')return hizMenu();if(k==='sus')return sus();if(k==='tam')return tamEkran();if(k==='sina-yeni')return sinaBasla();if(k==='sina-goster'){const q=soru.l[soru.i];soru.cevap='goster';yak(yukari(q.d));akis(uyeler(q.d));return sinaCiz()}
    if(k==='sina-ileri'){yak(bos);akisDur();soru.cevap=null;soru.yanlis=0;if(++soru.i>=soru.l.length){soru.i=soru.l.length-1;soru.bitti=true}return sinaCiz()}}
   if(b=q('.pl-p'))return tik(b.dataset.p,b);if(b=q('[data-basamak]'))return basamak(b.dataset.basamak);
   if(b=q('.pl-etiketler [data-g]'))return tik(b.dataset.g,G[b.dataset.g])};

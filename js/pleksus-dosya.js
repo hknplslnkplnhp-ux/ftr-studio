@@ -8,12 +8,12 @@ let pop=null,donus=null,kapaninca=null;
 export const gorsel=v=>{const ad=YAPI_GORSEL[v.img]?.img||(ANATOMI_GORSEL[v.img]?v.img:null);return ad?{ad,src:`assets/anatomi/${ad}.webp`,yazi:YAPI_GORSEL[v.img]?.yazi||`${v.et}: kas kırmızı gösterilmiş`,kunye:ANATOMI_GORSEL[ad]}:null};
 const ayrinti=v=>({...(v.yapi&&YAPI[v.yapi]||{}),...(v.d||{})});
 const kasDl=y=>[['Origo',y.origo],['İnsersiyo',y.insertio],['İşlev',y.fonk],['Güç testi',y.guc],['Palpasyon',y.palp]].filter(x=>x[1]).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
-const sahneIc=(v,k)=>{const r=gorsel(v);return(r?`<img class="pd-kas-img" src="${r.src}" alt="${esc(r.yazi)}" loading="lazy"><img class="pd-kas-isik" src="${r.src}" alt="" aria-hidden="true">${r.kunye?.uretim?'<span class="pd-yz" title="Yapay zekâ ile üretilmiş, öğretim amaçlı görsel">üretilmiş görsel</span>':''}`:`<span class="pd-kas-bos" aria-hidden="true">${esc(k.tr.split(/[ ,(]/)[0])}</span>`)+`<span class="pd-uyari" aria-hidden="true"><i></i><i></i><i></i></span><span class="pd-hareket"><small>kasılınca</small><b>${esc(v.isl)}</b></span>`};
+const sahneIc=(v,k)=>{const r=gorsel(v);return(r?`<img class="pd-kas-img" src="${r.src}" alt="${esc(r.yazi)}" loading="lazy"><img class="pd-kas-isik" src="${r.src}" alt="" aria-hidden="true">${r.kunye?.uretim?'<span class="pd-yz" title="Yapay zekâ ile üretilmiş, öğretim amaçlı görsel">üretilmiş görsel</span>':''}`:`<span class="pd-kas-bos" aria-hidden="true">${esc(k.tr.split(/[ ,(]/)[0])}</span>`)+`<span class="pd-hareket"><small>kasılınca</small><b>${esc(v.isl)}</b></span>`};
 const kasKart=(k,i)=>{const v=k.gorunum[0];
  return`<article class="pd-kas" data-kas="${i}" style="--gec:${(i%3*.45).toFixed(2)}s"><div class="pd-kas-sahne${gorsel(v)?'':' bos'}">${sahneIc(v,k)}</div>
  <div class="pd-kas-y"><h4>${esc(k.ad)}</h4><p class="pd-soluk">${esc(k.tr)}</p><p>${esc(k.oz)}</p>
   ${k.gorunum.length>1?`<div class="pd-gor" role="group" aria-label="Görünüm">${k.gorunum.map((x,j)=>`<button type="button" data-gor="${j}" aria-pressed="${!j}">${esc(x.et)}</button>`).join('')}</div>`:''}
-  <dl class="pd-kas-dl">${kasDl(ayrinti(v))}</dl><div class="pd-satir"><button type="button" class="dg ikincil" data-kasil>Uyarı gönder</button><button type="button" class="dg ikincil" data-yapi="${v.yapi&&YAPI[v.yapi]?v.yapi:''}" ${v.yapi&&YAPI[v.yapi]?'':'hidden'}>Kasın kartı</button></div></div></article>`};
+  <dl class="pd-kas-dl">${kasDl(ayrinti(v))}</dl><div class="pd-satir"><button type="button" class="dg ikincil" data-yapi="${v.yapi&&YAPI[v.yapi]?v.yapi:''}" ${v.yapi&&YAPI[v.yapi]?'':'hidden'}>Kasın kartı</button></div></div></article>`};
 
 // ---- duyu alanı: şematik sağ kol. u: kolun orta çizgisinden laterale uzaklık (+ lateral); önden görünümde lateral solda, arkadan sağda ----
 const PARMAK=[[30,244,274,10],[15,278,314,9],[5,278,320,9],[-5,278,314,9],[-15,278,304,8.5]]; // [u, y1, y2, genişlik] başparmak, işaret, orta, yüzük, küçük
@@ -68,13 +68,10 @@ export function duyuSvg(sekil,alanlar){const s=SEKIL[sekil]||SEKIL.kol;if(s.svg)
  ${s.gor.map(([k,cx,yon,ad,ty])=>`<g class="pd-kol-g">${s.bicim(k,cx,yon)}</g><g class="pd-kol-alan" clip-path="url(#pd-${sekil}-${k})">${alanlar.flatMap(a=>s.ALAN[a]||[]).filter(([g])=>g.includes(k)).flatMap(([,b])=>b.map(x=>s.alan(k,cx,yon,x))).join('')}</g>${typeof s.ek==='function'?s.ek(k,cx,yon):s.ek||''}<text x="${cx}" y="${ty}" text-anchor="middle">${ad}</text>`).join('')}</svg>`}
 
 function html(d,sekil){const kun=d.kas.flatMap(k=>k.gorunum.map(v=>gorsel(v)?.kunye)).filter(Boolean),kredi=[...new Set(kun.filter(a=>!a.uretim).map(a=>`${a.yazar}, ${a.lisans}`))],yz=kun.some(a=>a.uretim);
- const bol=[['kas','Kaslar',d.kas.length?`<p class="pd-soluk">Sarı uyarı sinirden gelir, kas kırmızı yanıp kasılır. “Uyarı gönder” ile yeniden izle.</p><div class="pd-kaslar">${d.kas.map(kasKart).join('')}</div>${d.diger?`<p class="pd-diger"><b>Çalıştırdığı öbür kaslar:</b> ${esc(d.diger)}</p>`:''}`:'<p class="pd-uyar">Bu sinir kas çalıştırmaz; saf duyu siniridir.</p>','Çalıştırdığı kaslar'],
-  ['duyu','Duyu',d.duyu.yok?`<p class="pd-uyar">${esc(d.duyu.not)}</p>`:`<div class="pd-iki"><div><p><b>${esc(d.duyu.ad)}</b></p><p>${esc(d.duyu.yer)}</p><p class="pd-uyar">${esc(d.duyu.not)}</p></div>${duyuSvg(sekil,d.duyu.alan||[])}</div>`,'Duyu alanı'],
-  ['seyir','Seyir',d.seyir?.length?`<ol class="pd-seyir">${d.seyir.map(([a,b])=>`<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ol>`:'','Seyir: nerede yaralanır?'],
+ const bol=[['kas','Kaslar',d.kas.length?`<div class="pd-kaslar">${d.kas.map(kasKart).join('')}</div>${d.diger?`<p class="pd-diger"><b>Çalıştırdığı öbür kaslar:</b> ${esc(d.diger)}</p>`:''}`:'<p class="pd-uyar">Bu sinir kas çalıştırmaz; saf duyu siniridir.</p>','Çalıştırdığı kaslar'],
   ['onem','FTR için önemi',d.onem?.length?`<ul class="pd-onem">${d.onem.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'','FTR için neden önemli?'],
   ['test','Muayene ve testler',(d.bakis?.length||d.test?.length)?`<div class="pd-iki-kolon">${d.bakis?.length?`<div><h4>Yatak başında</h4><ul class="pd-bakis">${d.bakis.map(([a,b])=>`<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul></div>`:''}
-   ${d.test?.filter(([id])=>T[id]).length?`<div><h4>Uygulamadaki testler</h4><ul class="pd-testler">${d.test.filter(([id])=>T[id]).map(([id,n])=>`<li><a href="#/test/${id}" data-ders-ac="${id}" data-pd-kapat><b>${esc(T[id].ad)}</b><span>${esc(n)}</span><em>Dersi yanda aç →</em></a></li>`).join('')}</ul></div>`:''}</div>`:'','Muayene ve testler'],
-  ['ayir','Ayırıcı tanı',d.ayir?.length?`<dl class="pd-ayir">${d.ayir.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`:'','Neyle karışır?']].filter(x=>x[2]);
+   ${d.test?.filter(([id])=>T[id]).length?`<div><h4>Uygulamadaki testler</h4><ul class="pd-testler">${d.test.filter(([id])=>T[id]).map(([id,n])=>`<li><a href="#/test/${id}" data-ders-ac="${id}" data-pd-kapat><b>${esc(T[id].ad)}</b><span>${esc(n)}</span><em>Dersi yanda aç →</em></a></li>`).join('')}</ul></div>`:''}</div>`:'','Muayene ve testler']].filter(x=>x[2]);
  return`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pd-kirmizi" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 .32  0 0 0 0 .12  3.2 -3.2 0 0 -.6"/><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></svg>
  <header class="pd-bas"><div><p class="pd-et">Sinir dosyası · ${esc(d.alt)}</p><h2 id="pd-baslik">${esc(d.ad)}</h2><p class="pd-tr">${esc(d.tr)} <span class="pd-kok">${d.kok.map(k=>`<i>${k}</i>`).join('')}</span></p><p class="pd-tek">${esc(d.tek)}</p></div>
   <button type="button" class="pd-x" data-pd-kapat aria-label="Kapat">×</button>
@@ -92,7 +89,6 @@ export function dosyaAc(g,tetik,bitince,{DOSYA:D=DOSYA,sekil='kol'}={}){const d=
  pop.addEventListener('click',e=>{const q=s=>e.target.closest(s);let b;
   if(e.target===pop||q('[data-pd-kapat]')){if(q('a[data-pd-kapat]'))kapaninca=null;return dosyaKapat()}
   if(b=q('[data-pd-git]'))return $('#'+b.dataset.pdGit,pop)?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
-  if(b=q('[data-kasil]'))return kasil(b.closest('.pd-kas'));
   if(b=q('[data-gor]')){const kart=b.closest('.pd-kas'),k=d.kas[+kart.dataset.kas],v=k.gorunum[+b.dataset.gor],s=$('.pd-kas-sahne',kart),y=$('[data-yapi]',kart);
    $$('[data-gor]',kart).forEach(x=>x.setAttribute('aria-pressed',x===b));s.classList.toggle('bos',!gorsel(v));s.innerHTML=sahneIc(v,k);$('.pd-kas-dl',kart).innerHTML=kasDl(ayrinti(v));
    y.hidden=!(v.yapi&&YAPI[v.yapi]);y.dataset.yapi=y.hidden?'':v.yapi;kasil(kart)}});
