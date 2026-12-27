@@ -508,3 +508,29 @@
  .nr-atlas-izgara,.nr-seviye-izgara,.nr-mrc-sahne,.nr-tonus-iki,.nr-uc-ayak,.nr-ayirici-iki{grid-template-columns:minmax(0,1fr)}
  .nr-mrc-bar,.nr-brunn-bar,.nr-ash-bar{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Kök ağacı (js/kok-agac.js): kökten dallar ve kaslar. Sahne pleksus dersi gibi koyudur; sinir sarısı karanlıkta okunur. */
+.nr-ayak-genis{grid-column:1/-1}.nr-uc-ayak:has(.nr-ayak-genis){grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+kok-agac{--s:#f2c230;--kas:#ff4a3a;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:2.1rem;margin-top:.35rem;padding:clamp(.8rem,2.4cqi,1.4rem);border-radius:14px;background:radial-gradient(120% 100% at 0% 50%,#22302a,#0c110f 68%);color:#f1eee2;container-type:inline-size;overflow:hidden}
+.ka-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ka-svg path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ka-kilif{stroke:#4b3b08;stroke-width:9;opacity:0;transition:opacity .5s calc(var(--i)*.16s + .1s)}
+.ka-lif{stroke:var(--s);stroke-width:4.5;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .8s cubic-bezier(.4,0,.2,1) calc(var(--i)*.16s + .1s)}
+.ka-akim{stroke:#fff;stroke-width:5;stroke-dasharray:.16 1;stroke-dashoffset:.17;opacity:0;filter:drop-shadow(0 0 5px #ffe27a)}
+kok-agac.acik .ka-kilif{opacity:1}kok-agac.acik .ka-lif{stroke-dashoffset:0}
+.ka-svg g.uyari .ka-akim{animation:ka-akim .62s cubic-bezier(.5,0,.6,1) both}@keyframes ka-akim{0%{stroke-dashoffset:.17;opacity:1}90%{opacity:1}100%{stroke-dashoffset:-1;opacity:0}}
+.ka-kok{position:relative;z-index:1;display:grid;place-items:center;align-content:center;width:clamp(64px,15cqi,96px);aspect-ratio:1;border:0;border-radius:50%;background:var(--vurgu,#ff5a1f);color:#fff;box-shadow:0 0 0 6px #ff5a1f33,0 0 34px #ff5a1f66;cursor:pointer;padding:0}
+.ka-kok b{font:900 clamp(1.5rem,6cqi,2.3rem)/1 Archivo,system-ui,sans-serif;font-stretch:78%}.ka-kok small{font-size:.7rem;opacity:.85}
+.ka-kok:hover{box-shadow:0 0 0 9px #ff5a1f40,0 0 44px #ff5a1f88}.ka-kok:focus-visible,.ka-dal:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.ka-dallar{position:relative;z-index:1;list-style:none;margin:0;padding:0;display:grid;gap:.55rem}
+.ka-dal{width:100%;display:grid;grid-template-columns:minmax(0,10.5rem) auto minmax(0,1fr);align-items:center;gap:.7rem;border:0;background:none;color:inherit;text-align:left;padding:.15rem;border-radius:12px;cursor:pointer;opacity:0;translate:14px 0;transition:opacity .45s calc(var(--i)*.16s + .55s),translate .45s calc(var(--i)*.16s + .55s),background .2s}
+kok-agac.acik .ka-dal{opacity:1;translate:0}.ka-dal:hover{background:#ffffff0d}
+.ka-sinir{justify-self:center;font:italic 600 .86rem/1.2 Archivo,system-ui,sans-serif;color:#231b02;background:var(--s);border-radius:999px;padding:.2rem .65rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ka-levhalar{display:flex}.ka-levhalar img,.ka-levhalar i{width:clamp(52px,12cqi,74px);aspect-ratio:1;border-radius:50%;object-fit:cover;background:#3a3f3c;border:3px solid #4b3b08;box-shadow:0 0 0 0 #ff4a3a00}
+.ka-levhalar i{display:grid;place-items:center;font:800 1.3rem Archivo,system-ui,sans-serif;font-style:normal;color:#ffb4a8;background:radial-gradient(circle,#5a1f1a,#1b0d0b)}
+.ka-levhalar img+img{margin-left:-18px}
+.ka-yazi{display:grid;gap:.1rem;min-width:0}.nr-ayak .ka-yazi b{font-size:.98rem;line-height:1.25;color:#fff}.ka-yazi small{font-size:.8rem;color:#cfcbbb}.ka-yazi em{font-style:normal;font-size:.8rem;line-height:1.3;color:#ffd84d}
+.ka-dal.uyari .ka-levhalar img,.ka-dal.uyari .ka-levhalar i{animation:ka-kasil 1.25s .5s both}@keyframes ka-kasil{0%{scale:1;border-color:#4b3b08;box-shadow:0 0 0 0 #ff4a3a00}22%{scale:1.16;border-color:var(--kas);box-shadow:0 0 0 7px #ff4a3a55,0 0 30px #ff4a3a}48%{scale:1.06}66%{scale:1.13;border-color:var(--kas);box-shadow:0 0 0 5px #ff4a3a44,0 0 22px #ff4a3a}100%{scale:1;border-color:#4b3b08;box-shadow:0 0 0 0 #ff4a3a00}}
+.ka-dal.uyari .ka-yazi b{animation:ka-ad 1.25s .5s both}@keyframes ka-ad{22%,66%{color:#ffb4a8}}
+@container(max-width:520px){.ka-dal{grid-template-columns:auto minmax(0,1fr);row-gap:.15rem}.ka-sinir{grid-column:2;justify-self:start;font-size:.76rem;padding:.1rem .5rem;white-space:normal;border-radius:9px}.ka-levhalar img,.ka-levhalar i{width:46px}.ka-levhalar img+img{margin-left:-22px}.ka-kok{width:58px}.ka-kok b{font-size:1.4rem}.ka-kok small{display:none}.ka-levhalar{grid-row:1/3}.ka-yazi{grid-column:2}}
+@media(prefers-reduced-motion:reduce){.ka-lif,.ka-kilif,.ka-dal{transition:none}.ka-akim{display:none}.ka-dal.uyari .ka-levhalar img,.ka-dal.uyari .ka-levhalar i{animation:none;border-color:var(--kas)}.ka-dal.uyari .ka-yazi b{animation:none}}

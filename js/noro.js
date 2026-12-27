@@ -16,6 +16,7 @@ import {$,$$,esc,karis,bildir} from './ortak.js';
 import {cssYukle} from './daktilo.js';
 import {ustHaritaSvg,altHaritaSvg} from './noro-harita.js';
 import {anatomiBag} from './anatomi.js';
+import './kok-agac.js';
 import {cevap,odul,kaydet} from './depo.js';
 
 const ISTASYONLAR=[
@@ -41,10 +42,10 @@ function kokDetayHtml(d){
    </div>
   </div>
   <div class="nr-uc-ayak">
-   <article class="nr-ayak">
+   <article class="nr-ayak nr-ayak-genis">
     <span class="nr-ayak-etiket">1. Miyotom (Motor)</span>
     <b>${esc(d.miyotom)}</b>
-    <ul>${d.kaslar.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+    <kok-agac data-kod="${esc(d.kod)}" data-kas="${esc(JSON.stringify(d.kaslar))}"></kok-agac>
    </article>
    <article class="nr-ayak duyu">
     <span class="nr-ayak-etiket">2. Dermatom (Duyu)</span>
