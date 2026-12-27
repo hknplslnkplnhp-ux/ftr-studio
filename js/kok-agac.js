@@ -18,6 +18,23 @@ export function kasCoz(s){const a=s.indexOf(' ('),b=s.lastIndexOf(')');let ad=s,
  const kucuk=ad.toLowerCase(),levha=LEVHA.filter(([k,g])=>kucuk.includes(k)&&ANATOMI_GORSEL[g]).map(x=>x[1]).slice(0,2);
  return{ad,sinir:sinirli?p[0]:'',kok:(sinirli?p.slice(1):p).join(', '),not:n.join(' — '),levha}}
 
+// sinir adı parçası → [pleksus dersi, şemadaki parça]; sıra önemlidir (ilk eşleşen alınır)
+const YER=[['axillaris','brakiyal','ax'],['musculocutaneus','brakiyal','mk'],['median','brakiyal','med'],['ulnaris','brakiyal','uln'],['radialis','brakiyal','rad'],['dorsalis scapulae','brakiyal','dsc'],['thoracicus longus','brakiyal','lt'],
+ ['suprascapularis','brakiyal','ssc'],['subclavius','brakiyal','sbk'],['pectoral','brakiyal','lp'],['subscapulares','brakiyal','usub'],['thoracodorsalis','brakiyal','td'],['phrenicus','servikal','fr'],
+ ['femoralis','lomber','fem'],['obturatorius','lomber','obt'],['gluteus superior','sakral','gs'],['gluteus inferior','sakral','gi'],['ischiadicus','sakral','isk'],['fibularis','sakral','per'],['tibialis','sakral','tib'],['plantaris','sakral','tib'],['pudendus','sakral','pud'],['pelvik','sakral','spl']];
+const PLAD={brakiyal:'Brakiyal pleksus',servikal:'Servikal pleksus',lomber:'Lomber pleksus',sakral:'Sakral pleksus'};
+export const sinirYer=s=>{const k=s.toLowerCase(),y=YER.find(x=>k.includes(x[0]));return y?{pl:y[1],id:y[2]}:null};
+
+// Sinirin pleksustaki yeri: ders şeması bir pencerede, Keşfet kipinde ve o sinir seçili açılır.
+let pop=null;
+function yerKapat(){if(!pop)return;const p=pop;pop=null;p.temizle?.();p.el.remove();removeEventListener('keydown',p.tus,true);removeEventListener('hashchange',yerKapat);p.donus?.isConnected&&p.donus.focus({preventScroll:true})}
+async function yerAc(sinir,yer,donus){yerKapat();const el=document.createElement('div');el.className='ka-pop';
+ el.innerHTML=`<div class="ka-pop-ic" role="dialog" aria-modal="true" aria-label="${esc(sinir)}: pleksustaki yeri" tabindex="-1"><header><div><b>${esc(sinir)}</b><span>${PLAD[yer.pl]} içindeki yeri</span></div><button type="button" class="dg ikincil" data-ka-kapat>Kapat</button></header><div class="ka-pop-govde"><p>Şema yükleniyor…</p></div></div>`;
+ const p=pop={el,donus,tus:e=>{if(e.key==='Escape'&&!document.querySelector('.pd-ortu')){e.stopPropagation();yerKapat()}}};
+ el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-ka-kapat]'))yerKapat()});addEventListener('keydown',p.tus,true);addEventListener('hashchange',yerKapat);
+ document.body.append(el);el.firstElementChild.focus({preventScroll:true});const govde=el.querySelector('.ka-pop-govde');
+ try{const m=await import('./pleksus.js');govde.textContent='';const t=await m.PLEKSUS[yer.pl](govde,{sec:yer.id});if(pop===p)p.temizle=t;else t?.()}catch{govde.innerHTML='<p>Şema açılamadı.</p>'}}
+
 const durgun=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 class KokAgac extends HTMLElement{
@@ -25,13 +42,13 @@ class KokAgac extends HTMLElement{
   const kod=this.dataset.kod||'',L=kas.map(kasCoz);
   this.innerHTML=`<svg class="ka-svg" aria-hidden="true"></svg>
   <button type="button" class="ka-kok" aria-label="${esc(kod)} kökünden bütün dallara uyarı gönder"><b>${esc(kod)}</b><small>kök</small></button>
-  <ol class="ka-dallar">${L.map((k,i)=>`<li><button type="button" class="ka-dal" data-i="${i}" style="--i:${i}">
-   <span class="ka-sinir">${k.sinir?esc(k.sinir):'doğrudan dal'}</span>
-   <span class="ka-levhalar">${k.levha.length?k.levha.map(g=>`<img src="assets/anatomi/${g}.webp" alt="" loading="lazy">`).join(''):`<i>${esc(k.ad.replace(/^Mm?\.\s*/,'')[0]||'?')}</i>`}</span>
-   <span class="ka-yazi"><b>${esc(k.ad)}</b>${k.kok?`<small>${esc(k.kok)}</small>`:''}${k.not?`<em>${esc(k.not)}</em>`:''}</span>
-  </button></li>`).join('')}</ol>`;
+  <ol class="ka-dallar">${L.map((k,i)=>`<li class="ka-dal" data-i="${i}" style="--i:${i}">
+   ${k.sinir&&sinirYer(k.sinir)?`<button type="button" class="ka-sinir" data-sinir="${esc(k.sinir)}" title="Pleksustaki yerini göster">${esc(k.sinir)}</button>`:`<span class="ka-sinir">${k.sinir?esc(k.sinir):'doğrudan dal'}</span>`}
+   <button type="button" class="ka-kas"><span class="ka-levhalar">${k.levha.length?k.levha.map(g=>`<img src="assets/anatomi/${g}.webp" alt="" loading="lazy">`).join(''):`<i>${esc(k.ad.replace(/^Mm?\.\s*/,'')[0]||'?')}</i>`}</span>
+   <span class="ka-yazi"><b>${esc(k.ad)}</b>${k.kok?`<small>${esc(k.kok)}</small>`:''}${k.not?`<em>${esc(k.not)}</em>`:''}</span></button>
+  </li>`).join('')}</ol>`;
   this.svg=this.querySelector('.ka-svg');this.dallar=[...this.querySelectorAll('.ka-dal')];
-  this.addEventListener('click',e=>{const d=e.target.closest('.ka-dal');if(d)return this.uyar(+d.dataset.i);if(e.target.closest('.ka-kok'))this.hepsi()});
+  this.addEventListener('click',e=>{const s=e.target.closest('button.ka-sinir');if(s)return yerAc(s.dataset.sinir,sinirYer(s.dataset.sinir),s);const d=e.target.closest('.ka-kas')?.closest('.ka-dal');if(d)return this.uyar(+d.dataset.i);if(e.target.closest('.ka-kok'))this.hepsi()});
   this.ro=new ResizeObserver(()=>this.ciz());this.ro.observe(this);
   this.io=new IntersectionObserver(g=>{if(g.some(x=>x.isIntersecting)){this.io.disconnect();this.classList.add('acik');if(!durgun())setTimeout(()=>this.hepsi(),900+this.dallar.length*160)}},{threshold:.35});this.io.observe(this)}
  disconnectedCallback(){this.ro?.disconnect();this.io?.disconnect();(this.sayac||[]).forEach(clearTimeout)}

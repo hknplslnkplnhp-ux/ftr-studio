@@ -16,7 +16,7 @@ const IK={oyna:'M8 5v14l11-7z',dur:'M7 5h4v14H7zM13 5h4v14h-4z',geri:'M11 7V3L5 
 const ik=a=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IK[a]}"/></svg>`,HIZLAR=[.5,.75,1,1.25,1.5,2];
 const dk=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 /** Dersi el içine kurar. V: {BASAMAK,PARCA,BILGI,DIVIZYON,ANLATIM,SORU,DOSYA,AYAR,M}. Dönen işlev sesi durdurur ve dinleyicileri kaldırır. */
-function kur(el,V){cssYukle('css/pleksus.css');const{BASAMAK,PARCA,BILGI,DIVIZYON={},ANLATIM,SORU,DOSYA,AYAR}=V,{S,grup,uyeler,yollar,yukari,asagi,lezyon}=V.M,{AILE,RENK,HAZIR,ET={},OZEL={},GEN=1150}=AYAR,TIP={...TIP0,...AYAR.TIP},dosyaVar=g=>!!DOSYA[g];
+function kur(el,V,ac){cssYukle('css/pleksus.css');const{BASAMAK,PARCA,BILGI,DIVIZYON={},ANLATIM,SORU,DOSYA,AYAR}=V,{S,grup,uyeler,yollar,yukari,asagi,lezyon}=V.M,{AILE,RENK,HAZIR,ET={},OZEL={},GEN=1150}=AYAR,TIP={...TIP0,...AYAR.TIP},dosyaVar=g=>!!DOSYA[g];
  const kal=p=>OZEL[p.id]||KALIN[p.tip];
  const aile=id=>Object.keys(AILE).find(a=>AILE[a].includes(id))||'';
  const etiket=p=>{if(p.tip==='kok')return`<text class="pl-kok-et" data-g="${p.id}" x="46" y="${p.a[1]+7}" text-anchor="end">${p.id.toUpperCase()}</text>`;
@@ -174,6 +174,7 @@ function kur(el,V){cssYukle('css/pleksus.css');const{BASAMAK,PARCA,BILGI,DIVIZYO
   if(/^[0-9]$/.test(k))return yap(()=>atla(toplam()*+k/10))};
  el.addEventListener('click',tikla);document.addEventListener('keydown',tus);document.addEventListener('fullscreenchange',tamDegisti);const gizli=()=>{if(document.hidden&&oynuyor)dur()};document.addEventListener('visibilitychange',gizli);
  segAyar();hizAyar(1);sinif('acik',hepsi());altCiz();yanCiz();arayuz();
+ if(ac?.sec&&S[ac.sec]){kipAyar('kesfet');secim(ac.sec)} // başka sayfadan açılış: Keşfet kipinde o sinirin yolu yanar
  return()=>{dur();akisDur();ses.removeAttribute('src');import('./pleksus-dosya.js').then(m=>m.dosyaKapat()).catch(()=>{});if(document.fullscreenElement===sahneEl)document.exitFullscreen().catch(()=>{});
   el.removeEventListener('click',tikla);document.removeEventListener('keydown',tus);document.removeEventListener('fullscreenchange',tamDegisti);document.removeEventListener('visibilitychange',gizli)}}
 // ---- dersler ----
@@ -185,7 +186,9 @@ const BRAKIYAL={BASAMAK,PARCA,BILGI,DIVIZYON,ANLATIM,SORU,DOSYA,M:motor(PARCA),A
  OZEL:{rad:19,medl:11,medm:11,ax:13,mk:13},ET:{usub:[584,386,'end','N. subscap. sup.'],td:[644,412,'middle'],lsub:[684,386,'start','N. subscap. inf.']},girisAkis:['ax','rad','mk','med','uln'],
  ozet:[['Beş basamak','Kökler → trunkuslar → divizyonlar → kordlar → dallar'],['Akılda kalsın','5 kök, 3 trunkus, 6 divizyon, 3 kord, 5 terminal dal.']],altNot:'kök, trunkus ve kordlarda kart yanda açılır.',kesfetNot:'Köklere, trunkuslara, kordlara ya da sinirlere dokun.',
  basamakMetin:{kok:'C5–T1 spinal sinirlerinin ön dalları. Ön ve orta skalen kasların arasından çıkar.',trunkus:'Üst (C5–C6), orta (C7) ve alt (C8–T1). Boynun arka üçgenindedir.',divizyon:DIVIZYON.ortak+' '+DIVIZYON.on+' '+DIVIZYON.arka,kord:'Lateral, posterior ve medial; adlarını aksiller artere göre konumlarından alırlar.',dal:'Beş terminal dal (aksiller, radial, muskulokutanöz, median, ulnar) ve yan dallar.'}}};
-export const pleksusKur=el=>kur(el,BRAKIYAL);
+export const pleksusKur=(el,ac)=>kur(el,BRAKIYAL,ac);
 // Öbür pleksusların verisi ders açılınca yüklenir: data/pleksus-<ad>.js (şema, kartlar, anlatım, sorular, AYAR) + data/pleksus-<ad>-dosya.js (sinir dosyaları)
-const uzak=ad=>async el=>{const[v,d]=await Promise.all([import(`../data/pleksus-${ad}.js`),import(`../data/pleksus-${ad}-dosya.js`)]);return el.isConnected?kur(el,{...v,DOSYA:d.DOSYA,M:motor(v.PARCA)}):()=>{}};
+const uzak=ad=>async(el,ac)=>{const[v,d]=await Promise.all([import(`../data/pleksus-${ad}.js`),import(`../data/pleksus-${ad}-dosya.js`)]);return el.isConnected?kur(el,{...v,DOSYA:d.DOSYA,M:motor(v.PARCA)},ac):()=>{}};
 export const servikalKur=uzak('servikal'),lomberKur=uzak('lomber'),sakralKur=uzak('sakral');
+/** Ad ile ders kurucusu: PLEKSUS.brakiyal(el,{sec:'ax'}) dersi o sinir seçili açar. */
+export const PLEKSUS={brakiyal:pleksusKur,servikal:servikalKur,lomber:lomberKur,sakral:sakralKur};
