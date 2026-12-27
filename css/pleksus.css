@@ -116,3 +116,5 @@
 .pd-diger{background:var(--levha);border-radius:10px;padding:.6rem .8rem;line-height:1.5;font-size:.95rem}
 @media(prefers-reduced-motion:reduce){.pd-kol-alan,.pd-kas-bos{animation:none}}
 .pd-yz{position:absolute;top:.4rem;right:.4rem;background:#101613cc;color:#e9e3d0;font-size:.66rem;letter-spacing:.04em;border-radius:6px;padding:.12rem .4rem}
+.pd-kol-cizgi{fill:none;stroke:#8d8d87;stroke-width:1.5;stroke-linecap:round}
+.pl-susle rect{fill:#ffffff08;stroke:#ffffff59;stroke-width:1.5;stroke-dasharray:5 6;pointer-events:none}.pl-susle text{fill:#cfcbbb;font-size:13.5px;font-style:italic;pointer-events:none}

@@ -298,7 +298,7 @@ export async function noro(kap,param=''){
 
     <div>
      <h3>${durum.ekstremite==='ust'?'Üst Ekstremite Pleksus & Periferik Sinir Tuzakları':'Alt Ekstremite Periferik Sinir Tuzakları'}</h3>
-     ${durum.ekstremite==='ust'?anatomiBag('brakiyal-pleksus'):''}
+     ${durum.ekstremite==='ust'?anatomiBag('brakiyal-pleksus')+anatomiBag('servikal-pleksus'):anatomiBag('lomber-pleksus')+anatomiBag('sakral-pleksus')}
      <div class="nr-sinir-izgara">${eksSinirler.map(sinirKartHtml).join('')}</div>
     </div>
    </section>`:''}

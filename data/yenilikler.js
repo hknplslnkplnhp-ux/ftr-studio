@@ -1,6 +1,7 @@
 // Pano'daki "Son eklenenler" kutusunun içeriği. Yeni bir tur eklenince id'yi değiştir: kutu herkese yeniden görünür.
 // yol: sayfa adresi · palet: true ise klinik arama penceresini açar. Metinler kullanıcıya dönük, kısa ve somut.
-export const YENILIK={id:'2026-12-27',baslik:'Son eklenenler',tarih:'27 Aralık',madde:[
+export const YENILIK={id:'2026-12-28',baslik:'Son eklenenler',tarih:'27 Aralık',madde:[
+ {ad:'Anatomi: servikal, lomber ve sakral pleksus',ne:'Brakiyal pleksus dersinin aynısı öbür üç pleksus için de hazır: sesli anlatımla kurulan şema, Keşfet, Lezyon, Sına. 29 sinirin dosyası: kaslar, duyu alanı (bacak ve baş-boyun çizimi), seyir, muayene, ayırıcı tanı.',yol:'#/anatomi'},
  {ad:'Anatomi: brakiyal pleksus',ne:'Kenar çubuğunda yeni bölüm. İlk ders brakiyal pleksus: sesli anlatımla parça parça kurulan şema. Sinire dokun yolunu izle, bir yeri kes ve ne kaybolduğunu gör, sonra şemada göstererek kendini sına.',yol:'#/anatomi'},
  {ad:'Derse git: yan pencere',ne:'Video izlerken “Derse git” artık sayfayı değiştirmez: ders ekranın yüzde kırkında, videonun yanında açılır. İstersen tam ekran yap ya da “Sayfada aç” de.',yol:'#/video'},
  {ad:'İlaçlar',ne:'Kenar çubuğunda yeni bölüm: romatoloji ve FTR ilaçları. Her kart niçin, ne zaman, başlamadan önce, doz, izlem, yan etki sırasını izler. “Hastamda” süzgeci uygun olmayanları ayırır.',yol:'#/ilac'},

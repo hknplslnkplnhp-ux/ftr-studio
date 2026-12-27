@@ -36,9 +36,40 @@ export function kolSvg(alanlar){const gor=[['o',70,-1,'Önden'],['a',200,1,'Arka
  return`<svg class="pd-kol-svg" viewBox="0 0 270 350" role="img" aria-label="Sağ kolda duyu alanı, şematik: solda önden, sağda arkadan"><defs>${gor.map(([k,cx,yon])=>`<clipPath id="pd-kol-${k}">${kolBicim(cx,yon)}</clipPath>`).join('')}</defs>
  ${gor.map(([k,cx,yon,ad])=>`<g class="pd-kol-g">${kolBicim(cx,yon)}</g><g class="pd-kol-alan" clip-path="url(#pd-kol-${k})">${alanlar.flatMap(a=>ALAN[a]||[]).filter(([g])=>g.includes(k)).map(([,b])=>kolAlan(cx,yon,b)).join('')}</g><text x="${cx}" y="343" text-anchor="middle">${ad}</text>`).join('')}</svg>`}
 
-function html(g){const d=DOSYA[g],kun=d.kas.flatMap(k=>k.gorunum.map(v=>gorsel(v)?.kunye)).filter(Boolean),kredi=[...new Set(kun.filter(a=>!a.uretim).map(a=>`${a.yazar}, ${a.lisans}`))],yz=kun.some(a=>a.uretim);
+// ---- sağ bacak (lomber ve sakral pleksus): önden, arkadan ve ayak tabanı. u: bacak ekseninden laterale uzaklık (+ lateral) ----
+const BACAK_ALAN={ // biçim: ['e',u,y,rx,ry] | ['d',u1,u2,y1,y2]; görünüm: o ön, a arka, t taban (tabanda u: + lateral, y: 0 parmak ucu … 78 topuk)
+ kasik:[['o',[['d',-29,14,30,54]]]],kalca_lat_ust:[['oa',[['d',14,39,6,48]]]],genital:[['o',[['d',-29,-14,56,88]]]],femoral_ucgen:[['o',[['d',-15,13,56,94]]]],
+ uyluk_lat:[['o',[['d',9,40,72,180]]],['a',[['d',17,40,76,180]]]],uyluk_on:[['o',[['d',-13,10,94,172]]]],uyluk_med:[['oa',[['d',-30,-9,94,164]]]],
+ bacak_med:[['o',[['d',-22,-3,184,292],['d',-18,-6,290,320]]],['a',[['d',-22,-6,184,292]]]],
+ kalca_alt:[['a',[['d',-29,39,46,74]]]],uyluk_arka:[['a',[['d',-15,17,74,186]]]],bacak_arka:[['a',[['d',-10,14,194,292]]]],
+ bacak_lat:[['oa',[['d',5,28,186,240]]]],bacak_on_lat:[['o',[['d',-5,22,240,292]]]],ayak_sirt:[['o',[['d',-6,22,292,316],['d',-1,22,314,332]]]],ilk_aralik:[['o',[['e',-6,321,4.5,8]]]],
+ ayak_lat:[['o',[['d',13,22,296,330]]],['a',[['d',6,13,292,322]]],['t',[['d',9,21,2,58]]]],taban:[['t',[['d',-19,9,-4,58]]]],topuk:[['t',[['d',-19,21,58,86]]],['a',[['d',-13,6,296,322]]]],
+ perine:[['oa',[['d',-29,-18,60,84]]]]};
+// köşe noktalarından yumuşak kapalı eğri (her nokta bir denetim noktası, eğri kenar ortalarından geçer)
+const yumusak=n=>{const o=(a,b)=>((a[0]+b[0])/2).toFixed(1)+' '+((a[1]+b[1])/2).toFixed(1),N=n.length;return'M'+o(n[N-1],n[0])+n.map((p,i)=>`Q${p[0].toFixed(1)} ${p[1]} ${o(p,n[(i+1)%N])}`).join('')+'z'};
+const BACAK_ON=[[-29,8],[-29,8],[31,6],[38,36],[37,80],[31,132],[22,176],[24,212],[20,252],[10,290],[13,304],[21,320],[15,331],[-12,331],[-17,316],[-9,292],[-10,264],[-20,220],[-15,180],[-22,132],[-29,86],[-29,40]],
+ BACAK_ARKA=[[-29,8],[-29,8],[31,6],[39,38],[38,82],[31,132],[22,176],[26,214],[19,254],[9,290],[13,308],[9,321],[-10,321],[-13,308],[-8,290],[-11,262],[-21,218],[-15,180],[-22,132],[-29,86],[-29,40]];
+const bacakBicim=(k,cx,yon)=>{const X=u=>cx+yon*u;
+ if(k==='t')return`<path d="${yumusak([[-4,244],[12,246],[20,262],[18,286],[15,312],[10,328],[-8,328],[-13,312],[-7,292],[-12,272],[-17,256]].map(([u,y])=>[X(u),y]))}"/>`;
+ return`<path d="${yumusak((k==='o'?BACAK_ON:BACAK_ARKA).map(([u,y])=>[X(u),y]))}"/>`};
+const bacakEk=(k,cx,yon)=>{const X=u=>(cx+yon*u).toFixed(1);return k==='o'?`<g class="pd-kol-cizgi"><path d="M${X(34)} 30Q${X(4)} 52 ${X(-27)} 66"/><ellipse cx="${X(2)}" cy="180" rx="8.5" ry="10"/></g>`:k==='a'?`<g class="pd-kol-cizgi"><path d="M${X(34)} 68Q${X(6)} 84 ${X(-26)} 70"/><path d="M${X(-12)} 180Q${X(3)} 186 ${X(18)} 180"/></g>`:''};
+const SEKIL={kol:{svg:kolSvg},
+ bacak:{aria:'Sağ bacakta duyu alanı, şematik: solda önden, ortada ayak tabanı, sağda arkadan',ALAN:BACAK_ALAN,gor:[['o',58,-1,'Önden',346],['t',135,-1,'Taban',346],['a',212,1,'Arkadan',346]],bicim:bacakBicim,ek:bacakEk,
+  alan:(k,cx,yon,b)=>{const X=u=>cx+yon*u,dy=k==='t'?246:0;return b[0]==='e'?`<ellipse cx="${X(b[1])}" cy="${b[2]+dy}" rx="${b[3]}" ry="${b[4]}"/>`:`<rect x="${Math.min(X(b[1]),X(b[2]))}" y="${b[3]+dy}" width="${Math.abs(b[2]-b[1])}" height="${b[4]-b[3]}"/>`}},
+ // baş ve boyun, sağ yandan (yüz solda)
+ boyun:{aria:'Baş ve boyunda duyu alanı, şematik: sağ yandan görünüm',gor:[['y',135,1,'Sağ yandan',343]],
+  ALAN:{oksiput_lat:[['y',[['e',183,96,17,34]]]],kulak:[['y',[['e',151,120,19,38]]]],boyun_on:[['y',[['d',92,146,166,236]]]],omuz_ust:[['y',[['d',20,256,238,292]]]]},
+  bicim:()=>`<path d="M72 96C70 44 104 18 140 20C182 22 206 54 202 100C200 128 190 146 178 158L182 236C214 242 242 258 250 296L250 326L24 326L24 300C30 262 62 244 96 238L98 176C86 174 78 168 76 156L70 150L74 140L62 132L72 118z"/>`,
+  ek:'<g class="pd-kol-cizgi"><path d="M148 92C162 84 170 100 164 114C160 124 154 130 150 126"/><path d="M96 238C120 250 160 250 182 236"/><path d="M40 268C90 256 190 256 236 268"/></g>',
+  alan:(k,cx,yon,b)=>b[0]==='e'?`<ellipse cx="${b[1]}" cy="${b[2]}" rx="${b[3]}" ry="${b[4]}"/>`:`<rect x="${b[1]}" y="${b[3]}" width="${b[2]-b[1]}" height="${b[4]-b[3]}"/>`}};
+/** Duyu alanı çizimi: sekil 'kol' | 'bacak' | 'boyun'; alanlar o çizimin bölge anahtarları. */
+export function duyuSvg(sekil,alanlar){const s=SEKIL[sekil]||SEKIL.kol;if(s.svg)return s.svg(alanlar);
+ return`<svg class="pd-kol-svg" viewBox="0 0 270 350" role="img" aria-label="${s.aria}"><defs>${s.gor.map(([k,cx,yon])=>`<clipPath id="pd-${sekil}-${k}">${s.bicim(k,cx,yon)}</clipPath>`).join('')}</defs>
+ ${s.gor.map(([k,cx,yon,ad,ty])=>`<g class="pd-kol-g">${s.bicim(k,cx,yon)}</g><g class="pd-kol-alan" clip-path="url(#pd-${sekil}-${k})">${alanlar.flatMap(a=>s.ALAN[a]||[]).filter(([g])=>g.includes(k)).flatMap(([,b])=>b.map(x=>s.alan(k,cx,yon,x))).join('')}</g>${typeof s.ek==='function'?s.ek(k,cx,yon):s.ek||''}<text x="${cx}" y="${ty}" text-anchor="middle">${ad}</text>`).join('')}</svg>`}
+
+function html(d,sekil){const kun=d.kas.flatMap(k=>k.gorunum.map(v=>gorsel(v)?.kunye)).filter(Boolean),kredi=[...new Set(kun.filter(a=>!a.uretim).map(a=>`${a.yazar}, ${a.lisans}`))],yz=kun.some(a=>a.uretim);
  const bol=[['kas','Kaslar',d.kas.length?`<p class="pd-soluk">Sarı uyarı sinirden gelir, kas kırmızı yanıp kasılır. “Uyarı gönder” ile yeniden izle.</p><div class="pd-kaslar">${d.kas.map(kasKart).join('')}</div>${d.diger?`<p class="pd-diger"><b>Çalıştırdığı öbür kaslar:</b> ${esc(d.diger)}</p>`:''}`:'<p class="pd-uyar">Bu sinir kas çalıştırmaz; saf duyu siniridir.</p>','Çalıştırdığı kaslar'],
-  ['duyu','Duyu',d.duyu.yok?`<p class="pd-uyar">${esc(d.duyu.not)}</p>`:`<div class="pd-iki"><div><p><b>${esc(d.duyu.ad)}</b></p><p>${esc(d.duyu.yer)}</p><p class="pd-uyar">${esc(d.duyu.not)}</p></div>${kolSvg(d.duyu.alan||[])}</div>`,'Duyu alanı'],
+  ['duyu','Duyu',d.duyu.yok?`<p class="pd-uyar">${esc(d.duyu.not)}</p>`:`<div class="pd-iki"><div><p><b>${esc(d.duyu.ad)}</b></p><p>${esc(d.duyu.yer)}</p><p class="pd-uyar">${esc(d.duyu.not)}</p></div>${duyuSvg(sekil,d.duyu.alan||[])}</div>`,'Duyu alanı'],
   ['seyir','Seyir',d.seyir?.length?`<ol class="pd-seyir">${d.seyir.map(([a,b])=>`<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ol>`:'','Seyir: nerede yaralanır?'],
   ['onem','FTR için önemi',d.onem?.length?`<ul class="pd-onem">${d.onem.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'','FTR için neden önemli?'],
   ['test','Muayene ve testler',(d.bakis?.length||d.test?.length)?`<div class="pd-iki-kolon">${d.bakis?.length?`<div><h4>Yatak başında</h4><ul class="pd-bakis">${d.bakis.map(([a,b])=>`<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul></div>`:''}
@@ -54,11 +85,10 @@ function html(g){const d=DOSYA[g],kun=d.kas.flatMap(k=>k.gorunum.map(v=>gorsel(v
 export function dosyaKapat(){if(!pop)return;pop.remove();pop=null;removeEventListener('keydown',tus,true);removeEventListener('hashchange',dosyaKapat);donus?.isConnected&&donus.focus({preventScroll:true});donus=null;const k=kapaninca;kapaninca=null;k?.()}
 const tus=e=>{if(e.key!=='Escape'||!pop||kavramAcikMi())return;e.preventDefault();e.stopPropagation();dosyaKapat()};
 const kasil=k=>{k.classList.add('kasil');void k.offsetWidth;k.classList.remove('kasil')}; // canlandırmayı baştan başlatır
-/** g: sinir kimliği (data/pleksus-dosya.js). tetik: odak dönecek öğe. bitince: pencere kapanınca çağrılır. */
-export function dosyaAc(g,tetik,bitince){if(!DOSYA[g])return false;dosyaKapat();donus=tetik||null;kapaninca=bitince||null;
- pop=document.createElement('div');pop.className='pd-ortu';pop.innerHTML=`<div class="pd" role="dialog" aria-modal="true" aria-labelledby="pd-baslik" tabindex="-1">${html(g)}</div>`;
+/** g: sinir kimliği. tetik: odak dönecek öğe. bitince: pencere kapanınca çağrılır. kaynak: {DOSYA, sekil} — verilmezse brakiyal pleksus (data/pleksus-dosya.js, kol çizimi). */
+export function dosyaAc(g,tetik,bitince,{DOSYA:D=DOSYA,sekil='kol'}={}){const d=D[g];if(!d)return false;dosyaKapat();donus=tetik||null;kapaninca=bitince||null;
+ pop=document.createElement('div');pop.className='pd-ortu';pop.innerHTML=`<div class="pd" role="dialog" aria-modal="true" aria-labelledby="pd-baslik" tabindex="-1">${html(d,sekil)}</div>`;
  (document.fullscreenElement||document.body).append(pop);addEventListener('keydown',tus,true);addEventListener('hashchange',dosyaKapat);$('.pd',pop).focus({preventScroll:true});
- const d=DOSYA[g];
  pop.addEventListener('click',e=>{const q=s=>e.target.closest(s);let b;
   if(e.target===pop||q('[data-pd-kapat]')){if(q('a[data-pd-kapat]'))kapaninca=null;return dosyaKapat()}
   if(b=q('[data-pd-git]'))return $('#'+b.dataset.pdGit,pop)?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
