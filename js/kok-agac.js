@@ -4,7 +4,7 @@ import {ANATOMI_GORSEL} from '../data/anatomi-gorsel.js';
 import {esc} from './ortak.js';
 
 // kas adı parçası → kası kırmızı gösteren levha (assets/anatomi/<ad>.webp)
-const LEVHA=[['deltoid','an-deltoid_orta'],['teres minor','an-teres_minor'],['supraspinatus','an-supraspinatus'],['infraspinatus','an-infraspinatus'],['biceps','an-biseps'],['rhomboid','an-rhomboid'],
+const LEVHA=[['deltoid','an-deltoid_orta'],['teres minor','an-teres_minor'],['supraspinatus','an-supraspinatus'],['infraspinatus','an-infraspinatus'],['biceps brachii','an-biseps'],['brachialis','an-brachialis'],['serratus','an-serratus'],['subscapularis','an-subscapularis'],['teres major','an-teres_major'],['pectoralis major','an-pektoral_major'],['subclavius','an-subclavius'],['flexor digitorum superficialis','an-fds'],['flexor carpi ulnaris','an-fcu'],['opponens','an-opponens'],['psoas','an-psoas'],['iliacus','an-iliacus'],['gluteus medius & minimus','an-gluteus_minimus'],['semitendinosus','an-semitendinosus'],['levator ani','an-levator_ani'],['scaleni','an-scalenus_anterior'],['rhomboid','an-rhomboid'],
  ['extensor carpi radialis','an-ecrl'],['brachioradialis','an-brachioradialis'],['pronator teres','an-pronator_teres'],['triceps brachii','an-triseps'],['extensor digitorum','an-ext_digitorum'],
  ['latissimus','an-latissimus'],['flexor digitorum profundus','an-fdp'],['interossei','an-interossei'],['trapezius','an-trapez'],['levator scapulae','an-levator'],['iliopsoas','an-psoas'],
  ['sartorius','an-sartorius'],['pectineus','an-pectineus'],['quadriceps','an-quadriceps'],['tibialis posterior','an-tibialis_posterior'],['gluteus medius','an-gluteus_medius'],
