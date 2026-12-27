@@ -32,7 +32,7 @@ export const KOK_ATLAS=[
   disk:'C4–C5 diski / forameni',
   kural:'C4–C5 posterolateral disk fıtığı veya unkovertebral osteofit C5 kökünü sıkıştırır.',
   miyotom:'Omuz abdüksiyonu ve dış rotasyonu; dirsek fleksiyonuna başlangıç katkısı',
-  kaslar:['M. deltoideus (n. axillaris, C5–C6)','M. supraspinatus & M. infraspinatus (n. suprascapularis, C5–C6)','M. biceps brachii (n. musculocutaneus, C5–C6)','M. rhomboideus (n. dorsalis scapulae, C5 — kök düzeyini pleksustan ayırır!)'],
+  kaslar:['M. deltoideus & M. teres minor (n. axillaris, C5–C6)','M. supraspinatus & M. infraspinatus (n. suprascapularis, C5–C6)','M. biceps brachii (n. musculocutaneus, C5–C6)','M. rhomboideus (n. dorsalis scapulae, C5 — kök düzeyini pleksustan ayırır!)'],
   dermatom:'Deltoid dış yüzü ("alay rozeti / aşı yeri") ve üst kol anterolateral yüzü',
   otonomNokta:'Deltoid tüberkül üzeri lateral kol derisi',
   refleks:'Biseps refleksi (C5–C6, ana katkı C5)',
