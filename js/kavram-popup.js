@@ -440,7 +440,11 @@ export function yapiGorselleri(key){
 }
 
 // ---- Popup DOM ve Durum Yönetimi ----
-let ortu=null,kutu=null,sonOdak=null,aktifDurum=null;
+// Pencereler yığındır: pencere içindeki bir kavrama ya da yapıya dokununca yenisi ÜSTE açılır ve bir alttakinden %10 küçüktür
+// (alttakinin kenarı görünür kalır). ×, Esc ya da dışarı dokunmak yalnız en üsttekini kapatır; alttaki, bırakıldığı sekme ve
+// kaydırma konumuyla geri gelir. kutu ve aktifDurum her zaman en üstteki katmanı gösterir; alt katmanlar yigin'da bekler.
+let ortu=null,kutu=null,sonOdak=null,aktifDurum=null;const yigin=[];
+const OLCEK=.9;
 
 function kur(){
  if(ortu)return;
@@ -448,14 +452,15 @@ function kur(){
  ortu.id='kavram-ortu';
  ortu.className='kvp-ortu';
  ortu.hidden=true;
- ortu.innerHTML='<div class="kvp" role="dialog" aria-modal="true" aria-labelledby="kvp-baslik"></div>';
+ ortu.innerHTML='<div class="kvp" role="dialog" aria-modal="true"></div>';
  document.body.append(ortu);
  kutu=$('.kvp',ortu);
 
  ortu.addEventListener('click',e=>{
   const q=s=>e.target.closest(s);
   let b;
-  if(e.target===ortu||q('[data-kvp-kapat]')){kavramKapat();return}
+  if(e.target===ortu||q('button[data-kvp-kapat]')){kavramGeri();return}
+  if(q('[data-kvp-kapat]')){kavramKapat();return}
   if(b=q('[data-kvp-sek]')){
    aktifDurum.sek=+b.dataset.kvpSek;
    yenidenCiz();
@@ -511,7 +516,7 @@ function yenidenCiz(){
   kutu.innerHTML=`<header class="kvp-bas">
    <div>
     <p class="kvp-ust"><span class="kvp-rozet">${esc(tur.ad)}</span><span>${esc(bolgeAd)}</span></p>
-    <h3 id="kvp-baslik">${esc(k.ad)}</h3>
+    <h3>${esc(k.ad)}</h3>
     ${k.en?`<p class="kvp-en" lang="en">${esc(k.en)}</p>`:''}
    </div>
    <button type="button" class="kapat kvp-kapat" data-kvp-kapat aria-label="Kapat">×</button>
@@ -545,7 +550,7 @@ function yenidenCiz(){
   kutu.innerHTML=`<header class="kvp-bas">
    <div>
     <p class="kvp-ust"><span class="kvp-rozet">Anatomik Yapı · ${esc(KAT[y.katman]||y.katman||'Yapı')}</span></p>
-    <h3 id="kvp-baslik">${esc(y.ad)}</h3>
+    <h3>${esc(y.ad)}</h3>
     ${y.en?`<p class="kvp-en" lang="en">${esc(y.en)}</p>`:''}
    </div>
    <button type="button" class="kapat kvp-kapat" data-kvp-kapat aria-label="Kapat">×</button>
@@ -568,34 +573,47 @@ function yenidenCiz(){
  }
 }
 
-export function kavramAc(id,tetik){
- if(!KAVRAM[id])return false;
+// Açık pencerenin içinden mi çağrıldı? Öyleyse yeni katman üste eklenir; değilse yığın sıfırlanıp tek pencere açılır.
+function ac(durum,tetik){
  kur();
  if(ortu.hidden)sonOdak=tetik||document.activeElement;
- aktifDurum={tip:'kavram',id,sek:0,isaret:true};
+ const icten=!ortu.hidden&&tetik&&kutu.contains?.(tetik);
+ if(icten&&aktifDurum.tip===durum.tip&&aktifDurum.id===durum.id)return true; // pencere kendi konusuna bağlantı veriyorsa yeni kat açılmaz
+ if(icten){
+  yigin.push({el:kutu,durum:aktifDurum,odak:tetik});kutu.inert=true;kutu.classList.add('kvp-alt-kat');
+  kutu=document.createElement('div');kutu.className='kvp';kutu.setAttribute('role','dialog');kutu.setAttribute('aria-modal','true');
+  kutu.style.setProperty('--kv-olcek',(OLCEK**yigin.length).toFixed(4));ortu.append(kutu);
+ }else altlariSil();
+ aktifDurum=durum;
  yenidenCiz();
+ kutu.setAttribute?.('aria-label',$('h3',kutu)?.textContent||'Kavram');
  ortu.hidden=false;
  $('.kvp-kapat',kutu)?.focus({preventScroll:true});
  return true;
 }
+function altlariSil(){while(yigin.length){kutu.remove();kutu=yigin.pop().el}kutu.inert=false;kutu.classList?.remove('kvp-alt-kat')}
 
-export function yapiDetayAc(key,tetik){
- if(!YAPI[key])return false;
- kur();
- if(ortu.hidden)sonOdak=tetik||document.activeElement;
- aktifDurum={tip:'yapi',id:key,sek:0,isaret:true};
- yenidenCiz();
- ortu.hidden=false;
- $('.kvp-kapat',kutu)?.focus({preventScroll:true});
- return true;
-}
+export function kavramAc(id,tetik){return KAVRAM[id]?ac({tip:'kavram',id,sek:0,isaret:true},tetik):false}
 
+export function yapiDetayAc(key,tetik){return YAPI[key]?ac({tip:'yapi',id:key,sek:0,isaret:true},tetik):false}
+
+/** Bütün katmanları kapatır (sayfa değişimi, pencereden başka sayfaya giden bağlantı). */
 export function kavramKapat(){
  if(!ortu||ortu.hidden)return false;
+ altlariSil();
  ortu.hidden=true;
  kutu.innerHTML='';
  aktifDurum=null;
  sonOdak?.focus?.({preventScroll:true});
+ return true;
+}
+
+/** Yalnız en üstteki pencereyi kapatır; altında pencere varsa o geri gelir (×, Esc, dışarı dokunma). */
+export function kavramGeri(){
+ if(!ortu||ortu.hidden)return false;
+ if(!yigin.length)return kavramKapat();
+ const k=yigin.pop();kutu.remove();kutu=k.el;aktifDurum=k.durum;kutu.inert=false;kutu.classList.remove('kvp-alt-kat');
+ (k.odak?.isConnected?k.odak:$('.kvp-kapat',kutu))?.focus({preventScroll:true});
  return true;
 }
 

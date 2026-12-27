@@ -1,6 +1,7 @@
 // Pano'daki "Son eklenenler" kutusunun içeriği. Yeni bir tur eklenince id'yi değiştir: kutu herkese yeniden görünür.
 // yol: sayfa adresi · palet: true ise klinik arama penceresini açar. Metinler kullanıcıya dönük, kısa ve somut.
-export const YENILIK={id:'2026-12-26',baslik:'Son eklenenler',tarih:'26 Aralık',madde:[
+export const YENILIK={id:'2026-12-27',baslik:'Son eklenenler',tarih:'27 Aralık',madde:[
+ {ad:'Derse git: yan pencere',ne:'Video izlerken “Derse git” artık sayfayı değiştirmez: ders ekranın yüzde kırkında, videonun yanında açılır. İstersen tam ekran yap ya da “Sayfada aç” de.',yol:'#/video'},
  {ad:'İlaçlar',ne:'Kenar çubuğunda yeni bölüm: romatoloji ve FTR ilaçları. Her kart niçin, ne zaman, başlamadan önce, doz, izlem, yan etki sırasını izler. “Hastamda” süzgeci uygun olmayanları ayırır.',yol:'#/ilac'},
  {ad:'Rehabilitasyon',ne:'Fizik tedavi ajanları ve egzersiz: parametreler, akımın dalga biçimi, ısının derinliği, kontrendikasyon ve istem örneği.',yol:'#/rehab'},
  {ad:'Hastalıklar: örnek anamnez notu',ne:'Anamnez notunun altında 110 hastalık. Ara, birine dokun: anamnezin on bölümüne dizilmiş örnek bir hasta notu yan pencerede açılır; tam ekran yapabilirsin.',yol:'#/anamnez'},

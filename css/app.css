@@ -170,7 +170,7 @@ body.mm-zen #is{padding:0!important;background:var(--ortu-0)}
 
 /* Görselli Kavram & Yapı Modalı */
 .kvp-ortu{position:fixed;inset:0;z-index:56;background:var(--ortu-ortu);backdrop-filter:blur(4px);display:grid;place-items:center;padding:clamp(.55rem,2vw,1.25rem)}
-.kvp{--kv-renk:var(--patoloji);width:min(940px,calc(100vw - 1.1rem));max-height:min(90dvh,860px);overflow:auto;background:var(--kagit);color:var(--yazi);border:2px solid var(--ortu);border-radius:14px;box-shadow:0 32px 80px rgba(0,0,0,.62)}
+.kvp{--kv-renk:var(--patoloji);grid-area:1/1;width:max(min(300px,100%),calc(min(940px,100vw - 1.1rem)*var(--kv-olcek,1)));max-height:calc(min(90dvh,860px)*var(--kv-olcek,1));transition:filter .2s;overflow:auto;background:var(--kagit);color:var(--yazi);border:2px solid var(--ortu);border-radius:14px;box-shadow:0 32px 80px rgba(0,0,0,.62)}
 .kvp-bas{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;background:linear-gradient(135deg,var(--ortu),var(--ortu-baslik));color:#fff;padding:.95rem 1.25rem;border-bottom:3px solid var(--kv-renk)}
 .kvp-ust{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:0 0 .3rem;font-size:.78rem;color:var(--acik2);font-weight:650}
 .kvp-rozet{background:var(--kv-renk);color:#fff;padding:.14rem .52rem;border-radius:999px;font-size:.73rem;font-weight:750;letter-spacing:.03em;text-transform:uppercase}
@@ -272,3 +272,13 @@ body.mm-zen #is{padding:0!important;background:var(--ortu-0)}
 
 /* Klinik eğitmen paneli kaldırıldı (js/app.js acik()). */
 #ust .panel-d,#sag-kulak,#sag,[data-k=sag]{display:none!important}body #yukari{right:28px}
+/* ---- Ders penceresi (js/ders.js dersPencere): yüzde kırk yan pencere, tam ekran olur; kavram pencerelerinin (50+) altında kalır ---- */
+.dp{position:fixed;z-index:40;top:0;right:0;bottom:0;width:40vw;min-width:min(100vw,380px);display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);background:var(--levha);color:var(--yazi);border-left:1px solid var(--cizgi-koyu);box-shadow:-18px 0 50px #0000003d;outline:0;animation:dp-gir .32s cubic-bezier(.32,.72,0,1) both;transition:width .28s cubic-bezier(.32,.72,0,1)}.dp.tam{width:100vw;border-left:0}
+@keyframes dp-gir{from{transform:translateX(100%)}}@keyframes dp-cik{from{transform:translateY(100%)}}
+.dp-cub{display:flex;align-items:center;gap:.5rem;min-width:0;padding:.55rem .6rem .55rem 1rem;background:var(--ortu);color:var(--acik)}.dp-cub>b{margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.95rem}
+.dp-cub button,.dp-cub a{flex:none;display:grid;place-items:center;min-height:40px;border:1px solid #f3ead355;border-radius:8px;background:none;color:var(--acik);padding:0 .8rem;font-size:.88rem;text-decoration:none;white-space:nowrap}.dp-cub button:hover,.dp-cub a:hover{background:#ffffff18}.dp-cub .dp-x{width:40px;padding:0;font-size:1.4rem;line-height:1}
+.dp-govde{min-width:0;overflow:auto;overscroll-behavior:contain;padding:1.1rem clamp(1rem,2.4vw,2.2rem) 2rem;container-type:inline-size;scroll-padding-top:1rem}.dp-govde>.ders{max-width:1240px;margin:auto}.dp .gercek{display:none}
+@media(max-width:760px){.dp{top:auto;left:0;width:100vw;min-width:0;height:60dvh;border-left:0;border-top:1px solid var(--cizgi-koyu);border-radius:16px 16px 0 0;overflow:hidden;box-shadow:0 -18px 50px #0000003d;animation-name:dp-cik;transition:height .28s cubic-bezier(.32,.72,0,1)}.dp.tam{height:100dvh;border-radius:0}}
+@media(prefers-reduced-motion:reduce){.dp{animation:none;transition:none}}
+/* Kavram pencereleri yığını (js/kavram-popup.js): üstteki her katman alttakinden %10 küçük; alt katman soluk ve dokunulmaz bekler */
+.kvp.kvp-alt-kat{filter:brightness(.55);overflow:hidden}.kvp+.kvp{animation:kvp-kat .22s cubic-bezier(.32,.72,0,1) both}@keyframes kvp-kat{from{opacity:0;transform:scale(.96)}}@media(prefers-reduced-motion:reduce){.kvp+.kvp{animation:none}.kvp{transition:none}}
