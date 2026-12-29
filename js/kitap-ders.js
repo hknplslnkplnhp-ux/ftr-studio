@@ -5,7 +5,7 @@
 import {$,$$,esc,karis,bildir} from './ortak.js';
 import {cevap} from './depo.js';
 import {pdfDizinCoz,sutunKes} from './kitap-motor.js';
-import {sayfaBagla} from './kitap-sayfa.js';
+import {sayfaBagla,csSatirlar} from './kitap-sayfa.js';
 export const DERSLER=[43];
 const norm=s=>String(s??'').toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').replace(/[^a-z0-9]+/g,' ').trim();
 
@@ -134,12 +134,14 @@ async function fotoCiz(kap,no,degisti){let liste=[],adres=[];SAYFA.no=no;const b
   if(x=e.target.closest('[data-fsil]')){if(!confirm('Bu fotoğraf silinsin mi?'))return;await is('readwrite',s=>s.delete(+x.dataset.fsil));await ciz()}});
  SAYFA.ciz=ciz;await ciz();return()=>{document.removeEventListener('paste',yapis);if(SAYFA.ciz===ciz)SAYFA.ciz=null;bos()}}
 
-// ---------- bölüm içi anlık arama (başlığın sağı): sayfa fotoğraflarının metni + ders özü ----------
+// ---------- bölüm içi anlık arama (başlığın sağı): hazırlanan çalışma notları + sayfa fotoğraflarının metni + ders özü ----------
 const dersMetni=D=>!D?[]:[...D.ozet.map(t=>['Öz',t]),...D.hedef.flatMap(h=>[[h.ad,h.ne],...h.ilac.map(i=>[h.ad+' · '+i[0],`${i[0]}: ${i[1]}. ${i[2]}`]),...h.uyari.map(t=>[h.ad+' · Dikkat',t]),...h.inci.map(t=>[h.ad+' · Akılda kalsın',t])]),...D.karar.flatMap(c=>c.secenek.map(([a,ad])=>[c.ad,a+': '+ad.join(' ')]).concat([[c.ad,c.not]])),...D.kutu.flatMap(([a,m])=>m.map(t=>[a,t]))];
-function aramaBagla(k,D){const kutu=$('.kt-ara',k);if(!kutu)return;const g=$('input',kutu),s=$('.kt-ara-s',kutu),ders=dersMetni(D);let son=[];
+function aramaBagla(k,D,cs){const kutu=$('.kt-ara',k);if(!kutu)return;const g=$('input',kutu),s=$('.kt-ara-s',kutu),ders=dersMetni(D);let son=[];
  const pop=(baslik,ic,sonra)=>{let d=$('dialog.kt-pop',k);if(!d){d=document.createElement('dialog');d.className='kt-pop';k.append(d);d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-pop-x]'))d.close()})}d.innerHTML=`<header><b>${baslik}</b><button type="button" class="dg" data-pop-x>Kapat</button></header><div class="kt-pop-ic">${ic}</div>`;d.showModal();sonra?.(d)};
  const ara=()=>{const q=g.value.trim();if(q.length<2){s.hidden=true;s.innerHTML='';return}son=[];const soz=norm(q).split(' ').filter(w=>w.length>=2);
   SAYFA.liste.forEach((f,fi)=>{if(!f.satir)return;const st=f.satir.map(x=>x[0]);for(const r of satirAra(st,q,4))son.push({tur:'foto',fi,i:r.i,puan:r.puan,eksik:r.eksik,et:`Sayfa fotoğrafı ${fi+1}`,t:[st[r.i-1],st[r.i],st[r.i+1]].filter(Boolean).join(' ')})});
+  // hazırlanan çalışma notları: temiz metin olduğu için fotoğraf eşleşmesinin önüne geçer
+  for(const f of SAYFA.liste){if(!f.cs?.bloklar?.length)continue;const st=csSatirlar(f.cs);for(const r of satirAra(st.map(x=>x.t),q,4))son.push({tur:'not',fid:f.id,bi:st[r.i].bi,j:st[r.i].j,puan:r.puan+2,eksik:r.eksik,et:'Çalışma notu'+(st[r.i].ust?' · '+st[r.i].ust:''),t:st[r.i].t})}
   for(const r of satirAra(ders.map(x=>x[1]),q,6))son.push({tur:'ders',i:r.i,puan:r.puan-1,eksik:r.eksik,et:'Ders özü · '+ders[r.i][0],t:ders[r.i][1]});
   son.sort((a,b)=>b.puan-a.puan);son=son.slice(0,9);const bekleyen=SAYFA.liste.filter(f=>!f.satir).length;s.hidden=false;
   s.innerHTML=(son.length?son.map((r,n)=>`<button type="button" data-ara="${n}"><small>${esc(r.et)}${r.eksik.length?` · geçmeyen: ${esc(r.eksik.join(', '))}`:''}</small><span>${isaretle(r.t.length>230?r.t.slice(0,230)+'…':r.t,soz)}</span></button>`).join(''):'<p>Bu bölümde eşleşme yok.</p>')+
@@ -148,6 +150,7 @@ function aramaBagla(k,D){const kutu=$('.kt-ara',k);if(!kutu)return;const g=$('in
  g.addEventListener('keydown',e=>{if(e.key==='Escape'){s.hidden=true;g.blur()}else if(e.key==='Enter'){e.preventDefault();$('[data-ara]',s)?.click()}});
  document.addEventListener('pointerdown',e=>{if(!kutu.contains(e.target))s.hidden=true});
  s.addEventListener('click',e=>{const b=e.target.closest('[data-ara]');if(!b)return;const r=son[+b.dataset.ara],soz=norm(g.value).split(' ').filter(w=>w.length>=2);s.hidden=true;
+  if(r.tur==='not')return cs?.git(r.fid,r.bi,r.j);
   if(r.tur==='ders')return pop(esc(r.et),`<p class="kt-pop-metin">${isaretle(r.t,soz)}</p>`);
   const f=SAYFA.liste[r.fi],[,x0,y0,x1,y1]=f.satir[r.i],yuz=v=>(v*100).toFixed(2)+'%';
   pop(`${esc(r.et)} <small>${isaretle(f.satir[r.i][0],soz)}</small>`,`<div class="kt-pop-res"><img src="${SAYFA.adres[r.fi]}" alt=""><i style="left:${yuz(Math.max(0,x0-.01))};top:${yuz(Math.max(0,y0-.006))};width:${yuz(x1-x0+.02)};height:${yuz(y1-y0+.012)}"></i></div>`,d=>{const im=$('img',d),git=()=>$('i',d).scrollIntoView({block:'center'});im.complete?git():im.addEventListener('load',git,{once:true})})})}
@@ -156,4 +159,4 @@ export async function dersBagla(k,no){const dy=$('.kt-ders-yer',k),fy=$('.kt-fot
  let veri=null;if(dy&&DERSLER.includes(no)){try{const{DERS}=await import(`../data/kitap-ders-${no}.js`);veri=DERS;dersCiz(dy,DERS)}catch(x){console.error(x);dy.innerHTML='<p class="kt-alt">Ders yüklenemedi.</p>'}}
  else if(dy)dy.innerHTML='<h2>Çalış</h2><p class="kt-alt">Bu bölümün etkileşimli dersi henüz hazırlanmadı. Sayfaların fotoğraflarını Claude’a gönderince hazırlanır.</p>';
  const cy=$('.kt-cs-yer',k),cs=cy?sayfaBagla(cy,no,{kaydet:fotoKaydet,tazele:()=>SAYFA.ciz?.()}):null;
- if(fy)bos=await fotoCiz(fy,no,l=>cs?.ciz(l));aramaBagla(k,veri);return()=>bos?.()}
+ if(fy)bos=await fotoCiz(fy,no,l=>cs?.ciz(l));aramaBagla(k,veri,cs);return()=>bos?.()}

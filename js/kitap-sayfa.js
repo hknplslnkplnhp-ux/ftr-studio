@@ -89,11 +89,15 @@ export function terimBilgi(liste,terim,{enCok=6}={}){const k=kucuk(terim),var_=x
 const yaz=(t,o)=>o.vurgu?vurgula(t,o.vurgu):esc(t);
 const hucre=(k,t,o)=>o.dugme===false?`<span class="cs-y">${yaz(t,o)}</span>`:`<button type="button" class="cs-m${o.acik?.has(k)?' acik':''}" data-m="${esc(k)}" aria-pressed="${!!o.isaret?.has(k)}"><span>${esc(t)}</span></button>`;
 const blokHtml=(b,bi,o)=>{const k=j=>`${o.id}:${bi}:${j}`;
- return b.tur==='baslik'?`<h4>${esc(b.metin)}</h4>`:b.tur==='paragraf'?`<p>${yaz(b.metin,o)}</p>`
- :b.tur==='madde'?`${b.baslik?`<h4>${esc(b.baslik)}</h4>`:''}<ul>${b.maddeler.map((m,j)=>`<li>${hucre(k(j),m,o)}</li>`).join('')}</ul>`
- :b.tur==='kutu'?`<aside class="cs-kutu">${b.baslik?`<b>${esc(b.baslik)}</b>`:''}<p>${yaz(b.metin,o)}</p></aside>`
- :b.tur==='tablo'?`<figure class="cs-tablo">${b.baslik?`<figcaption>${esc(b.baslik)}</figcaption>`:''}<div><table><thead><tr>${b.sutun.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${(a=>b.satir.map((r,ri)=>`<tr>${r.map((c,ci)=>ci!==a?`<td>${c?hucre(k(ri+'.'+ci),c,o):''}</td>`:`<th scope="row">${yaz(c,o)}</th>`).join('')}</tr>`).join(''))(anahtarSutun(b))}</tbody></table></div></figure>`:''};
+ return b.tur==='baslik'?`<h4 data-b="${bi}">${esc(b.metin)}</h4>`:b.tur==='paragraf'?`<p data-b="${bi}">${yaz(b.metin,o)}</p>`
+ :b.tur==='madde'?`${b.baslik?`<h4>${esc(b.baslik)}</h4>`:''}<ul data-b="${bi}">${b.maddeler.map((m,j)=>`<li>${hucre(k(j),m,o)}</li>`).join('')}</ul>`
+ :b.tur==='kutu'?`<aside class="cs-kutu" data-b="${bi}">${b.baslik?`<b>${esc(b.baslik)}</b>`:''}<p>${yaz(b.metin,o)}</p></aside>`
+ :b.tur==='tablo'?`<figure class="cs-tablo" data-b="${bi}">${b.baslik?`<figcaption>${esc(b.baslik)}</figcaption>`:''}<div><table><thead><tr>${b.sutun.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${(a=>b.satir.map((r,ri)=>`<tr>${r.map((c,ci)=>ci!==a?`<td>${c?hucre(k(ri+'.'+ci),c,o):''}</td>`:`<th scope="row">${yaz(c,o)}</th>`).join('')}</tr>`).join(''))(anahtarSutun(b))}</tbody></table></div></figure>`:''};
 export const csHtml=(cs,o={})=>(cs?.bloklar||[]).map((b,bi)=>blokHtml(b,bi,{id:0,...o})).join('');
+/** Bölüm içi arama için notun satırları: [{t: aranacak metin, ust: nerede, bi: blok sırası, j: blok içindeki sıra}]. Tablo satırı "sütun adı: değer" çiftleriyle yazılır; böylece "golimumab doz" gibi aramalar da bulur. */
+export function csSatirlar(cs){const l=[];(cs?.bloklar||[]).forEach((b,bi)=>{const ust=b.baslik||cs.baslik||'';
+  if(b.tur==='baslik')l.push({t:b.metin,ust:cs.baslik||'',bi,j:0});else if(b.tur==='paragraf'||b.tur==='kutu')l.push({t:b.metin,ust,bi,j:0});
+  else if(b.tur==='madde')b.maddeler.forEach((m,j)=>l.push({t:m,ust,bi,j}));else if(b.tur==='tablo')b.satir.forEach((r,j)=>l.push({t:r.map((c,i)=>c?`${b.sutun[i]}: ${c}`:'').filter(Boolean).join(' · '),ust,bi,j}))});return l}
 /** Soru üretir (saf). Tablo: satırın ilk hücresi verilir, bir sütunun değeri sorulur (o sütunda en az 3 farklı değer varsa).
  *  Tablo sorusunda verilen şey anahtar sütundaki değerdir (anahtarSutun); anahtarı tablo içinde yinelenen satır atlanır.
  *  Madde: bir madde verilir, hangi başlığın altında olduğu sorulur (en az 3 farklı başlık varsa). Dönen: [{s, ek, d, y:[3 yanlış]}], en çok `adet`. */
@@ -265,4 +269,7 @@ export function sayfaBagla(kap,no,{kaydet,tazele}){let liste=[],calisiyor=false,
   const pen=is==='ac'?window.open('','_blank'):null;x.disabled=true;let b=null;try{b=await csPdf(no,liste)}catch(h){console.error(h)}x.disabled=false;
   if(!b){pen?.close();return bildir('PDF üretilemedi.')}const adres=URL.createObjectURL(b);setTimeout(()=>URL.revokeObjectURL(adres),6e5);
   if(pen)pen.location.href=adres;else{const a=document.createElement('a');a.href=adres;a.download=`bolum-${no}-calisma.pdf`;document.body.append(a);a.click();a.remove();bildir(`bolum-${no}-calisma.pdf indirildi.`)}});
- ciz();return{ciz(l){for(const f of l){const e=liste.find(x=>x.id===f.id);if(e?.cs&&!f.cs)f.cs=e.cs}liste=l;if(!calisiyor)ciz()}}}
+ /** Aramadan gelinir: Oku kipine geçer, notun o satırına kaydırır ve kısa süre çerçeveyle gösterir. */
+ const git=(fid,bi,j=0)=>{if(kip!=='oku'){pencereKapat();kip='oku';ciz()}const b=kap.querySelector(`#cs-b-${fid} [data-b="${bi}"]`);if(!b)return;const hedef=(b.tagName==='UL'?b.children[j]:b.tagName==='FIGURE'?b.querySelectorAll('tbody tr')[j]:null)||b;
+  hedef.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});hedef.classList.add('cs-bul');setTimeout(()=>hedef.classList.remove('cs-bul'),2600)};
+ ciz();return{git,ciz(l){for(const f of l){const e=liste.find(x=>x.id===f.id);if(e?.cs&&!f.cs)f.cs=e.cs}liste=l;if(!calisiyor)ciz()}}}
