@@ -1,0 +1,52 @@
+// Lomber mindmap'i (19.12.2026). Şema: data/mindmap.js başındaki açıklama. Sayılar yalnız uygulamanın kanit alanlarındaki PubMed özetlerinden (data/kaynaklar.js).
+// Harita noktaları: js/beden.js YER adları; satır sırası nokta numaralarıyla aynıdır.
+export const MM={
+  baslik:'Lomber omurga muayenesi',alt:'Hızlı tekrar ve klinik Tipps',motto:'Önce kırmızı bayrak, sonra kök, sonra mekanik.',
+  dallar:[
+   {ad:'Ağrının yerinden tanıya',renk:'#ff9b54',tur:'harita',
+    satir:[{yer:'Kasık',tani:'Üst lomber kök (L1–L2) · kalça eklemini ayır',test:['femoral','fadir'],nokta:'kasik'},
+     {yer:'Ön uyluk, diz önü',tani:'Orta lomber kök (L3–L4) radikülopatisi',test:['femoral','Patella refleksi'],nokta:'uyluk_on'},
+     {yer:'Uyluk ve bacak dış yüzü',tani:'L5 radikülopatisi · trokanter ağrısını ayır',test:['slr','slump','Başparmak ekstansiyonu'],nokta:['on',37,160]},
+     {yer:'Gluteal, bacak arkası, dizin altı',tani:'S1 radikülopatisi · disk hernisi',test:['slr','capraz_slr','Aşil refleksi'],nokta:'baldir'},
+     {yer:'Bel, gluteale yayılan, dizin üstü',tani:'Faset · nonspesifik mekanik bel ağrısı · SİE',test:['santralizasyon','kemp','thigh_thrust'],nokta:'lomber'}],
+    tipp:['Dizin altına inen, dermatoma uyan bacak ağrısı <b>radikülopatiyi</b>; dizin üstünde kalan yaygın ağrı daha çok <b>refere (somatik)</b> ağrıyı düşündürür.']},
+   {ad:'Nörodinamik testler',renk:'#b49cff',tur:'formul',
+    satir:[{test:'slr',formul:['Sırtüstü','Diz düz','Kalça fleksiyonu'],amac:'L4–S1 kökleri ve siyatik sinir gerilimi'},
+     {test:'slump',formul:['Gövde ve boyun fleksiyonu','Diz ekstansiyonu','Dorsifleksiyon'],amac:'Tüm nöral hattın gerilimi'},
+     {test:'capraz_slr',formul:['Sağlam bacakta SLR'],amac:'Ağrılı bacakta belirti → disk hernisi'},
+     {test:'femoral',formul:['Yüzüstü','Diz fleksiyonu','± Kalça ekstansiyonu'],amac:'L2–L4 kökleri ve femoral sinir'}],
+    tipp:['Pozitif yanıt, arka uyluk gerginliği değil <b>hastanın tanıdığı bacak ağrısıdır</b>.','Slump’ta boyun ekstansiyona alınınca belirti azalıyorsa (<b>yapısal ayrım</b>) kaynak nöraldir.']},
+   {ad:'Kök taraması: kas · duyu · refleks',renk:'#ff6fa3',tur:'liste',
+    satir:[{test:'L2',hedef:'Kalça fleksiyonu · kasık ve uyluk önü duyusu'},
+     {test:'L3',hedef:'Diz ekstansiyonu · uyluk ön-iç yüz duyusu · patella refleksi'},
+     {test:'L4',hedef:'Ayak bileği dorsifleksiyonu · bacak iç yüzü duyusu · patella refleksi'},
+     {test:'L5',hedef:'Başparmak ekstansiyonu, topukta yürüme · ayak sırtı duyusu'},
+     {test:'S1',hedef:'Plantar fleksiyon, parmak ucunda yürüme · ayak dış kenarı duyusu · Aşil refleksi'}],
+    tipp:['Kas gücü, duyu ve refleksi <b>iki taraflı karşılaştır</b>; tek bulgu değil, aynı köke uyan bulgu kümesi anlamlıdır.']},
+   {ad:'Mekanik ağrı kaynağı',renk:'#3fd0c9',tur:'akis',
+    adim:[{ne:'santralizasyon',bul:'Tekrarlı harekette ağrı bele çekiliyor mu, bacağa mı yayılıyor?'},{ne:'kemp',bul:'Ekstansiyon + rotasyonla lokal bel ağrısı → faset'},
+     {ne:'lomber_pa',bul:'Segmental ağrı ve hareketlilik'},{ne:'prone_instabilite',bul:'Kas kasılınca ağrı azalıyorsa → stabilizasyona yanıt'}],
+    tipp:['Santralizasyon <b>özgül</b>, tarama gücü düşük; ağrının <b>periferleşmesi</b> o hareket yönünü durdurma işaretidir.'], // diskografi referansı: özgüllük %94, LR+ 6,9 — PMID 15996606 (kanit: santralizasyon)
+    denklem:{arti:['Bacak ağrısı tekrarlı hareketle bele çekiliyor','Yön tercihi var'],sonuc:'Santralizasyon: olumlu prognoz'}}, // prognostik etken: PMID 30273918
+   {ad:'Mekanik mi, inflamatuvar mı?',renk:'#ff8f7a',tur:'liste',
+    satir:[{test:'schober',hedef:'Lomber fleksiyon açıklığı; aksiyel spondiloartrit izlemi'},
+     {test:'Genç yaş, sinsi başlangıç',hedef:'İnflamatuvar bel ağrısı ipucu'},
+     {test:'Gece ağrısı, sabah tutukluğu',hedef:'Hareketle azalır, dinlenmeyle geçmez'},
+     {test:'Hareketle artan ağrı',hedef:'Dinlenmeyle azalıyorsa mekanik bel ağrısı'}],
+    tipp:['Mekanik ağrı hareketle artar, dinlenmeyle azalır; inflamatuvar ağrı <b>tam tersi</b> davranır → romatolojik değerlendirme.']},
+   {ad:'SLR · Çapraz SLR',renk:'#f2c94c',tur:'kiyas',
+    ust:'SLR = duyarlı · Çapraz SLR = özgül',
+    motto:'Negatif SLR olasılığı düşürür; pozitif çapraz SLR güçlendirir.',
+    sol:{test:'slr',yer:'Kaldırılan bacakta, dizin altına yayılan',suphe:'Lomber radikülopati'},sag:{test:'capraz_slr',yer:'Sağlam bacak kaldırılınca ağrılı bacakta',suphe:'Disk hernisi'},
+    tipp:['Cerrahi doğrulamalı meta-analizde SLR duyarlılığı <b>0,91</b>, özgüllüğü 0,26; çapraz SLR’de duyarlılık 0,29, özgüllük <b>0,88</b>.']}, // PMID 10788860 (Devillé 2000; kanit: slr, capraz_slr)
+   {ad:'Kauda ekuina',renk:'#6cb8ff',tur:'sayac',esik:1,
+    satir:[{test:'Eyer anestezisi',man:'Perine ve iç uyluk duyu kaybı'},{test:'Mesane bozukluğu',man:'Yeni retansiyon ya da inkontinans'},{test:'Barsak bozukluğu',man:'Fekal inkontinans, anal tonus kaybı'},
+     {test:'Bilateral siyatalji',man:'İki bacakta ağrı, uyuşma ya da güçsüzlük'},{test:'Cinsel işlev kaybı',man:'Yeni başlayan'}],
+    tipp:['<b>Tek bulgu yeterli</b>: muayeneyi uzatma, aynı gün acil sevk.','Kanser öyküsü, açıklanamayan kilo kaybı, ateş, ciddi travma → <b>ciddi patolojiyi</b> araştır.']}],
+  algoritma:{ad:'Poliklinik için hızlı muayene algoritması',adim:['Kırmızı bayrakları sorgula','Ağrı belde mi, dizin altında mı?','Postür ve yürüyüşü değerlendir','Aktif lomber hareketler','Tekrarlı hareket testi','Kas gücü, duyu, refleks','Nörodinamik testler','SİE ve kalçayı ayır','Bulguları sistematik kaydet'],yildiz:[6],uyari:[1]},
+  not:{ad:'Örnek normal lomber muayene notu',metin:'Lomber lordoz doğal, lateral kayma yok. Aktif lomber hareketler tam ve ağrısız; tekrarlı hareketlerle belirti değişimi yok. Alt ekstremite kas gücü L2–S1 bilateral 5/5, duyu doğal, patella ve Aşil refleksleri simetrik. SLR, slump ve yüzüstü diz bükme testleri bilateral negatif. Eyer anestezisi ve mesane-barsak yakınması yok.',dip:'Gerçek hastada yalnızca uyguladığın testleri kaydet; kauda ekuina sorgusunu negatifse de yaz.'},
+  tekrar:{ad:'Özellikle tekrar et',kart:[
+   {s:'Hangisi dışlar, hangisi doğrular: SLR mi, çapraz SLR mı?',c:'SLR <b>duyarlı</b>: negatifse radikülopati olasılığı düşer. Çapraz SLR <b>özgül</b>: pozitifse disk hernisini güçlü destekler.'},
+   {s:'Ön uyluk ağrısı + azalmış patella refleksi: hangi kök, hangi test?',c:'<b>L3–L4</b>. Yüzüstü diz bükme (femoral sinir gerilim) testi; SLR bu köklerde zayıf kalır.'},
+   {s:'Kauda ekuina şüphesinde ne yaparsın?',c:'Eyer anestezisi, yeni mesane / barsak bozukluğu, iki taraflı bacak belirtisi → <b>aynı gün acil sevk</b>.'}]},
+  son:'Temel lomber muayene tamamlandı.'};
