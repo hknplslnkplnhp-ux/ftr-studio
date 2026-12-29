@@ -1,6 +1,7 @@
 // Pano'daki "Son eklenenler" kutusunun içeriği. Yeni bir tur eklenince id'yi değiştir: kutu herkese yeniden görünür.
 // yol: sayfa adresi · palet: true ise klinik arama penceresini açar. Metinler kullanıcıya dönük, kısa ve somut.
-export const YENILIK={id:'2026-12-29',baslik:'Son eklenenler',tarih:'29 Aralık',madde:[
+export const YENILIK={id:'2026-12-30',baslik:'Son eklenenler',tarih:'29 Aralık',madde:[
+ {ad:'Ana kitap: bölüm dersi ve fotoğraflar',ne:'Her bölümde “Fotoğraf ekle”: sayfaları çek, bölümün altında dursun (yalnız bu cihazda). İlk etkileşimli ders hazır: Bölüm 43, Biyolojik Tedaviler. Hedefe dokun ilaçlarını gör, hastalıktan hedefe git, tüberküloz ve hepatit kararını adım adım ver, kendini sına.',yol:'#/kitap'},
  {ad:'Ana kitap',ne:'Kenar çubuğunda yeni bölüm: Fiziksel Tıp ve Rehabilitasyon kitabının dizini. Kaldığın sayfayı tut, bölümü bitti say, günlük hedef koy. Kitabın 60 karekodlu videosu burada: karekodun altındaki kodu yaz (67-4), video açılsın.',yol:'#/kitap'},
  {ad:'Anatomi: servikal, lomber ve sakral pleksus',ne:'Brakiyal pleksus dersinin aynısı öbür üç pleksus için de hazır: sesli anlatımla kurulan şema, Keşfet, Lezyon, Sına. 29 sinirin dosyası: kaslar, duyu alanı (bacak ve baş-boyun çizimi), seyir, muayene, ayırıcı tanı.',yol:'#/anatomi'},
  {ad:'Anatomi: brakiyal pleksus',ne:'Kenar çubuğunda yeni bölüm. İlk ders brakiyal pleksus: sesli anlatımla parça parça kurulan şema. Sinire dokun yolunu izle, bir yeri kes ve ne kaybolduğunu gör, sonra şemada göstererek kendini sına.',yol:'#/anatomi'},

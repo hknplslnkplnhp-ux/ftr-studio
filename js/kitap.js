@@ -7,6 +7,7 @@ import {BOLUMLER,B,V,VIDEOLAR,kisimAd,komsu,sureYaz,onar,durum,okunan,ozet,kalin
 import {$,$$,esc,bildir} from './ortak.js';
 import {cssYukle} from './daktilo.js';
 import {D,kaydet} from './depo.js';
+import {DERSLER,dersBagla} from './kitap-ders.js';
 
 const K=()=>{const s=D();if(!s.kitap||!s.kitap.b||!s.kitap.v)s.kitap=onar(s.kitap);return s.kitap};
 const yaz=()=>kaydet(true);
@@ -23,7 +24,7 @@ function sayfaKoy(no,s){const k=K(),b=B[no],x=k.b[no]??={d:null,s:null,z:0};cons
 // ---------- dizin ----------
 function satir(b,k){const d=durum(k,b.no),ok=okunan(k,b),y=b.uzunluk?Math.round(ok/b.uzunluk*100):d==='bitti'?100:0;
  return `<li class="kt-b" data-d="${d}"><a href="#/kitap/b/${b.no}"><b class="kt-no">${b.no}</b><span class="kt-ad">${esc(b.ad)}<small>${esc(b.yazar.join(', '))}</small></span>
-  <span class="kt-sf">${sf(b)}${b.uzunluk?` · ${b.uzunluk} sayfa`:''}${d==='okuyor'&&k.b[b.no]?.s?` · <b>kaldığın s. ${k.b[b.no].s}</b>`:''}</span>${videoRozet(b,k)}${d==='okuyor'?cubuk(y,`yüzde ${y}`):''}</a>
+  <span class="kt-sf">${sf(b)}${b.uzunluk?` · ${b.uzunluk} sayfa`:''}${d==='okuyor'&&k.b[b.no]?.s?` · <b>kaldığın s. ${k.b[b.no].s}</b>`:''}</span>${DERSLER.includes(b.no)?'<span class="kt-dr" title="Etkileşimli ders hazır">✦ ders</span>':''}${videoRozet(b,k)}${d==='okuyor'?cubuk(y,`yüzde ${y}`):''}</a>
   <button type="button" class="kt-tik" data-tik="${b.no}" aria-pressed="${d==='bitti'}" title="${d==='bitti'?'Bitti işaretini kaldır':'Bitti olarak işaretle'}" aria-label="Bölüm ${b.no} bitti">✓</button></li>`}
 const gecer=(b,k)=>(!suz.cilt||b.cilt===suz.cilt)&&(suz.tur==='hepsi'||(suz.tur==='video'?b.video.length>0:durum(k,b.no)===suz.tur));
 function liste(k){let h='';for(const[c,ilk,son]of KITAP.cilt){if(suz.cilt&&suz.cilt!==c)continue;const cb=BOLUMLER.filter(b=>b.cilt===c),co=ozet(k,cb);let ic='';
@@ -96,19 +97,20 @@ function bolum(k,no,kod){const b=B[no];if(!b){k.innerHTML=`<header class="sayfa"
     ${ust?`<input type="range" class="kt-kay" min="${b.sayfa}" max="${ust}" value="${Math.min(ust,s||b.sayfa)}" aria-label="Bölüm içinde sayfa">`:''}<span class="kt-alt">${b.uzunluk?`${okunan(ks,b)} / ${b.uzunluk} sayfa`:'Bitiş sayfası bilinmiyor (sıradaki bölüm eksik sayfada).'}</span></div>`:'<p class="kt-alt">Bu bölümün sayfa numarası eksik içindekiler sayfasında.</p>'}`};
  const videoCiz=acik=>{const y=$('.kt-vl',k);if(y)y.innerHTML=b.video.map(v=>videoKart(v,ks,acik)).join('');const o=$('.kt-vo',k);if(o)o.textContent=`${b.video.filter(v=>ks.v[v.kod]).length} / ${b.video.length} izlendi`};
  k.innerHTML=`<p class="yol"><a href="#/kitap">Ana kitap</a> › Cilt ${b.cilt} › Kısım ${b.kisim}${kisimAd(b.kisim)?' · '+esc(kisimAd(b.kisim)):''}</p>
-  <header class="sayfa kt-bas"><p class="kt-dev">${b.no}</p><div><h1>${esc(b.ad)}</h1><p>${esc(b.yazar.map(y=>'Dr. '+y).join(', '))} · ${sf(b)}${b.uzunluk?` · ${b.uzunluk} sayfa`:''}</p></div></header>
+  <header class="sayfa kt-bas"><p class="kt-dev">${b.no}</p><div><h1>${esc(b.ad)}</h1><p>${esc(b.yazar.map(y=>'Dr. '+y).join(', '))} · ${sf(b)}${b.uzunluk?` · ${b.uzunluk} sayfa`:''}</p></div><div class="kt-ara"><label for="kt-ara-g">Bu bölümde ara</label><input id="kt-ara-g" type="search" autocomplete="off" spellcheck="false" placeholder="örn. IL-17 yan etki"><div class="kt-ara-s" hidden></div></div></header>
   <section class="kt-durum" aria-label="Okuma durumu"></section>
   ${b.video.length?`<section class="kt-video"><h2>Videolar <small class="kt-vo"></small></h2><div class="kt-oynat-yer"></div><div class="kt-vl"></div></section>`:''}
+  <section class="kt-ders-yer kd"></section><section class="kt-foto-yer kd"></section>
   <section class="kt-not"><h2>Notum</h2><textarea rows="5" placeholder="Bu bölümden aklında kalması gerekenler, sayfa numarasıyla…" aria-label="Bölüm notu">${esc(D().not['kt:'+no]||'')}</textarea></section>
   <section class="kt-bag"><h2>Uygulamada</h2><p>${kopru.map(([,h,ad])=>`<a class="dg ikincil" href="${h}">${esc(ad)}</a>`).join(' ')} <a class="dg ikincil" href="#/ara/${encodeURIComponent(b.ad.split(/[:;,(]/)[0].trim())}">“${esc(b.ad.split(/[:;,(]/)[0].trim())}” için uygulamada ara</a></p></section>
   <nav class="kt-gez" aria-label="Bölümler arası">${once?`<a href="#/kitap/b/${once.no}">‹ ${once.no}. ${esc(once.ad)}</a>`:'<span></span>'}${sonra?`<a href="#/kitap/b/${sonra.no}">${sonra.no}. ${esc(sonra.ad)} ›</a>`:'<span></span>'}</nav>`;
- durumCiz();let oy=null;
+ durumCiz();let oy=null,dersBirak=null;dersBagla(k,no).then(f=>{dersBirak=f});
  if(b.video.length){const kap=$('.kt-oynat-yer',k);oy=oynaticiBagla(k,kap,b.video,videoCiz);videoCiz(kod);if(kod&&V[kod]?.bolum===no)oynat(kap,b.video,kod,oy.degisti)}
  k.onclick=e=>{if(oy?.tik(e))return;const d=e.target.closest('[data-durum]');if(d){durumKoy(no,d.dataset.durum);return durumCiz()}
   const s=e.target.closest('[data-s]');if(s){sayfaKoy(no,(ks.b[no]?.s||b.sayfa)+ +s.dataset.s);return durumCiz()}};
  k.onchange=e=>{if(e.target.id==='kt-s'||e.target.classList.contains('kt-kay')){sayfaKoy(no,e.target.value);durumCiz()}};
  k.oninput=e=>{if(e.target.closest('.kt-not')){D().not['kt:'+no]=e.target.value;yaz()}else if(e.target.classList.contains('kt-kay')){const g=$('#kt-s',k);if(g)g.value=e.target.value}};
- return()=>oy?.birak()}
+ return()=>{oy?.birak();dersBirak?.()}}
 
 // ---------- bütün videolar ----------
 function videolar(k){const ks=K(),bl=BOLUMLER.filter(b=>b.video.length),o=ozet(ks),kalan=VIDEOLAR.filter(v=>!ks.v[v.kod]),top=VIDEOLAR.reduce((n,v)=>n+v.sn,0);
@@ -119,7 +121,7 @@ function videolar(k){const ks=K(),bl=BOLUMLER.filter(b=>b.video.length),o=ozet(k
  const oy=oynaticiBagla(k,kap,VIDEOLAR,ciz);ciz();
  k.onclick=e=>{if(e.target.closest('[data-sirayla]'))sirali=true;oy.tik(e)};return()=>oy.birak()}
 
-export function kitap(k,alt,id,kod){cssYukle('css/kitap.css?v=1');
+export function kitap(k,alt,id,kod){cssYukle('css/kitap.css?v=4');
  if(alt==='v'){const v=V[String(id||'').toUpperCase()];if(v){location.replace(`#/kitap/b/${v.bolum}/${v.kod}`);return}return ana(k)}
  if(alt==='video')return videolar(k);
  if(alt==='b')return bolum(k,+id,kod?String(kod).toUpperCase():null);
