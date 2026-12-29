@@ -253,3 +253,171 @@ a.kt-sn:hover,.kt-sn[data-ilk]{background:var(--acik)}
 .kt-pop-res img{display:block;width:100%;height:auto}
 .kt-pop-res i{position:absolute;border:3px solid var(--vurgu);border-radius:4px;background:color-mix(in srgb,var(--isik) 35%,transparent);box-shadow:0 0 0 9999px rgba(0,0,0,.18);pointer-events:none}
 @media(max-width:900px){.kt-bas{grid-template-columns:auto 1fr}.kt-ara{grid-column:1/-1}.kt-ara-s{left:0;right:auto}}
+/* ÇALIŞMA SAYFASI (js/kitap-sayfa.js): fotoğraflardan sıfırdan dizilen yeni sayfa; dört kip: Oku · Hatırla · Kartlar · Sına.
+   Yazı düzeni claudia.gallery'den: DINish Cn 900 büyük harf başlık · Heros metin · Plex Mono aralıklı etiket.
+   Renk MİNİMAL ("Auslander · Mimari & Sinema" kombininden, temadan bağımsız sabit): kâğıt #f8f7f3 + karbon #141414 taşır.
+   Tek vurgu Blaze Orange #ff5a1f: etkileşimde (aktif kip, ilerleme, odak) ve her afiş kapağında tek kısa çizgi. Dikkat kutusu ters panel (karbon zemin, kâğıt yazı). Lime #cdf03a YALNIZ kullanıcının kendi vurguladığı sözcüklerde (ve bilgi penceresinin başlık çizgisinde). Pembe #c4377c yalnız yanlış yanıtta.
+   Hareket (Emil Kowalski ölçüleri): basışta scale(.97), geçişler 140–220 ms, güçlü ease-out, klavyeyle tetiklenen eylemde animasyon yok, hover yalnız fareli cihazda. */
+@font-face{font-family:"Heros";src:url(../assets/fonts/heros-400.otf) format("opentype");font-weight:400;font-display:swap}
+@font-face{font-family:"Heros";src:url(../assets/fonts/heros-700.otf) format("opentype");font-weight:700;font-display:swap}
+@font-face{font-family:"DINish Cn";src:url(../assets/fonts/dinish-cn-900.woff2) format("woff2");font-weight:900;font-display:swap}
+@font-face{font-family:"Plex Mono";src:url(../assets/fonts/plexmono-500.woff2) format("woff2");font-weight:500;font-display:swap}
+.cs-dg{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.cs{--k-kagit:#f8f7f3;--k-ak:#ffffff;--k-murek:#141414;--k-soluk:#62625e;--k-cizgi:#deded9;--k-cizgi2:#b9b9b3;--k-vurgu:#ff5a1f;--k-vurgu-koyu:#b8380a;--k-isaret:#cdf03a;--k-yanlis:#c4377c;
+ --k-din:"DINish Cn","Arial Narrow",sans-serif;--k-mono:"Plex Mono",ui-monospace,monospace;--k-cik:cubic-bezier(.23,1,.32,1);
+ container-type:inline-size;max-width:56rem;color:var(--k-murek);font:400 1.0625rem/1.55 "Heros",Arial,sans-serif;background:var(--k-kagit);border:1px solid var(--k-cizgi2)}
+.cs ::selection{background:var(--k-murek);color:var(--k-kagit)}
+.cs :focus-visible{outline:2px solid var(--k-vurgu);outline-offset:2px}
+.cs kbd{font:500 .66rem/1 var(--k-mono);letter-spacing:.06em;border:1px solid currentColor;border-radius:3px;padding:.2em .42em;margin-left:.7em;opacity:.62;text-transform:none}
+@media (hover:none){.cs kbd{display:none}}
+/* kip şeridi */
+.cs-kip{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 1rem;background:var(--k-kagit);border-bottom:1px solid var(--k-murek);padding:0 clamp(.5rem,3cqi,2rem)}
+.cs-kip>div{display:flex;flex-wrap:wrap}
+.cs-kip button{position:relative;border:0;background:none;color:var(--k-soluk);font:500 .74rem/1 var(--k-mono);letter-spacing:.14em;text-transform:uppercase;padding:1.05rem .85rem;min-height:48px;cursor:pointer;transition:color .16s var(--k-cik),transform .14s var(--k-cik)}
+.cs-kip button::after{content:"";position:absolute;left:.85rem;right:.85rem;bottom:-1px;height:3px;background:var(--k-vurgu);transform:scaleX(0);transform-origin:left;transition:transform .2s var(--k-cik)}
+.cs-kip button[aria-pressed=true]{color:var(--k-murek)}
+.cs-kip button[aria-pressed=true]::after{transform:scaleX(1)}
+.cs-kip button:active{transform:scale(.97)}
+.cs-sayac{font:500 .72rem/1 var(--k-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--k-soluk);font-variant-numeric:tabular-nums;padding:.6rem 0}
+.cs-sayac b{color:var(--k-murek);font-weight:500}
+.cs-sayac button{min-height:0;padding:.45rem .6rem;margin-left:.6rem;border:1px solid var(--k-cizgi2);color:var(--k-murek);letter-spacing:.1em}
+.cs-sayac button::after{display:none}
+@media (hover:hover) and (pointer:fine){.cs-kip button:hover{color:var(--k-murek)}}
+/* içindekiler + durum (Oku) */
+.cs-harita{padding:clamp(1rem,3cqi,1.6rem) clamp(1rem,5cqi,2.8rem) clamp(1.1rem,3cqi,1.7rem);border-bottom:1px solid var(--k-cizgi)}
+.cs .cs-ozet{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.6rem;margin:0 0 1rem;max-width:none;font:500 .72rem/1.3 var(--k-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--k-soluk);font-variant-numeric:tabular-nums}
+.cs-ozet b{font:900 1.5rem/1 var(--k-din);letter-spacing:0;color:var(--k-murek);margin-right:.3em;vertical-align:-.08em}
+.cs-ozet button{border:0;border-bottom:2px solid var(--k-vurgu);background:none;color:var(--k-murek);font:inherit;letter-spacing:inherit;text-transform:inherit;padding:.3rem 0;cursor:pointer;transition:transform .14s var(--k-cik)}
+.cs-ozet button:active{transform:scale(.97)}
+.cs .cs-harita ol{list-style:none;margin:0;padding:0;columns:2 18rem;column-gap:2.4rem;counter-reset:cs}
+.cs .cs-harita li{counter-increment:cs;display:grid;padding-left:0;grid-template-columns:1.7rem minmax(0,1fr) 3.4rem 2.6rem;align-items:baseline;gap:.6rem;padding:.4rem 0;border-top:1px solid var(--k-cizgi);break-inside:avoid;max-width:none;font-size:.94rem;line-height:1.3}
+.cs .cs-harita li::before{content:counter(cs,decimal-leading-zero);position:static;width:auto;height:auto;background:none;font:500 .7rem/1 var(--k-mono);letter-spacing:.08em;color:var(--k-soluk)}
+.cs-harita a{color:var(--k-murek);text-decoration:none}
+.cs-harita small{font:500 .68rem/1 var(--k-mono);color:var(--k-soluk);text-align:right;font-variant-numeric:tabular-nums}
+.cs-olcer{height:3px;background:var(--k-cizgi);overflow:hidden;align-self:center}
+.cs-olcer i{display:block;height:100%;background:var(--k-murek);transform-origin:left}
+@media (hover:hover) and (pointer:fine){.cs-harita a:hover{text-decoration:underline;text-underline-offset:4px}}
+.cs .cs-yonerge{margin:0;padding:.9rem clamp(1rem,5cqi,2.8rem);border-bottom:1px solid var(--k-cizgi);color:var(--k-soluk);max-width:none;font-size:.95rem}
+/* sayfa */
+.cs>section{padding:clamp(1.4rem,5cqi,2.8rem) clamp(1rem,5cqi,2.8rem);scroll-margin-top:4rem}
+.cs>section+section{border-top:1px solid var(--k-murek)}
+/* afiş kapağı (poster kuralları): asimetrik ızgara, dar etiket sütunu + dev başlık; tek odak = kısa turuncu çizgi; sağ altta kilit sayı */
+.cs-afis{display:grid;grid-template-columns:minmax(0,1fr);gap:1.1rem;margin:0 0 clamp(1.8rem,6cqi,3.2rem);padding-bottom:clamp(1.2rem,4cqi,2rem);border-bottom:1px solid var(--k-murek)}
+.cs-a-kenar{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem 1.1rem;font:500 .7rem/1.5 var(--k-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--k-soluk);font-variant-numeric:tabular-nums}
+.cs-a-kenar b{font:900 1.7rem/1 var(--k-din);letter-spacing:0;color:var(--k-murek)}
+.cs-a-kenar button{border:0;background:none;padding:.3rem 0;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--k-murek);text-decoration:underline;text-decoration-color:var(--k-cizgi2);text-underline-offset:4px;cursor:pointer;text-align:left}
+.cs-a-kenar button:disabled{opacity:.5}
+.cs-afis h3{margin:0;font:900 clamp(2.5rem,12cqi,5.2rem)/.88 var(--k-din);letter-spacing:-.012em;text-transform:uppercase;text-wrap:balance;color:var(--k-murek);overflow-wrap:anywhere}
+.cs-afis[data-boy=xl] h3{font-size:clamp(3.2rem,19cqi,6rem)}
+.cs-afis[data-boy=m] h3{font-size:clamp(2rem,8.2cqi,3.5rem);line-height:.92}
+.cs .cs-a-fikir{margin:clamp(1rem,3.4cqi,1.7rem) 0 0;font-size:clamp(1.15rem,3.3cqi,1.5rem);line-height:1.3;max-width:30ch;text-wrap:pretty}
+.cs-a-fikir::before{content:"";display:block;width:3.2rem;height:6px;background:var(--k-vurgu);margin-bottom:.9rem}
+.cs .cs-a-sayi{margin:0;max-width:none;display:flex;flex-direction:column;align-items:flex-start;font:500 .7rem/1.4 var(--k-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--k-soluk)}
+.cs-a-sayi b{font:900 clamp(4rem,20cqi,6rem)/.82 var(--k-din);letter-spacing:-.02em;color:var(--k-murek);font-variant-numeric:tabular-nums}
+.cs-a-govde{display:contents}
+@container (min-width:44rem){.cs-afis{grid-template:"kenar baslik baslik" auto "kenar fikir sayi" auto/8.5rem minmax(0,1fr) auto;column-gap:1.6rem;row-gap:0;align-items:end}
+ .cs-a-kenar{grid-area:kenar;flex-direction:column;align-self:start;gap:.2rem;padding-top:.35rem}.cs-a-kenar b{font-size:2.6rem;margin-bottom:.5rem}
+ .cs-afis h3{grid-area:baslik}.cs .cs-a-fikir{grid-area:fikir}.cs .cs-a-sayi{grid-area:sayi;align-items:flex-end;text-align:right;max-width:12rem}
+ .cs .cs-afis~*{margin-left:10.1rem}}
+.cs h4{margin:1.9rem 0 .55rem;font:700 1.16rem/1.25 "Heros",Arial,sans-serif;letter-spacing:-.01em;text-wrap:balance}
+.cs-afis+h4{margin-top:0}
+.cs p{max-width:66ch;margin:0 0 .8rem}
+.cs ul{list-style:none;margin:0 0 .4rem;padding:0}
+.cs li{position:relative;padding-left:1.2rem;max-width:68ch}
+.cs li::before{content:"";position:absolute;left:.1rem;top:.82em;width:.36rem;height:.36rem;background:var(--k-murek)}
+/* madde ve tablo hücresi: dokunulabilir */
+.cs-m{display:block;width:100%;border:0;background:none;padding:.2rem 0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cs-m span{padding:.05em .14em;margin-left:-.14em;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-color .18s var(--k-cik),color .18s var(--k-cik)}
+.cs[data-kip=kapat] .cs-m:not(.acik) span{background:var(--k-murek);color:transparent;user-select:none}
+.cs[data-kip=kapat] .cs-m:not(.acik):active span{background:var(--k-vurgu)}
+.cs[data-kip=kapat] .cs-m.acik{cursor:default}
+@media (hover:hover) and (pointer:fine){.cs[data-kip=kapat] .cs-m:not(.acik):hover span{background:#3d3d3a}}
+/* sözcük vurgusu (Oku): kullanıcı sözcük seçer → yeşil işaret + sağda bilgi penceresi. Cümle vurgusu yok. */
+.cs-y{display:block;padding:.2rem 0}
+.cs[data-kip=oku] section ::selection{background:var(--k-isaret);color:var(--k-murek)}
+.cs mark.cs-v{background:var(--k-isaret);color:var(--k-murek);padding:.06em .16em;margin:0 -.04em;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.cs mark.cs-v:focus-visible{outline:2px solid var(--k-vurgu)}
+.cs-bilgi{position:fixed;z-index:30;right:clamp(.6rem,2vw,1.4rem);top:4.6rem;bottom:1rem;width:min(23rem,calc(100vw - 1.2rem));display:flex;flex-direction:column;background:var(--k-kagit);color:var(--k-murek);border:1px solid var(--k-murek);box-shadow:0 18px 40px -18px rgba(20,20,20,.45);animation:cs-bilgi .2s var(--k-cik)}
+@keyframes cs-bilgi{from{opacity:0;transform:translateX(14px)}}
+.cs-bilgi:focus{outline:0}
+.cs-bilgi>header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;padding:1.1rem 1.2rem 1rem;border-bottom:1px solid var(--k-murek)}
+.cs .cs-bilgi h4{margin:0;font:900 clamp(1.7rem,7vw,2.3rem)/.94 var(--k-din);text-transform:uppercase;letter-spacing:-.004em;overflow-wrap:anywhere}
+.cs .cs-bilgi h4::after{content:"";display:block;width:2.6rem;height:6px;background:var(--k-isaret);margin-top:.7rem}
+.cs-bilgi>header button,.cs-bilgi>footer button{border:0;background:none;color:var(--k-murek);font:500 .7rem/1 var(--k-mono);letter-spacing:.14em;text-transform:uppercase;padding:.6rem 0;min-height:40px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--k-cizgi2);text-underline-offset:4px;flex:none}
+.cs-b-ic{flex:1;overflow:auto;overscroll-behavior:contain;padding:0 1.2rem}
+.cs-b-ic>section{padding:1rem 0;border-bottom:1px solid var(--k-cizgi)}
+.cs-b-ic>section:last-child{border-bottom:0}
+.cs .cs-b-et{margin:0 0 .6rem;font:500 .68rem/1.4 var(--k-mono);letter-spacing:.13em;text-transform:uppercase;color:var(--k-soluk)}
+.cs-bilgi dl{margin:0;display:grid;gap:.7rem}
+.cs-bilgi dt{font:500 .66rem/1.3 var(--k-mono);letter-spacing:.13em;text-transform:uppercase;color:var(--k-soluk);margin-bottom:.1rem}
+.cs-bilgi dd{margin:0;font-size:1.06rem;line-height:1.38}
+.cs .cs-bilgi ul{margin:0}
+.cs .cs-bilgi li{font-size:.97rem;line-height:1.42;margin-bottom:.55rem;max-width:none}
+.cs .cs-bilgi li.uyari{background:var(--k-murek);color:var(--k-kagit);padding:.6rem .75rem}
+.cs .cs-bilgi li.uyari::before{display:none}
+.cs .cs-bilgi li.uyari mark.cs-v{background:none;color:var(--k-isaret);padding:0;cursor:auto}
+.cs-bilgi mark.cs-v{cursor:auto}
+.cs .cs-b-bos,.cs .cs-b-not{font-size:.88rem;color:var(--k-soluk);margin:.9rem 0 0}
+.cs-b-yanit{font-size:.97rem;line-height:1.45;min-height:2rem}
+.cs .cs-b-yanit p{margin:0 0 .55rem}
+.cs-bilgi>footer{padding:.5rem 1.2rem;border-top:1px solid var(--k-cizgi)}
+@media (max-width:47.99rem){.cs-bilgi{left:.5rem;right:.5rem;top:auto;bottom:calc(4.6rem + env(safe-area-inset-bottom));width:auto;max-height:62dvh;animation-name:cs-bilgi-alt}}
+@keyframes cs-bilgi-alt{from{opacity:0;transform:translateY(16px)}}
+/* dikkat kutusu: ince tam çerçeve, renk yok */
+.cs-kutu{background:var(--k-murek);color:var(--k-kagit);padding:1.05rem 1.25rem 1.1rem;margin:1.6rem 0;max-width:66ch}
+.cs-kutu b{display:block;font:500 .7rem/1 var(--k-mono);letter-spacing:.14em;text-transform:uppercase;margin-bottom:.55rem}
+.cs .cs-kutu p{margin:0;max-width:none}
+/* tablo */
+.cs-tablo{margin:1.6rem 0}
+.cs-tablo figcaption{font:700 1.16rem/1.25 "Heros",Arial,sans-serif;letter-spacing:-.01em;margin-bottom:.6rem}
+.cs-tablo>div{overflow-x:auto;border-top:2px solid var(--k-murek);border-bottom:1px solid var(--k-murek)}
+.cs-tablo table{border-collapse:collapse;width:100%;font-size:.95rem;line-height:1.38}
+.cs-tablo thead th{text-align:left;padding:.6rem .8rem .55rem 0;font:500 .68rem/1.2 var(--k-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--k-soluk);white-space:nowrap;border-bottom:1px solid var(--k-cizgi2)}
+.cs-tablo tbody th{font-weight:700;text-align:left;padding:.5rem .8rem .5rem 0;vertical-align:top;border-top:1px solid var(--k-cizgi);min-width:7.5rem}
+.cs-tablo td{padding:.3rem .8rem .3rem 0;border-top:1px solid var(--k-cizgi);vertical-align:top;min-width:8.5rem}
+.cs-tablo tbody tr:first-child>*{border-top:0}
+/* sahne: Kartlar ve Sına */
+.cs-sahne{padding:0 clamp(1rem,5cqi,2.8rem) clamp(1.6rem,6cqi,3rem);min-height:26rem;display:flex;flex-direction:column}
+.cs-ilerleme{height:3px;background:var(--k-cizgi);margin:0 calc(-1*clamp(1rem,5cqi,2.8rem)) clamp(1.6rem,6cqi,3rem);overflow:hidden}
+.cs-ilerleme i{display:block;height:100%;background:var(--k-vurgu);transform-origin:left;transition:transform .3s var(--k-cik)}
+.cs .cs-s-ek{font:500 .72rem/1.45 var(--k-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--k-soluk);margin:0 0 .7rem;max-width:60ch}
+.cs .cs-s-soru{margin:0 0 1.4rem;font:900 clamp(2rem,8cqi,3.9rem)/.94 var(--k-din);text-transform:uppercase;letter-spacing:-.004em;text-wrap:balance;max-width:20ch}
+.cs-kart{flex:1}
+.cs-arka{border-top:1px solid var(--k-murek);padding-top:1.1rem;max-width:44rem}
+.cs-arka.canli{animation:cs-gel .22s var(--k-cik)}
+@keyframes cs-gel{from{opacity:0;transform:translateY(6px);filter:blur(2px)}}
+.cs-arka dl{margin:0;display:grid;gap:.8rem}
+.cs-arka dt{font:500 .68rem/1.3 var(--k-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--k-soluk);margin-bottom:.15rem}
+.cs-arka dd{margin:0;font-size:1.2rem;line-height:1.4}
+.cs-arka li{font-size:1.08rem;margin-bottom:.35rem}
+.cs .cs-s-alt{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1.1rem;min-height:3.4rem;margin:1.6rem 0 0;max-width:none}
+.cs-ipucu{color:var(--k-soluk);font-size:.95rem}
+.cs-puan{display:flex;flex-wrap:wrap;gap:.5rem;width:100%;max-width:34rem}
+.cs-puan button{flex:1 1 8.5rem}
+.cs-dgm{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--k-murek);background:var(--k-murek);color:var(--k-kagit);font:500 .74rem/1 var(--k-mono);letter-spacing:.14em;text-transform:uppercase;padding:1rem 1.15rem;min-height:48px;cursor:pointer;transition:transform .14s var(--k-cik),background-color .16s var(--k-cik),color .16s var(--k-cik)}
+.cs-dgm.ikincil{background:none;color:var(--k-murek);border-color:var(--k-cizgi2)}
+.cs-dgm:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.cs-dgm:hover{background:#2e2e2c}.cs-dgm.ikincil:hover{background:none;border-color:var(--k-murek)}}
+.cs-s-sik{display:grid;gap:.5rem;max-width:44rem}
+.cs-s-sik button{display:flex;align-items:baseline;gap:.2rem;border:1px solid var(--k-cizgi2);background:var(--k-ak);color:var(--k-murek);font:inherit;text-align:left;padding:.8rem 1rem;min-height:50px;cursor:pointer;transition:transform .14s var(--k-cik),border-color .16s var(--k-cik),background-color .16s var(--k-cik)}
+.cs-s-sik kbd{margin:0 .8em 0 0}
+.cs-s-sik button:not(:disabled):active{transform:scale(.985)}
+.cs-s-sik button:disabled{cursor:default;color:var(--k-soluk);background:none;border-color:var(--k-cizgi)}
+.cs-s-sik button[data-d=dogru]{background:var(--k-murek);border-color:var(--k-murek);color:var(--k-kagit);font-weight:700}
+.cs-s-sik button[data-d=yanlis]{border-color:var(--k-yanlis);color:var(--k-yanlis);text-decoration:line-through}
+@media (hover:hover) and (pointer:fine){.cs-s-sik button:not(:disabled):hover{border-color:var(--k-murek)}}
+.cs-damga{display:inline-block;font:900 1.5rem/1 var(--k-din);text-transform:uppercase;letter-spacing:.03em;padding:.26em .5em .2em;border:2px solid currentColor;transform:rotate(-3deg);animation:cs-damga .22s var(--k-cik)}
+.cs-damga[data-d=dogru]{color:var(--k-murek)}
+.cs-damga[data-d=yanlis]{color:var(--k-yanlis)}
+@keyframes cs-damga{from{transform:rotate(-7deg) scale(1.18);opacity:0}}
+.cs-s-son{justify-content:center;padding-top:clamp(2rem,8cqi,4rem)}
+.cs .cs-skor{margin:0;font:900 clamp(4.5rem,24cqi,6rem)/.86 var(--k-din);letter-spacing:-.02em;font-variant-numeric:tabular-nums;max-width:none;color:var(--k-cizgi2)}
+.cs-skor b{color:var(--k-murek)}
+.cs-skor i{font-style:normal;padding:0 .08em}
+.cs .cs-dokum{display:flex;flex-wrap:wrap;gap:.4rem 1.8rem;margin:0 0 1rem;max-width:none;font:500 .72rem/1.3 var(--k-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--k-soluk)}
+.cs-dokum b{font:900 2.4rem/1 var(--k-din);letter-spacing:0;color:var(--k-murek);margin-right:.3em;vertical-align:-.1em;font-variant-numeric:tabular-nums}
+.cs .cs-s-yorum{font-size:1.15rem;margin:.9rem 0 1.5rem}
+.cs .cs-s-dg{display:flex;flex-wrap:wrap;gap:.6rem;max-width:none;margin:0}
+.cs .cs-s-bos{font-size:1.15rem;padding-top:clamp(1.6rem,6cqi,3rem)}
+@media (prefers-reduced-motion:reduce){.cs-arka.canli,.cs-damga,.cs-bilgi{animation:cs-sol .18s ease}.cs-ilerleme i,.cs-kip button::after{transition:none}}
+@keyframes cs-sol{from{opacity:0}}

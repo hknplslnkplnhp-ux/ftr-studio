@@ -100,7 +100,7 @@ function bolum(k,no,kod){const b=B[no];if(!b){k.innerHTML=`<header class="sayfa"
   <header class="sayfa kt-bas"><p class="kt-dev">${b.no}</p><div><h1>${esc(b.ad)}</h1><p>${esc(b.yazar.map(y=>'Dr. '+y).join(', '))} · ${sf(b)}${b.uzunluk?` · ${b.uzunluk} sayfa`:''}</p></div><div class="kt-ara"><label for="kt-ara-g">Bu bölümde ara</label><input id="kt-ara-g" type="search" autocomplete="off" spellcheck="false" placeholder="örn. IL-17 yan etki"><div class="kt-ara-s" hidden></div></div></header>
   <section class="kt-durum" aria-label="Okuma durumu"></section>
   ${b.video.length?`<section class="kt-video"><h2>Videolar <small class="kt-vo"></small></h2><div class="kt-oynat-yer"></div><div class="kt-vl"></div></section>`:''}
-  <section class="kt-ders-yer kd"></section><section class="kt-foto-yer kd"></section>
+  <section class="kt-ders-yer kd"></section><section class="kt-foto-yer kd"></section><section class="kt-cs-yer kd"></section>
   <section class="kt-not"><h2>Notum</h2><textarea rows="5" placeholder="Bu bölümden aklında kalması gerekenler, sayfa numarasıyla…" aria-label="Bölüm notu">${esc(D().not['kt:'+no]||'')}</textarea></section>
   <section class="kt-bag"><h2>Uygulamada</h2><p>${kopru.map(([,h,ad])=>`<a class="dg ikincil" href="${h}">${esc(ad)}</a>`).join(' ')} <a class="dg ikincil" href="#/ara/${encodeURIComponent(b.ad.split(/[:;,(]/)[0].trim())}">“${esc(b.ad.split(/[:;,(]/)[0].trim())}” için uygulamada ara</a></p></section>
   <nav class="kt-gez" aria-label="Bölümler arası">${once?`<a href="#/kitap/b/${once.no}">‹ ${once.no}. ${esc(once.ad)}</a>`:'<span></span>'}${sonra?`<a href="#/kitap/b/${sonra.no}">${sonra.no}. ${esc(sonra.ad)} ›</a>`:'<span></span>'}</nav>`;
@@ -121,7 +121,7 @@ function videolar(k){const ks=K(),bl=BOLUMLER.filter(b=>b.video.length),o=ozet(k
  const oy=oynaticiBagla(k,kap,VIDEOLAR,ciz);ciz();
  k.onclick=e=>{if(e.target.closest('[data-sirayla]'))sirali=true;oy.tik(e)};return()=>oy.birak()}
 
-export function kitap(k,alt,id,kod){cssYukle('css/kitap.css?v=4');
+export function kitap(k,alt,id,kod){cssYukle('css/kitap.css?v=10');
  if(alt==='v'){const v=V[String(id||'').toUpperCase()];if(v){location.replace(`#/kitap/b/${v.bolum}/${v.kod}`);return}return ana(k)}
  if(alt==='video')return videolar(k);
  if(alt==='b')return bolum(k,+id,kod?String(kod).toUpperCase():null);

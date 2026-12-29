@@ -1,8 +1,11 @@
 // Ana kitap · bölüm dersi ve sayfa fotoğrafları (js/kitap.js bölüm sayfasına bağlar).
 // DERS: data/kitap-ders-<no>.js varsa dört sekme çizer: Öz · Hedef haritası · Marka rafı · Karar · Sına. Yeni bölüm = yeni veri dosyası + DERSLER'e numara.
+// ÇALIŞMA SAYFASI: fotoğraflardan sıfırdan dizilen yeni sayfa js/kitap-sayfa.js'te (yapay zekâ modeliyle).
 // FOTO: her bölümde "Fotoğraf ekle". Fotoğraflar küçültülüp yalnız bu cihazdaki IndexedDB'ye (ftr-kitap-foto) yazılır; yedeğe, depoya, internete çıkmaz.
 import {$,$$,esc,karis,bildir} from './ortak.js';
 import {cevap} from './depo.js';
+import {pdfDizinCoz,sutunKes} from './kitap-motor.js';
+import {sayfaBagla} from './kitap-sayfa.js';
 export const DERSLER=[43];
 const norm=s=>String(s??'').toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').replace(/[^a-z0-9]+/g,' ').trim();
 
@@ -80,34 +83,56 @@ function dersCiz(kap,D){const dr={sekme:'oz',hedef:D.hedef[0].id,hastalik:null,i
 const vt=()=>new Promise((ok,hata)=>{const r=indexedDB.open('ftr-kitap-foto',1);r.onupgradeneeded=()=>r.result.createObjectStore('foto',{keyPath:'id',autoIncrement:true}).createIndex('no','no');r.onsuccess=()=>ok(r.result);r.onerror=()=>hata(r.error)});
 const is=async(kip,f)=>{const d=await vt();return new Promise((ok,hata)=>{const t=d.transaction('foto',kip),r=f(t.objectStore('foto'));t.oncomplete=()=>{d.close();ok(r?.result)};t.onerror=t.onabort=()=>{d.close();hata(t.error)}})};
 export const fotoListe=no=>is('readonly',s=>s.index('no').getAll(no));
+export const fotoKaydet=f=>is('readwrite',s=>s.put(f));
 /** Uzun kenar 2000 pikseli geçmesin: yazı okunur kalır, depolama dolmaz. */
 async function kucult(dosya){try{const b=await createImageBitmap(dosya),o=Math.min(1,2000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*o);c.height=Math.round(b.height*o);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close?.();
   return await new Promise(ok=>c.toBlob(x=>ok(x||dosya),'image/jpeg',.86))}catch{return dosya}}
 // Fotoğraftaki yazı cihazda metne çevrilir (tesseract.js, lib/tesseract; Türkçe). Metin fotoğrafla birlikte yalnız bu cihazda durur.
-const SAYFA={no:0,liste:[],adres:[],ocr:false};
+const SAYFA={no:0,liste:[],adres:[],ocr:false,ciz:null};
 let TS=null;const tess=()=>TS??=new Promise((ok,hata)=>{const s=document.createElement('script');s.src='lib/tesseract/tesseract.min.js';s.onload=()=>ok(window.Tesseract);s.onerror=()=>{TS=null;hata(Error('OCR yüklenemedi'))};document.head.append(s)});
+/** Sayfanın orta kuşağında her dikey sütundaki mürekkep (zeminden belirgin koyu piksel) sayısı; sutunKes bununla sütunları bulur. Bulanıklaştırma yoksa boş döner (tek şerit). */
+function murekkep(b){try{const en=600,boy=Math.max(8,Math.round(b.height*en/b.width)),ust=Math.round(boy*.25),h=Math.round(boy*.5),c=document.createElement('canvas');c.width=en;c.height=boy;const x=c.getContext('2d',{willReadFrequently:true});
+  x.drawImage(b,0,0,en,boy);const d=x.getImageData(0,ust,en,h).data;if(!('filter' in x))return[];x.filter='blur(12px)';x.drawImage(b,0,0,en,boy);const z=x.getImageData(0,ust,en,h).data,p=new Float32Array(en);
+  for(let i=0;i<d.length;i+=4)if(d[i]*.3+d[i+1]*.59+d[i+2]*.11<(z[i]*.3+z[i+1]*.59+z[i+2]*.11)*.75)p[(i>>2)%en]++;
+  return Array.from(p,(_,i)=>(p[i-2]||0)+(p[i-1]||0)+p[i]+(p[i+1]||0)+(p[i+2]||0))}catch{return[]}}
 async function ocrHepsi(kap,ciz){const bek=SAYFA.liste.filter(f=>!f.satir);if(!bek.length||SAYFA.ocr)return;SAYFA.ocr=true;let w;const kok=new URL('lib/tesseract/',document.baseURI).href;
  try{const T=await tess();w=await T.createWorker('tur',1,{workerPath:kok+'worker.min.js',corePath:kok,langPath:kok,gzip:true,workerBlobURL:false});
-  for(const[i,f]of bek.entries()){const d=$('.kd-ocr-d',kap);if(d)d.textContent=`Metne çevriliyor: ${i+1} / ${bek.length}…`;const b=await createImageBitmap(f.blob),o=Math.max(1,Math.min(2.4,2200/Math.max(b.width,b.height)));let kaynak=f.blob;if(o>1.15){const c=document.createElement('canvas');c.width=Math.round(b.width*o);c.height=Math.round(b.height*o);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(b,0,0,c.width,c.height);kaynak=c}const{data}=await w.recognize(kaynak),en=kaynak.width||b.width,boy=kaynak.height||b.height;
-   f.satir=(data.lines||[]).map(l=>[l.text.replace(/\s+/g,' ').trim(),l.bbox.x0/en,l.bbox.y0/boy,l.bbox.x1/en,l.bbox.y1/boy]).filter(l=>l[0].length>1);b.close?.();await is('readwrite',s=>s.put(f))}}
+  for(const[i,f]of bek.entries()){const d=$('.kd-ocr-d',kap);if(d)d.textContent=`Metne çevriliyor: ${i+1} / ${bek.length}…`;const b=await createImageBitmap(f.blob),o=Math.max(1,Math.min(2.4,2200/Math.max(b.width,b.height)));const c=document.createElement('canvas'),en=c.width=Math.round(b.width*(o>1.15?o:1)),boy=c.height=Math.round(b.height*(o>1.15?o:1)),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(b,0,0,en,boy);
+   // Sütunlar ayrı okunur: tek parça okununca iki sütunun satırları birbirine karışıyor.
+   f.satir=[];for(const[a,z]of sutunKes(murekkep(b))){const sx=Math.round(a*en),sw=Math.round(z*en)-sx,p=document.createElement('canvas');p.width=sw;p.height=boy;p.getContext('2d').drawImage(c,sx,0,sw,boy,0,0,sw,boy);const{data}=await w.recognize(p);
+    for(const l of data.lines||[]){const t=l.text.replace(/\s+/g,' ').trim();if(t.length>1)f.satir.push([t,(l.bbox.x0+sx)/en,l.bbox.y0/boy,(l.bbox.x1+sx)/en,l.bbox.y1/boy])}}b.close?.();await is('readwrite',s=>s.put(f))}}
  catch(x){console.error(x);bildir('Fotoğraf metne çevrilemedi.')}finally{SAYFA.ocr=false;try{await w?.terminate()}catch{}ciz()}}
+/** Aranabilir PDF'i (tools/kitap-pdf.py) içe alır: sayfa görüntüleri ve hazır satır metinleri fotoğraf deposuna yazılır, OCR beklemez.
+ *  Aynı bölümün önceki PDF sayfalarının yerine geçer; elle eklenen fotoğraflara dokunmaz. Dönen: bölüm numarası ya da 0. */
+async function pdfAl(dosya){let u,y;try{u=new Uint8Array(await dosya.arrayBuffer());y=pdfDizinCoz(u)}catch{y=null}
+ if(!y){bildir('Bu PDF’te arama dizini yok. Claude’un hazırladığı bolum-….pdf dosyasını seç.');return 0}
+ try{const eski=(await fotoListe(y.no)).filter(f=>f.pdf),z=Date.now();
+  await is('readwrite',s=>{for(const f of eski)s.delete(f.id);y.sayfa.forEach((p,i)=>s.add({no:y.no,blob:new Blob([u.slice(p.bas,p.son)],{type:'image/jpeg'}),z:z+i,satir:p.satir,pdf:1}))})}
+ catch{bildir('PDF içe alınamadı (depolama dolu olabilir).');return 0}
+ bildir(`Bölüm ${y.no}: ${y.sayfa.length} sayfa içe alındı, arama hazır.`);return y.no}
 /** Satırlarda ara: sözcük başı eşleşmesi (ilk 5 harf), satır ve iki komşusu birlikte puanlanır. Dönen: [{i,puan,bulunan,eksik}] */
 export function satirAra(satirlar,q,sinir=8){const soz=[...new Set(norm(q).split(' ').filter(w=>w.length>=2))];if(!soz.length)return[];const kok=w=>w.length>5?w.slice(0,5):w,n=satirlar.map(t=>' '+norm(t)+' '),var_=(t,w)=>w.length<=3?t.includes(' '+w+' '):t.includes(' '+kok(w));
  const l=[];n.forEach((t,i)=>{const kendi=soz.filter(w=>var_(t,w));if(!kendi.length)return;const cevre=(n[i-1]||'')+t+(n[i+1]||''),bul=soz.filter(w=>var_(cevre,w));if(bul.length<Math.min(soz.length,2))return;l.push({i,puan:bul.length*10+kendi.length,bulunan:bul,eksik:soz.filter(w=>!bul.includes(w))})});
  l.sort((a,b)=>b.puan-a.puan||a.i-b.i);const sec=[];for(const x of l){if(sec.some(y=>Math.abs(y.i-x.i)<2))continue;sec.push(x);if(sec.length>=sinir)break}return sec}
 const isaretle=(t,soz)=>esc(t).replace(/[\p{L}\p{N}]+/gu,w=>soz.some(s=>s.length<=3?norm(w)===s:norm(w).startsWith(s.length>5?s.slice(0,5):s))?`<mark>${w}</mark>`:w);
-async function fotoCiz(kap,no){let liste=[],adres=[];SAYFA.no=no;const bos=()=>{adres.forEach(URL.revokeObjectURL);adres=[]};
+async function fotoCiz(kap,no,degisti){let liste=[],adres=[];SAYFA.no=no;const bos=()=>{adres.forEach(URL.revokeObjectURL);adres=[]};
  const ciz=async()=>{bos();try{liste=await fotoListe(no)}catch{liste=[];kap.innerHTML='<h2>Sayfa fotoğrafları</h2><p class="kt-alt">Bu tarayıcı fotoğraf saklamaya izin vermiyor (gizli pencere olabilir).</p>';return}adres=liste.map(f=>URL.createObjectURL(f.blob));SAYFA.liste=liste;SAYFA.adres=adres;const cevrik=liste.filter(f=>f.satir).length;
   kap.innerHTML=`<h2>Sayfa fotoğrafları <small class="kt-alt">${liste.length?`${liste.length} fotoğraf · ${cevrik} tanesi aranabilir`:'henüz yok'}</small></h2>
-   <p><label class="dg kd-ekle">＋ Fotoğraf ekle<input type="file" accept="image/*" multiple hidden></label> <span class="kt-alt">Bölümün sayfalarını çek, buraya ekle. Yalnız bu cihazda durur; yedeğe ve internete çıkmaz. Yazısı metne çevrilir, yukarıdaki arama kutusu içinde arar.</span></p>
+   <p><label class="dg kd-ekle">＋ Fotoğraf ekle<input type="file" accept="image/*" multiple hidden></label> <label class="dg ikincil kd-ekle" title="Claude’un sayfa fotoğraflarından hazırladığı bolum-${no}.pdf dosyası">PDF içe aktar<input type="file" accept="application/pdf,.pdf" hidden data-pdf></label> <button type="button" class="dg ikincil" data-yapistir title="Kopyaladığın görseli ekler (Ctrl+V de olur)">Yapıştır</button> <span class="kt-alt">Bölümün sayfalarını çek, buraya ekle ya da kopyaladığın görseli yapıştır (Ctrl+V). Yalnız bu cihazda durur; yedeğe ve internete çıkmaz. Yazısı metne çevrilir, yukarıdaki arama kutusu içinde arar.</span></p>
    <p class="kd-ocr-d kt-alt" role="status">${liste.length>cevrik?`<button type="button" class="dg ikincil" data-ocr>${liste.length-cevrik} fotoğrafı metne çevir</button>`:''}</p>
-   ${liste.length?`<div class="kd-foto">${liste.map((f,i)=>`<button type="button" data-foto="${i}" aria-label="Fotoğraf ${i+1}"><img src="${adres[i]}" alt="" loading="lazy"><span>${i+1}</span></button>`).join('')}</div>`:''}<div class="kd-buyuk" hidden></div>`};
+   ${liste.length?`<div class="kd-foto">${liste.map((f,i)=>`<button type="button" data-foto="${i}" aria-label="Fotoğraf ${i+1}"><img src="${adres[i]}" alt="" loading="lazy"><span>${i+1}</span></button>`).join('')}</div>`:''}<div class="kd-buyuk" hidden></div>`;degisti?.(liste)};
  const buyuk=i=>{const y=$('.kd-buyuk',kap);if(i==null||!liste[i]){y.hidden=true;y.innerHTML='';return}y.hidden=false;y.dataset.i=i;
   y.innerHTML=`<div class="kd-b-ust"><b>${i+1} / ${liste.length}</b><button type="button" class="dg ikincil" data-fgit="${i-1}"${i?'':' disabled'}>‹</button><button type="button" class="dg ikincil" data-fgit="${i+1}"${i<liste.length-1?'':' disabled'}>›</button><button type="button" class="dg ikincil" data-fsil="${liste[i].id}">Sil</button><button type="button" class="dg" data-fkapat>Kapat</button></div><div class="kd-b-res"><img src="${adres[i]}" alt="Bölüm ${no}, fotoğraf ${i+1}"></div>`;y.scrollIntoView({block:'start',behavior:'smooth'})};
- kap.addEventListener('change',async e=>{if(e.target.type!=='file'||!e.target.files.length)return;const d=[...e.target.files];let n=0;for(const f of d){try{const blob=await kucult(f);await is('readwrite',s=>s.add({no,blob,z:Date.now()}));n++}catch{}}bildir(n?`${n} fotoğraf eklendi.`:'Fotoğraf eklenemedi (depolama dolu olabilir).');await ciz();ocrHepsi(kap,ciz)});
- kap.addEventListener('click',async e=>{let x;if(x=e.target.closest('[data-foto]'))return buyuk(+x.dataset.foto);if(x=e.target.closest('[data-fgit]'))return buyuk(+x.dataset.fgit);if(e.target.closest('[data-fkapat]'))return buyuk(null);if(e.target.closest('[data-ocr]'))return ocrHepsi(kap,ciz);
+ const ekle=async d=>{let n=0;for(const f of d){try{const blob=await kucult(f);await is('readwrite',s=>s.add({no,blob,z:Date.now()}));n++}catch{}}bildir(n?`${n} fotoğraf eklendi.`:'Fotoğraf eklenemedi (depolama dolu olabilir).');await ciz();ocrHepsi(kap,ciz)};
+ // Kopyala-yapıştır: sayfanın herhangi bir yerinde Ctrl+V (panoda görsel varsa) ya da "Yapıştır" düğmesi. Yazı kutusuna metin yapıştırmaya karışmaz.
+ const yapis=e=>{if(!kap.isConnected)return;const d=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(!d.length)return;e.preventDefault();ekle(d)};
+ document.addEventListener('paste',yapis);
+ const panodan=async()=>{try{const d=[];for(const o of await navigator.clipboard.read()){const t=o.types.find(x=>x.startsWith('image/'));if(t)d.push(await o.getType(t))}if(d.length)return ekle(d);bildir('Panoda görsel yok. Önce bir görseli kopyala.')}catch{bildir('Panoya erişilemedi. Ctrl+V ile yapıştır.')}};
+ kap.addEventListener('change',async e=>{if(e.target.type!=='file'||!e.target.files.length)return;const d=[...e.target.files];
+  if('pdf' in e.target.dataset){const b=await pdfAl(d[0]);e.target.value='';if(b&&b!==no){location.hash='#/kitap/b/'+b;return}if(b)await ciz();return}e.target.value='';await ekle(d)});
+ kap.addEventListener('click',async e=>{let x;if(x=e.target.closest('[data-foto]'))return buyuk(+x.dataset.foto);if(x=e.target.closest('[data-fgit]'))return buyuk(+x.dataset.fgit);if(e.target.closest('[data-fkapat]'))return buyuk(null);if(e.target.closest('[data-ocr]'))return ocrHepsi(kap,ciz);if(e.target.closest('[data-yapistir]'))return panodan();
   if(x=e.target.closest('[data-fsil]')){if(!confirm('Bu fotoğraf silinsin mi?'))return;await is('readwrite',s=>s.delete(+x.dataset.fsil));await ciz()}});
- await ciz();return bos}
+ SAYFA.ciz=ciz;await ciz();return()=>{document.removeEventListener('paste',yapis);if(SAYFA.ciz===ciz)SAYFA.ciz=null;bos()}}
 
 // ---------- bölüm içi anlık arama (başlığın sağı): sayfa fotoğraflarının metni + ders özü ----------
 const dersMetni=D=>!D?[]:[...D.ozet.map(t=>['Öz',t]),...D.hedef.flatMap(h=>[[h.ad,h.ne],...h.ilac.map(i=>[h.ad+' · '+i[0],`${i[0]}: ${i[1]}. ${i[2]}`]),...h.uyari.map(t=>[h.ad+' · Dikkat',t]),...h.inci.map(t=>[h.ad+' · Akılda kalsın',t])]),...D.karar.flatMap(c=>c.secenek.map(([a,ad])=>[c.ad,a+': '+ad.join(' ')]).concat([[c.ad,c.not]])),...D.kutu.flatMap(([a,m])=>m.map(t=>[a,t]))];
@@ -130,4 +155,5 @@ function aramaBagla(k,D){const kutu=$('.kt-ara',k);if(!kutu)return;const g=$('in
 export async function dersBagla(k,no){const dy=$('.kt-ders-yer',k),fy=$('.kt-foto-yer',k);let bos=null;
  let veri=null;if(dy&&DERSLER.includes(no)){try{const{DERS}=await import(`../data/kitap-ders-${no}.js`);veri=DERS;dersCiz(dy,DERS)}catch(x){console.error(x);dy.innerHTML='<p class="kt-alt">Ders yüklenemedi.</p>'}}
  else if(dy)dy.innerHTML='<h2>Çalış</h2><p class="kt-alt">Bu bölümün etkileşimli dersi henüz hazırlanmadı. Sayfaların fotoğraflarını Claude’a gönderince hazırlanır.</p>';
- if(fy)bos=await fotoCiz(fy,no);aramaBagla(k,veri);return()=>bos?.()}
+ const cy=$('.kt-cs-yer',k),cs=cy?sayfaBagla(cy,no,{kaydet:fotoKaydet,tazele:()=>SAYFA.ciz?.()}):null;
+ if(fy)bos=await fotoCiz(fy,no,l=>cs?.ciz(l));aramaBagla(k,veri);return()=>bos?.()}
