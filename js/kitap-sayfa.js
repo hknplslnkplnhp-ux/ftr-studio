@@ -67,6 +67,10 @@ export function afisVeri(cs){const bl=cs?.bloklar||[],ad=String(cs?.baslik||''),
 // Kapat kipinde sansür bandıyla örtülüdür, dokununca açılır (geçici). Sına kipi csSorular ile tablolardan ve madde başlıklarından soru üretir.
 /** Tablonun anahtar sütunu: en çok farklı değer taşıyan sütun (eşitlikte soldaki). Kapat kipinde açık kalan ipucu ve sorularda sorulan şey budur. */
 export const anahtarSutun=b=>{let en=0,say=-1;b.sutun.forEach((_,c)=>{const n=new Set(b.satir.map(r=>r[c]).filter(Boolean)).size;if(n>say){say=n;en=c}});return en};
+/** Tablo şemaya çevrilebilir mi? Anahtar dışındaki bir sütunda değerler yineleniyorsa (2–12 grup, grup başına ortalama en az 1,5 satır) o sütuna göre gruplar.
+ *  Dönen {sutun, anahtar, grup:[[değer,[anahtar hücreleri]]]} ya da null. Poster kuralı: "hangi hedefte kimler var" bir bakışta görünsün. */
+export function semaGrup(b){const a=anahtarSutun(b);let en=null;b.sutun.forEach((ad,c)=>{if(c===a)return;const g=new Map;for(const r of b.satir)if(r[c]&&r[a])(g.get(r[c])||g.set(r[c],[]).get(r[c])).push(r[a]);
+  const say=[...g.values()].reduce((n,l)=>n+l.length,0);if(g.size>=2&&g.size<=12&&say/g.size>=1.5&&(!en||g.size>en.grup.length))en={sutun:ad,anahtar:b.sutun[a],grup:[...g]}});return en}
 // --- sözcük vurgusu: kullanıcı Oku kipinde bir sözcük seçer; o sözcük sayfanın her yerinde yeşille işaretlenir ve sağda bilgi penceresi açılır.
 const kucuk=t=>String(t??'').toLocaleLowerCase('tr'),harfMi=c=>!!c&&/[\p{L}\p{N}]/u.test(c);
 /** Seçilen metni terime çevirir: baştaki/sondaki noktalama atılır; 2–48 harf ve en çok 4 sözcük değilse null. */
@@ -92,7 +96,7 @@ const blokHtml=(b,bi,o)=>{const k=j=>`${o.id}:${bi}:${j}`;
  return b.tur==='baslik'?`<h4 data-b="${bi}">${esc(b.metin)}</h4>`:b.tur==='paragraf'?`<p data-b="${bi}">${yaz(b.metin,o)}</p>`
  :b.tur==='madde'?`${b.baslik?`<h4>${esc(b.baslik)}</h4>`:''}<ul data-b="${bi}">${b.maddeler.map((m,j)=>`<li>${hucre(k(j),m,o)}</li>`).join('')}</ul>`
  :b.tur==='kutu'?`<aside class="cs-kutu" data-b="${bi}">${b.baslik?`<b>${esc(b.baslik)}</b>`:''}<p>${yaz(b.metin,o)}</p></aside>`
- :b.tur==='tablo'?`<figure class="cs-tablo" data-b="${bi}">${b.baslik?`<figcaption>${esc(b.baslik)}</figcaption>`:''}<div><table><thead><tr>${b.sutun.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${(a=>b.satir.map((r,ri)=>`<tr>${r.map((c,ci)=>ci!==a?`<td>${c?hucre(k(ri+'.'+ci),c,o):''}</td>`:`<th scope="row">${yaz(c,o)}</th>`).join('')}</tr>`).join(''))(anahtarSutun(b))}</tbody></table></div></figure>`:''};
+ :b.tur==='tablo'?(sg=>`<figure class="cs-tablo" data-b="${bi}">${b.baslik||sg?`<figcaption>${esc(b.baslik||'')}${sg?`<button type="button" data-sema="${o.id}:${bi}" aria-pressed="${!!o.sema?.has(o.id+':'+bi)}">${o.sema?.has(o.id+':'+bi)?'Tablo':'Şema'}</button>`:''}</figcaption>`:''}${sg&&o.sema?.has(o.id+':'+bi)?`<div class="cs-sema" role="group" aria-label="${esc(sg.sutun)} başlığına göre ${esc(sg.anahtar)}">${sg.grup.map(([d,l])=>`<section><h5>${yaz(d,o)}</h5><p>${l.length} ${esc(sg.anahtar.toLocaleLowerCase('tr'))}</p><ul>${l.map(x=>`<li>${yaz(x,o)}</li>`).join('')}</ul></section>`).join('')}</div>`:`<div><table><thead><tr>${b.sutun.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${(a=>b.satir.map((r,ri)=>`<tr>${r.map((c,ci)=>ci!==a?`<td>${c?hucre(k(ri+'.'+ci),c,o):''}</td>`:`<th scope="row">${yaz(c,o)}</th>`).join('')}</tr>`).join(''))(anahtarSutun(b))}</tbody></table></div>`}</figure>`)(o.dugme===false?semaGrup(b):null):''};
 export const csHtml=(cs,o={})=>(cs?.bloklar||[]).map((b,bi)=>blokHtml(b,bi,{id:0,...o})).join('');
 /** Bölüm içi arama için notun satırları: [{t: aranacak metin, ust: nerede, bi: blok sırası, j: blok içindeki sıra}]. Tablo satırı "sütun adı: değer" çiftleriyle yazılır; böylece "golimumab doz" gibi aramalar da bulur. */
 export function csSatirlar(cs){const l=[];(cs?.bloklar||[]).forEach((b,bi)=>{const ust=b.baslik||cs.baslik||'';
@@ -101,12 +105,13 @@ export function csSatirlar(cs){const l=[];(cs?.bloklar||[]).forEach((b,bi)=>{con
 /** Soru üretir (saf). Tablo: satırın ilk hücresi verilir, bir sütunun değeri sorulur (o sütunda en az 3 farklı değer varsa).
  *  Tablo sorusunda verilen şey anahtar sütundaki değerdir (anahtarSutun); anahtarı tablo içinde yinelenen satır atlanır.
  *  Madde: bir madde verilir, hangi başlığın altında olduğu sorulur (en az 3 farklı başlık varsa). Dönen: [{s, ek, d, y:[3 yanlış]}], en çok `adet`. */
-export function csSorular(liste,{adet=10,rnd=Math.random}={}){const karis=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a},bl=liste.flatMap(f=>f.cs?.bloklar||[]),tab=[],mad=[];
- for(const b of bl)if(b.tur==='tablo'){const a=anahtarSutun(b),tek=v=>v&&b.satir.filter(r=>r[a]===v).length===1; // anahtarı yinelenen satır sorulmaz: tek doğru yanıtı olmaz
+export function csSorular(liste,{adet=10,rnd=Math.random}={}){const karis=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a},hz=liste.filter(f=>f.cs?.bloklar),tab=[],mad=[];
+ // fid + kart: sorunun karşılığı olan kart (csKartlar ile aynı anahtar). Yanlış yanıtta o kart başa döner.
+ for(const f of hz)f.cs.bloklar.forEach((b,bi)=>{if(b.tur!=='tablo')return;const a=anahtarSutun(b),tek=v=>v&&b.satir.filter(r=>r[a]===v).length===1; // anahtarı yinelenen satır sorulmaz: tek doğru yanıtı olmaz
   for(let c=0;c<b.sutun.length;c++){if(c===a)continue;const D=[...new Set(b.satir.map(r=>r[c]).filter(Boolean))];if(D.length<3)continue;
-   for(const r of b.satir)if(tek(r[a])&&r[c])tab.push({s:r[a],ek:`${b.sutun[c]}${b.baslik?' · '+b.baslik:''}`,d:r[c],y:karis(D.filter(x=>x!==r[c])).slice(0,3)})}}
- const B=[...new Set(bl.filter(b=>b.tur==='madde'&&b.baslik).map(b=>b.baslik))];
- if(B.length>=3)for(const b of bl)if(b.tur==='madde'&&b.baslik)for(const m of b.maddeler)mad.push({s:m,ek:'Bu madde hangi başlığın altında?',d:b.baslik,y:karis(B.filter(x=>x!==b.baslik)).slice(0,3)});
+   b.satir.forEach((r,ri)=>{if(tek(r[a])&&r[c])tab.push({s:r[a],ek:`${b.sutun[c]}${b.baslik?' · '+b.baslik:''}`,d:r[c],y:karis(D.filter(x=>x!==r[c])).slice(0,3),fid:f.id,kart:`${bi}:r${ri}`})})}});
+ const B=[...new Set(hz.flatMap(f=>f.cs.bloklar).filter(b=>b.tur==='madde'&&b.baslik).map(b=>b.baslik))];
+ if(B.length>=3)for(const f of hz)f.cs.bloklar.forEach((b,bi)=>{if(b.tur==='madde'&&b.baslik)for(const m of b.maddeler)mad.push({s:m,ek:'Bu madde hangi başlığın altında?',d:b.baslik,y:karis(B.filter(x=>x!==b.baslik)).slice(0,3),fid:f.id,kart:`${bi}:m`})});
  const t=karis(tab),m=karis(mad),sec=[];while(sec.length<adet&&(t.length||m.length)){if(t.length)sec.push(t.pop());if(sec.length<adet&&m.length)sec.push(m.pop())}
  return sec.map(q=>({...q,sik:karis([q.d,...q.y])}))}
 
@@ -165,7 +170,7 @@ const KIP=[['oku','Oku'],['kapat','Hatırla'],['kart','Kartlar'],['sina','Sına'
 const PUAN=[['bilemedim','Bilemedim'],['zor','Zor'],['bildim','Bildim']];
 const neZaman=(t,simdi)=>{const g=Math.ceil((t-simdi)/864e5);return g<=1?'yarın':`${g} gün sonra`};
 /** kap: bölüm sayfasındaki yer. kaydet(f): fotoğraf kaydını (f.cs ile) cihaza yazar. tazele(): fotoğraf listesini depodan yeniden okutur. Dönen {ciz(liste)}: fotoğraflar değişince çağrılır. */
-export function sayfaBagla(kap,no,{kaydet,tazele}){let liste=[],calisiyor=false,durum='',kip='oku',acik=new Set,tur=null,kart=null,pencere=null,iptal=null;
+export function sayfaBagla(kap,no,{kaydet,tazele}){let liste=[],calisiyor=false,durum='',kip='oku',acik=new Set,sema=new Set,tur=null,kart=null,pencere=null,iptal=null;
  // Vurgulanan sözcükler bölüm başına bu cihazda durur (yalnız sözcük listesi; kitap metni değil).
  const VA='ftr-kitap-vurgu-'+no;let vurgu=[];try{const v=JSON.parse(localStorage.getItem(VA)||'[]');if(Array.isArray(v))vurgu=v.filter(x=>typeof x==='string').slice(0,300)}catch{}
  const vurguYaz=()=>{try{localStorage.setItem(VA,JSON.stringify(vurgu))}catch{}};
@@ -202,7 +207,7 @@ export function sayfaBagla(kap,no,{kaydet,tazele}){let liste=[],calisiyor=false,
    ${liste.length?`<p class="cs-dg">${bekleyen.length?`<button type="button" class="dg" data-cs="hazirla"${calisiyor?' disabled':''}>Çalışma sayfası hazırla (${bekleyen.length} fotoğraf)</button>`:''}${hazir.length?` <button type="button" class="dg${bekleyen.length?' ikincil':''}" data-cs="ac"${calisiyor?' disabled':''}>PDF’i aç</button> <button type="button" class="dg ikincil" data-cs="indir"${calisiyor?' disabled':''}>PDF indir</button>`:''}</p>`:''}
    <p class="cs-durum kt-alt" role="status">${esc(durum)}${!calisiyor&&liste.length>okunmus.length?` ${liste.length-okunmus.length} fotoğraf henüz metne çevrilmedi; çevrilince sonuç daha güvenilir olur.`:''}</p>
    ${hazir.length?`<article class="cs" data-kip="${kip}"><nav class="cs-kip"><div role="group" aria-label="Çalışma kipi">${KIP.map(([a,ad])=>`<button type="button" data-kip="${a}" aria-pressed="${kip===a}">${ad}</button>`).join('')}</div><span class="cs-sayac" role="status"></span></nav>
-    ${kip==='sina'?sinaHtml():kip==='kart'?kartHtml():(kip==='oku'?haritaHtml():`<p class="cs-yonerge">Maddeler ve tablo hücreleri kapalı. Önce aklından söyle, sonra dokunup aç.</p>`)+(kip==='oku'?`<p class="cs-yonerge">Bir sözcüğü seç (çift tıkla ya da parmağını basılı tut): yeşille vurgulanır, en can alıcı bilgisi yanda açılır.</p>`:'')+liste.map((f,i)=>f.cs?.bloklar?.length?`<section id="cs-b-${f.id}">${afisHtml(f,i)}${csHtml(f.cs,kip==='oku'?{id:f.id,dugme:false,vurgu}:{id:f.id,acik})}</section>`:'').join('')}</article>`:''}`;sayac();if(pencere)pencereCiz()};
+    ${kip==='sina'?sinaHtml():kip==='kart'?kartHtml():(kip==='oku'?haritaHtml():`<p class="cs-yonerge">Maddeler ve tablo hücreleri kapalı. Önce aklından söyle, sonra dokunup aç.</p>`)+(kip==='oku'?`<p class="cs-yonerge">Bir sözcüğü seç (çift tıkla ya da parmağını basılı tut): yeşille vurgulanır, en can alıcı bilgisi yanda açılır.</p>`:'')+liste.map((f,i)=>f.cs?.bloklar?.length?`<section id="cs-b-${f.id}">${afisHtml(f,i)}${csHtml(f.cs,kip==='oku'?{id:f.id,dugme:false,vurgu,sema}:{id:f.id,acik})}</section>`:'').join('')}</article>`:''}`;sayac();if(pencere)pencereCiz()};
  const afisHtml=(f,i)=>{const a=afisVeri(f.cs),k=csKartlar([f]),u=k.filter(c=>(kd(c)?.k??0)>=3).length;
   return`<header class="cs-afis" data-boy="${a.boy}"><div class="cs-a-kenar"><b>${String(hazirlar().indexOf(f)+1).padStart(2,'0')}</b><span>Fotoğraf ${i+1}</span>${k.length?`<span>${u} / ${k.length} kart oturdu</span>`:''}<button type="button" data-cs-yenile="${f.id}"${calisiyor?' disabled':''}>Yeniden hazırla</button></div>
    <div class="cs-a-govde"><h3>${esc(f.cs.baslik||'Fotoğraf '+(i+1))}</h3>${a.fikir?`<p class="cs-a-fikir">${esc(a.fikir)}</p>`:''}</div>${a.sayi?`<p class="cs-a-sayi"><b>${esc(a.sayi.deger)}</b><span>${esc(a.sayi.etiket)}</span></p>`:''}</header>`};
@@ -222,7 +227,7 @@ export function sayfaBagla(kap,no,{kaydet,tazele}){let liste=[],calisiyor=false,
   try{await kisaBilgi(p.terim,[...b.satir.map(r=>`${r.ad}: ${r.alan.map(a=>a.join(' = ')).join('; ')}`),...b.metin.map(m=>m.t)].join('\n'),t=>{if(pencere!==p)return;p.yanit=t;const y=$('.cs-b-yanit',kap);if(y)y.innerHTML=yanitHtml(t)},iptal.signal)}
   catch(x){if(x.name==='AbortError')return;p.hata=x.message||'Kısa bilgi alınamadı.'}p.bekle=false;if(pencere===p)pencereCiz()}
  /** Seçimi terime çevirip vurgular ve pencereyi açar. Seçim .cs içindeki okuma metninde olmalı. */
- const secimiAl=()=>{if(kip!=='oku')return;const s=getSelection();if(!s||s.isCollapsed||!s.rangeCount)return;const d=s.anchorNode?.parentElement,e=s.focusNode?.parentElement,alan=x=>x?.closest('.cs>section')&&!x.closest('.cs-afis,.cs-bilgi,button,a');if(!alan(d)||!alan(e))return;
+ const secimiAl=()=>{if(kip!=='oku')return;const s=getSelection();if(!s||s.isCollapsed||!s.rangeCount)return;const d=s.anchorNode?.parentElement,e=s.focusNode?.parentElement,alan=x=>x?.closest('.cs>section')&&!x.closest('.cs-afis,.cs-bilgi,button,a,figcaption');if(!alan(d)||!alan(e))return;
   const terim=terimAl(String(s));s.removeAllRanges();if(!terim)return bildir('Bir sözcük ya da en çok dört sözcüklük bir ifade seç.');
   if(!vurgu.some(v=>kucuk(v)===kucuk(terim))){vurgu.push(terim);vurguYaz()}const ana=kap.closest('main')||document.scrollingElement,yer=ana.scrollTop;pencere={terim,yanit:'',hata:'',bekle:false};ciz();ana.scrollTop=yer};
  let secZ;kap.addEventListener('pointerup',e=>{if(e.target.closest('.cs-bilgi,button,a'))return;clearTimeout(secZ);secZ=setTimeout(secimiAl,e.pointerType==='touch'?650:30)});
@@ -236,7 +241,9 @@ export function sayfaBagla(kap,no,{kaydet,tazele}){let liste=[],calisiyor=false,
   if(f?.cs){(f.cs.kart??={})[c.anahtar]=kartPuanla(f.cs.kart[c.anahtar],p,Date.now());try{await kaydet(f)}catch{}}
   if(p==='bilemedim'&&!kart.tekrar.has(c.id)){kart.tekrar.add(c.id);kart.q.push(c)} // bilinmeyen kart turun sonunda bir kez daha gelir
   kart.i++;kart.acik=false;if(kart.i>=kart.q.length)kart.bitti=true;ciz();odak(kart.bitti?'.cs-s-dg button':'[data-cs="kart-ac"]')}
- const sik=i=>{if(!tur||tur.bitti||tur.c[tur.i])return;const q=tur.q[tur.i],sec=q.sik[i];if(sec==null)return;tur.c[tur.i]={sec,dogru:sec===q.d};ciz();odak('[data-cs="sina-ileri"]')};
+ const sik=i=>{if(!tur||tur.bitti||tur.c[tur.i])return;const q=tur.q[tur.i],sec=q.sik[i];if(sec==null)return;tur.c[tur.i]={sec,dogru:sec===q.d};
+  if(sec!==q.d&&q.kart){const f=liste.find(f=>f.id===q.fid);if(f?.cs){(f.cs.kart??={})[q.kart]=kartPuanla(f.cs.kart[q.kart],'bilemedim',Date.now());kaydet(f).catch(()=>{})}} // yanlış bilinen, Kartlar'da bugün yeniden sorulur
+  ciz();odak('[data-cs="sina-ileri"]')};
  const kipAc=k=>{if(k!=='oku')pencereKapat();kip=k;if(kip==='sina'&&!tur)tur={q:csSorular(hazirlar()),c:[],i:0,bitti:false};if(kip==='kart'&&(!kart||kart.bitti))return kartAc();ciz();odak(`.cs-kip [data-kip="${kip}"]`)};
  async function hazirla(hedef){if(calisiyor)return;calisiyor=true;let tamam=0,hata='',gorsel=true;
   for(const[i,f]of hedef.entries()){durum=`Hazırlanıyor: ${i+1} / ${hedef.length}… (sayfa başına 15–40 saniye)`;ciz();
@@ -250,6 +257,7 @@ export function sayfaBagla(kap,no,{kaydet,tazele}){let liste=[],calisiyor=false,
   if(kip==='sina'&&tur&&!tur.bitti&&n>=0&&!tur.c[tur.i]){e.preventDefault();sik(n)}});
  kap.addEventListener('click',async e=>{let x;
   if(x=e.target.closest('mark.cs-v'))return pencereAc(x.dataset.v,true);
+  if(x=e.target.closest('[data-sema]')){const k=x.dataset.sema,ana=kap.closest('main')||document.scrollingElement,yer=ana.scrollTop;sema.has(k)?sema.delete(k):sema.add(k);ciz();ana.scrollTop=yer;return kap.querySelector(`[data-sema="${k}"]`)?.focus({preventScroll:true})}
   if(x=e.target.closest('.cs-m')){const k=x.dataset.m;if(kip!=='kapat'||acik.has(k))return;acik.add(k);x.classList.add('acik');return sayac()}
   if(x=e.target.closest('[data-git]')){e.preventDefault();return document.getElementById('cs-b-'+x.dataset.git)?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
   if(x=e.target.closest('button[data-kip]'))return kipAc(x.dataset.kip);

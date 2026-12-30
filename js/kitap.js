@@ -121,7 +121,7 @@ function videolar(k){const ks=K(),bl=BOLUMLER.filter(b=>b.video.length),o=ozet(k
  const oy=oynaticiBagla(k,kap,VIDEOLAR,ciz);ciz();
  k.onclick=e=>{if(e.target.closest('[data-sirayla]'))sirali=true;oy.tik(e)};return()=>oy.birak()}
 
-export function kitap(k,alt,id,kod){cssYukle('css/kitap.css?v=11');
+export function kitap(k,alt,id,kod){cssYukle('css/kitap.css?v=12');
  if(alt==='v'){const v=V[String(id||'').toUpperCase()];if(v){location.replace(`#/kitap/b/${v.bolum}/${v.kod}`);return}return ana(k)}
  if(alt==='video')return videolar(k);
  if(alt==='b')return bolum(k,+id,kod?String(kod).toUpperCase():null);
